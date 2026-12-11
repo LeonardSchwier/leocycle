@@ -8,6 +8,5 @@ Progress against the specification is in [docs/STATUS.md](docs/STATUS.md). This 
 - [ ] **Connect a real heart rate strap, and run the probe on macOS.**
 - [ ] **Work through `tests/hardware/README.md`** on the real devices.
 - [ ] **Measure performance on the Framework Laptop 12 and the MacBook M3.** `npm run measure -- --minutes 90 --headed` on both (MVP-25, MVP-26).
-- [ ] **Try Garmin login and upload with a real account** (MVP-23).
 - [ ] **Import a FIT workout exported by Garmin Connect.** So far only files written with the FIT SDK are tested.
 - [ ] **Check what the KICKR SNAP does when the backend is killed hard.** leocycle sets it flat on the next connect.

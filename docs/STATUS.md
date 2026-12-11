@@ -21,7 +21,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-11 | Third person | Done | `e2e/journey.spec.ts`, screenshot |
 | MVP-12 | Live dashboard | Done | `e2e/journey.spec.ts` |
 | MVP-13 | Activities stored locally | Done | `tests/integration/test_ride.py` |
-| MVP-14 | FIT export | Done | decoded with the Garmin FIT SDK; not yet uploaded to Garmin Connect |
+| MVP-14 | FIT export | Done | decoded with the Garmin FIT SDK; upload to Garmin Connect confirmed, [hardware-poc.md](hardware-poc.md) |
 | MVP-15 | Workout editor | Done | `e2e/journey.spec.ts` |
 | MVP-16 | ZWO import | Done | `tests/unit/test_workouts.py` |
 | MVP-17 | ERG import | Done | `tests/unit/test_workouts.py` (also MRC) |
@@ -30,12 +30,12 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-20 | Offline operation | Done | no request leaves the machine (`e2e`); not tried with networking switched off |
 | MVP-21 | No account needed | Done | |
 | MVP-22 | Garmin optionally enabled | Done | owner connected a real account on Fedora (2026-12-11) |
-| MVP-23 | Garmin sync works | Unverified | needs a real account |
+| MVP-23 | Garmin sync works | Done | owner confirmed an upload with a real account (2026-12-11), [hardware-poc.md](hardware-poc.md) |
 | MVP-24 | No GPS in FIT files | Done | checked on every export |
 | MVP-25 | Framework performance | Open | not measured |
 | MVP-26 | MacBook performance | Open | not measured |
 
-**19 Done, 5 Unverified (hardware, account), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
+**20 Done, 4 Unverified (hardware), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
 
 ## Phases (spec 19)
 
@@ -48,7 +48,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 4 Workout engine | Done in simulation |
 | 5 Recording and FIT | Done |
 | 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and macOS and runs the packed backend; window not opened on macOS |
-| 7 Garmin | Built, never run against Garmin |
+| 7 Garmin | Done: login and upload confirmed on a real account |
 | 8 World expansion | Three regions, five routes, random loops, textures, simpler trees far away |
 
 ## Other requirements, where they differ
@@ -60,4 +60,4 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 12.3 | No IndexedDB |
 | 17.2 | A hard-killed backend cannot unload the trainer; it is set flat as soon as it connects again |
 | 18.3 | Hardware checklist written, not executed |
-| 18.5 | 90-minute workout covered in virtual time for the backend; browser memory only by a chunk-streaming test |
+| 18.5 | 90-minute workout covered in virtual time for the backend. Browser: `npm run measure -- --minutes 90` (2026-12-11, headless desktop PC, not a target laptop, simulated ride) held 60 fps, JS heap at most 34 MB, backend 72 MB |
