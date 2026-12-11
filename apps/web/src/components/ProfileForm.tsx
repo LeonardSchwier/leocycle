@@ -1,0 +1,85 @@
+import { useState, type FormEvent } from "react";
+import { api } from "../api/client";
+import type { Profile } from "../api/types";
+import { live, report } from "../lib/store";
+
+type Draft = Record<keyof Profile, string>;
+
+const FIELDS: { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number }[] = [
+  { key: "weight_kg", label: "Körpergewicht (kg)", required: true, min: 30, max: 250 },
+  { key: "bike_weight_kg", label: "Fahrradgewicht (kg)", required: true, min: 4, max: 40 },
+  { key: "ftp_watts", label: "FTP (Watt)", required: true, min: 50, max: 600 },
+  { key: "max_hr", label: "Maximalpuls (optional)", required: false, min: 100, max: 230 },
+];
+
+const CHOICES: { key: "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] }[] = [
+  { key: "preferred_camera", label: "Kamera", options: [["third", "Third Person"], ["first", "First Person"]] },
+  { key: "rolling_profile", label: "Rollwiderstand", options: [["asphalt", "Asphalt"], ["rough_asphalt", "Rauer Asphalt"], ["gravel", "Schotter"]] },
+  { key: "aero_profile", label: "Sitzposition", options: [["hoods", "Griffe"], ["drops", "Unterlenker"], ["upright", "Aufrecht"]] },
+  { key: "graphics_quality", label: "Grafikqualität", options: [["balanced", "Balanced"], ["low", "Low"], ["high", "High"]] },
+];
+
+export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
+  const [draft, setDraft] = useState<Draft>(() => ({
+    weight_kg: String(profile?.weight_kg ?? ""),
+    bike_weight_kg: String(profile?.bike_weight_kg ?? ""),
+    ftp_watts: String(profile?.ftp_watts ?? ""),
+    max_hr: String(profile?.max_hr ?? ""),
+    max_speed_kmh: String(profile?.max_speed_kmh ?? 80),
+    preferred_camera: profile?.preferred_camera ?? "third",
+    rolling_profile: profile?.rolling_profile ?? "asphalt",
+    aero_profile: profile?.aero_profile ?? "hoods",
+    graphics_quality: profile?.graphics_quality ?? "balanced",
+    units: "metric",
+  }));
+  const change = (key: keyof Profile) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const numeric = (text: string) => Number(text.replace(",", "."));
+    try {
+      await api("/api/profile", "PUT", {
+        ...draft,
+        weight_kg: numeric(draft.weight_kg),
+        bike_weight_kg: numeric(draft.bike_weight_kg),
+        ftp_watts: Math.round(numeric(draft.ftp_watts)),
+        max_hr: draft.max_hr ? Math.round(numeric(draft.max_hr)) : null,
+        max_speed_kmh: numeric(draft.max_speed_kmh),
+      });
+      live.notify("info", "Profil gespeichert.");
+      onSaved();
+    } catch (error) {
+      report(error);
+    }
+  }
+
+  return (
+    <form className="card form" onSubmit={save}>
+      {FIELDS.map((field) => (
+        <label key={field.key}>
+          {field.label}
+          <input type="number" step="0.1" name={field.key} min={field.min} max={field.max} required={field.required} value={draft[field.key]} onChange={change(field.key)} />
+        </label>
+      ))}
+      <label>
+        Maximale virtuelle Geschwindigkeit (km/h)
+        <input type="number" min={30} max={120} required value={draft.max_speed_kmh} onChange={change("max_speed_kmh")} />
+      </label>
+      {CHOICES.map((choice) => (
+        <label key={choice.key}>
+          {choice.label}
+          <select value={draft[choice.key]} onChange={change(choice.key)}>
+            {choice.options.map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+      <button className="primary" type="submit">
+        Speichern
+      </button>
+    </form>
+  );
+}

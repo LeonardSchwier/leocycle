@@ -1,0 +1,70 @@
+<p align="center"><img src="assets/icons/leocycle.svg" alt="leocycle app icon: a white road bike above a road on a glossy orange rounded tile" width="96" height="96"></p>
+
+# leocycle
+
+A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer, no gamification.
+
+<p align="center"><img src="assets/screenshots/ride-third.png" alt="Third-person ride on a country road with live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="assets/screenshots/ride-first.png" alt="First-person view with handlebar and bike computer between harvested fields"><br><sub>First person</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-workout.png" alt="Workout panel with target watts, actual watts, interval countdown and the next step"><br><sub>Workout in ERG mode</sub></td>
+</tr>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-dark.png"><img src="assets/screenshots/dashboard-light.png" alt="Dashboard with totals, recent activities and sensor status"></picture><br><sub>Dashboard</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/workouts-dark.png"><img src="assets/screenshots/workouts-light.png" alt="Workout library with interval profiles and import button"></picture><br><sub>Workouts</sub></td>
+</tr>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/world-dark.png"><img src="assets/screenshots/world-light.png" alt="Route selection with elevation profiles and a map"></picture><br><sub>World and routes</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/activity-dark.png"><img src="assets/screenshots/activity-light.png" alt="Activity detail with figures and power, heart rate and elevation charts"></picture><br><sub>Activity detail</sub></td>
+</tr>
+</table>
+
+All pictures come from the running app with **simulated sensors** and are regenerated with `npm run screenshots`. The interface is in German.
+
+Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
+
+> **Not yet tried with real hardware.** Everything below was verified with simulated sensors. The Bluetooth code follows the FTMS, Cycling Power and Heart Rate profiles and is tested at packet level only. Older Wahoo KICKR SNAP firmware may not offer FTMS; run the probe first.
+
+## Features
+
+- Free ride on three hand-made routes and reproducible random loops, first and third person, automatic steering
+- Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
+- Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
+- Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
+- Optional, unofficial Garmin Connect upload; session kept in the system keyring
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/), Node 22 or newer, and on Linux a running BlueZ (`sudo systemctl enable --now bluetooth`).
+
+```sh
+git clone https://github.com/LeonardSchwier/leocycle.git && cd leocycle
+npm ci && npm run build
+uv sync
+uv run leocycle                 # http://localhost:3000
+uv run leocycle --simulate      # the same with simulated sensors
+uv run leocycle probe           # scan, list Bluetooth services, show live values for 60 s
+uv run leocycle probe --control # also send 0/3/6 % gradient to the trainer
+```
+
+Data lives in `~/.local/share/leocycle` (macOS: `~/Library/Application Support/leocycle`). After `npm ci` and `uv sync` nothing needs the internet except Garmin, if you enable it. On macOS, allow Bluetooth for your terminal when asked.
+
+### Desktop window (Tauri)
+
+```sh
+uv tool install --editable .    # puts `leocycle` on the PATH
+npm run desktop                 # or: npm run desktop:build
+```
+
+The window starts the backend and stops it again; set `LEOCYCLE_BIN` if `leocycle` is not on the PATH. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`.
+
+## Develop
+
+```sh
+uv run pytest && uv run ruff check backend tests scripts && uv run mypy
+npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+```
+
+The repository follows [agentic-pdlc](https://github.com/LeonardSchwier/agentic-pdlc): see [AGENTS.md](AGENTS.md).
