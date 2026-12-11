@@ -7,7 +7,7 @@ import { clock, distance, distanceUnit, number, short, speed, speedUnit } from "
 import { router } from "../lib/router";
 import { frameLoop } from "../lib/scheduler";
 import { live, report } from "../lib/store";
-import { World } from "../world/world";
+import type { World } from "../world/world";
 import type { Scenery } from "../api/types";
 import { t } from "../i18n";
 
@@ -21,33 +21,45 @@ function Scene({ route, scenery, profile, camera }: { route: RouteDetail; scener
   }
   const ref = useMounted<HTMLDivElement>(
     (element) => {
-      try {
-        world.current = new World(element, route, {
-        scenery,
-          quality: profile.graphics_quality,
-          camera: view.current,
-          position: live.get().telemetry?.position ?? 0,
-          onContext: (lost) => setProblem(lost ? t.ride.contextLost : ""),
-        });
-      } catch (error) {
+      let gone = false;
+      let stop = () => {};
+      const failed = (error: unknown) => {
         setProblem(t.ride.noWebgl);
         report(error);
-        return () => {};
-      }
-      const stop = frameLoop((seconds, now) => {
-        const { telemetry, receivedAt } = live.get();
-        world.current?.frame(seconds, {
-          position: telemetry?.position ?? 0,
-          speed: (telemetry?.speed ?? 0) / 3.6,
-          cadence: telemetry?.cadence ?? 0,
-          age: (now - receivedAt) / 1000,
-          moving: telemetry?.state === "running",
+      };
+      import("../world/world").then(({ World }) => {
+        if (gone) return;
+        try {
+          world.current = new World(element, route, {
+            scenery,
+            quality: profile.graphics_quality,
+            camera: view.current,
+            position: live.get().telemetry?.position ?? 0,
+            onContext: (lost) => setProblem(lost ? t.ride.contextLost : ""),
+          });
+        } catch (error) {
+          failed(error);
+          return;
+        }
+        const loop = frameLoop((seconds, now) => {
+          const { telemetry, receivedAt } = live.get();
+          world.current?.frame(seconds, {
+            position: telemetry?.position ?? 0,
+            speed: (telemetry?.speed ?? 0) / 3.6,
+            cadence: telemetry?.cadence ?? 0,
+            age: (now - receivedAt) / 1000,
+            moving: telemetry?.state === "running",
+          });
         });
-      });
+        stop = () => {
+          loop();
+          world.current?.dispose();
+          world.current = null;
+        };
+      }, failed);
       return () => {
+        gone = true;
         stop();
-        world.current?.dispose();
-        world.current = null;
       };
     },
     `${route.id}:${profile.graphics_quality}`,

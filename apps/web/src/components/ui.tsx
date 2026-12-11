@@ -31,7 +31,29 @@ export function Dot({ state }: { state: DeviceStatus["state"] }) {
 }
 
 export function Loading({ error }: { error?: string }) {
-  return <p className={error ? "error-text" : "muted"}>{error ?? t.loading}</p>;
+  if (error) return <p className="error-text">{error}</p>;
+  return (
+    <div className="loading" role="status">
+      <svg className="loading-bike" viewBox="0 0 120 64" aria-hidden="true">
+        <line className="loading-road" x1="0" x2="120" y1="61" y2="61" />
+        <g className="loading-rider">
+          <g className="loading-wheel" style={{ transformOrigin: "26px 44px" }}>
+            <circle cx="26" cy="44" r="15" />
+            <path d="M26 29v30M11 44h30M15.4 33.4l21.2 21.2M15.4 54.6l21.2-21.2" />
+          </g>
+          <g className="loading-wheel" style={{ transformOrigin: "94px 44px" }}>
+            <circle cx="94" cy="44" r="15" />
+            <path d="M94 29v30M79 44h30M83.4 33.4l21.2 21.2M83.4 54.6l21.2-21.2" />
+          </g>
+          <path className="loading-frame" d="M26 44L56 44L47 21L26 44M56 44L85 20L47 21M85 20L94 44M41 17h13M85 20l-2-6h7l2 5" />
+          <g className="loading-crank" style={{ transformOrigin: "56px 44px" }}>
+            <path d="M56 44l0 -8M56 44l0 8M52 36h8M52 52h8" />
+          </g>
+        </g>
+      </svg>
+      <span className="muted">{t.loading}</span>
+    </div>
+  );
 }
 
 export function ProfileLine({ values, marker, height = 48 }: { values: number[]; marker?: number; height?: number }) {

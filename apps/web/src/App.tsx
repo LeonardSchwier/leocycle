@@ -5,7 +5,7 @@ import { ProfileForm } from "./components/ProfileForm";
 import { LanguagePicker } from "./components/LanguagePicker";
 import { Dot, Loading } from "./components/ui";
 import { t } from "./i18n";
-import { useLive, usePath, useResource } from "./hooks/effects";
+import { useLive, useMounted, usePath, useResource } from "./hooks/effects";
 import { date, distance, distanceUnit, setUnits } from "./lib/format";
 import { router } from "./lib/router";
 import { live, report } from "./lib/store";
@@ -26,6 +26,31 @@ const navigation = (): [string, string][] => [
   ["/devices", t.nav.devices],
   ["/settings", t.nav.settings],
 ];
+
+function Hero() {
+  const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scene = useMounted<HTMLDivElement>((element) => {
+    let gone = false;
+    let stop = () => {};
+    import("./world/hero").then(({ startHero }) => {
+      if (!gone) stop = startHero(element, still);
+    }, report);
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, "hero");
+  return (
+    <header className="hero">
+      <div className="hero-scene" ref={scene} />
+      <div className="hero-title">
+        <img src="/favicon.svg" alt="" width={72} height={72} />
+        <h1>{t.setup.welcome}</h1>
+        <p>{t.setup.intro}</p>
+      </div>
+    </header>
+  );
+}
 
 function Notices() {
   const { notices } = useLive();
@@ -75,7 +100,7 @@ export function App() {
 
   if (!profile.data)
     return (
-      <div className="setup">
+      <div className="setup setup-body">
         <Loading error={profile.error} />
         {profile.error && <button onClick={profile.reload}>{t.retry}</button>}
       </div>
@@ -85,11 +110,11 @@ export function App() {
   if (!stored)
     return (
       <div className="setup">
-        <img src="/favicon.svg" alt="" width={96} height={96} />
-        <h1>{t.setup.welcome}</h1>
-        <p>{t.setup.intro}</p>
-        <LanguagePicker />
-        <ProfileForm profile={null} onSaved={profile.reload} />
+        <Hero />
+        <div className="setup-body">
+          <LanguagePicker />
+          <ProfileForm profile={null} onSaved={profile.reload} />
+        </div>
         <Notices />
       </div>
     );
