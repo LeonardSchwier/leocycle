@@ -137,6 +137,40 @@ function runs(points: THREE.Vector3[], keep: (point: THREE.Vector3) => boolean):
 
 const URBAN = 3;
 
+export class GroundHeight {
+  private index = new Map<string, TerrainTile[]>();
+  private skipped = new Map<TerrainTile, Set<number>>();
+
+  constructor(tiles: TerrainTile[]) {
+    for (const tile of tiles) {
+      this.skipped.set(tile, new Set(tile.skip ?? []));
+      const size = tile.n * tile.step;
+      for (let i = Math.floor(tile.x / CELL_METRES); i * CELL_METRES < tile.x + size; i++) {
+        for (let j = Math.floor(tile.z / CELL_METRES); j * CELL_METRES < tile.z + size; j++) {
+          const key = `${i},${j}`;
+          this.index.set(key, [...(this.index.get(key) ?? []), tile]);
+        }
+      }
+    }
+    for (const list of this.index.values()) list.sort((a, b) => a.step - b.step);
+  }
+
+  at(x: number, z: number): number | null {
+    for (const tile of this.index.get(`${Math.floor(x / CELL_METRES)},${Math.floor(z / CELL_METRES)}`) ?? []) {
+      const fx = (x - tile.x) / tile.step;
+      const fz = (z - tile.z) / tile.step;
+      const [col, row] = [Math.floor(fx), Math.floor(fz)];
+      if (col < 0 || row < 0 || col >= tile.n || row >= tile.n || this.skipped.get(tile)?.has(row * tile.n + col)) continue;
+      const height = (r: number, c: number) => tile.h[r * (tile.n + 1) + c] / 10;
+      const [u, v] = [fx - col, fz - row];
+      if (u + v <= 1) return height(row, col) + u * (height(row, col + 1) - height(row, col)) + v * (height(row + 1, col) - height(row, col));
+      const far = height(row + 1, col + 1);
+      return far + (1 - u) * (height(row + 1, col) - far) + (1 - v) * (height(row, col + 1) - far);
+    }
+    return null;
+  }
+}
+
 function footprints(data: Scenery): (point: THREE.Vector3) => boolean {
   return clearance(
     data.buildings.flatMap(({ p }) => {
@@ -347,6 +381,7 @@ export class RealScenery {
   private road: THREE.MeshLambertMaterial;
   private built: THREE.MeshLambertMaterial;
   private theme: Theme;
+  private ground: GroundHeight;
 
   constructor(
     private scene: THREE.Scene,
@@ -356,6 +391,7 @@ export class RealScenery {
   ) {
     this.reach = options.ahead * 1.8;
     this.theme = themeFor(data.theme);
+    this.ground = new GroundHeight(data.terrain.tiles);
     this.road = surface("road", kit.smooth, kit.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     this.built = surface("wall", kit.smooth, kit.grass, { side: THREE.DoubleSide });
     this.sort(data);
@@ -464,7 +500,8 @@ export class RealScenery {
     for (const [x, z, kind, y] of cell.content.trees) {
       if (random() > this.options.density) continue;
       const shape: TreeShape = kind === 3 ? "rock" : kind === 2 ? "bush" : kind === 1 ? this.theme.trees.single : this.mix(random());
-      dummy.position.set(x, y - 0.2, z);
+      dummy.position.set(x, this.ground.at(x, z) ?? y - 0.2, z);
+      dummy.position.y -= 0.12;
       dummy.scale.setScalar((kind >= 2 ? 1.2 : this.theme.trees.treeScale) * (0.6 + random() * 0.8));
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
       dummy.updateMatrix();
@@ -502,7 +539,7 @@ export class RealScenery {
           dummy.position.lerpVectors(a, b, along);
           dummy.position.x -= ((b.z - a.z) / length) * aside;
           dummy.position.z += ((b.x - a.x) / length) * aside;
-          dummy.position.y -= 0.06;
+          dummy.position.y = (this.ground.at(dummy.position.x, dummy.position.z) ?? dummy.position.y) - 0.03;
           dummy.scale.setScalar(0.7 + random() * 0.9);
           dummy.rotation.set(0, random() * Math.PI * 2, 0);
           dummy.updateMatrix();

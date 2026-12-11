@@ -214,6 +214,7 @@ export class World {
     this.sea?.position.set(here.x, -0.6, here.z);
     const ahead = this.path.tangent(this.distance);
     this.cyclist.group.position.copy(here);
+    this.cyclist.group.position.y += this.real ? 0.05 : 0.02;
     this.cyclist.group.lookAt(here.clone().add(ahead));
     this.cyclist.animate(seconds, speed, motion.moving ? motion.cadence : 0);
     this.cyclist.group.updateMatrixWorld(true);

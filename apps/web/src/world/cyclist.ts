@@ -113,8 +113,8 @@ export class Cyclist {
       { at: [0, 0.99, -0.165], rx: 0.128, ry: 0.092 },
       { at: [0, 1.085, -0.09], rx: 0.112, ry: 0.08 },
       { at: [0, 1.19, 0.015], rx: 0.14, ry: 0.098 },
-      { at: [0, 1.28, 0.12], rx: 0.178, ry: 0.108 },
-      { at: [0, 1.335, 0.2], rx: 0.185, ry: 0.082 },
+      { at: [0, 1.28, 0.12], rx: 0.19, ry: 0.112 },
+      { at: [0, 1.335, 0.2], rx: 0.2, ry: 0.086 },
       { at: [0, 1.37, 0.235], rx: 0.11, ry: 0.062 },
       { at: [0, 1.395, 0.258], rx: 0.05, ry: 0.045 },
     ];
@@ -125,14 +125,14 @@ export class Cyclist {
     const { kit, skin, white, bib } = this.materials;
     for (const side of [-1, 1]) {
       const sleeve: Section[] = [
-        { at: [side * 0.12, 1.315, 0.19], rx: 0.062, ry: 0.062 },
-        { at: [side * 0.19, 1.275, 0.23], rx: 0.052, ry: 0.052 },
-        { at: [side * 0.228, 1.19, 0.31], rx: 0.04, ry: 0.04 },
+        { at: [side * 0.12, 1.315, 0.19], rx: 0.068, ry: 0.068 },
+        { at: [side * 0.19, 1.275, 0.23], rx: 0.06, ry: 0.058 },
+        { at: [side * 0.228, 1.19, 0.31], rx: 0.046, ry: 0.044 },
       ];
       const arm: Section[] = [
-        { at: [side * 0.228, 1.19, 0.31], rx: 0.036, ry: 0.036 },
-        { at: [side * 0.242, 1.11, 0.375], rx: 0.029, ry: 0.029 },
-        { at: [side * 0.232, 1.055, 0.43], rx: 0.034, ry: 0.034 },
+        { at: [side * 0.228, 1.19, 0.31], rx: 0.043, ry: 0.041 },
+        { at: [side * 0.242, 1.11, 0.375], rx: 0.031, ry: 0.031 },
+        { at: [side * 0.232, 1.055, 0.43], rx: 0.039, ry: 0.037 },
         { at: [side * 0.202, 0.955, 0.565], rx: 0.019, ry: 0.019 },
       ];
       this.add(loft(sleeve, 16, 5), kit);
@@ -181,8 +181,8 @@ export class Cyclist {
 
   private buildLegs() {
     const { limb: coloured, white, bib } = this.materials;
-    const thigh = limb([[0.062, 0], [0.083, 0.14], [0.073, 0.42], [0.055, 0.74], [0.049, 0.86], [0.045, 1]], (share) => (share < 0.8 ? BIB : share < 0.83 ? WHITE : SKIN));
-    const shin = limb([[0.045, 0], [0.056, 0.16], [0.055, 0.3], [0.037, 0.55], [0.027, 0.82], [0.03, 1]], (share) => (share < 0.66 ? SKIN : WHITE));
+    const thigh = limb([[0.068, 0], [0.093, 0.16], [0.084, 0.42], [0.063, 0.72], [0.052, 0.86], [0.047, 1]], (share) => (share < 0.8 ? BIB : share < 0.83 ? WHITE : SKIN));
+    const shin = limb([[0.047, 0], [0.064, 0.17], [0.062, 0.3], [0.04, 0.56], [0.028, 0.82], [0.03, 1]], (share) => (share < 0.66 ? SKIN : WHITE));
     const joint = new THREE.SphereGeometry(0.046, 14, 10);
     for (const side of [-1, 1]) {
       const leg: Leg = {

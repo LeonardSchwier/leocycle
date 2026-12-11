@@ -4,7 +4,7 @@ import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
 import { MAX_STEP, nextDetail, RATIO_FLOOR } from "../../apps/web/src/world/detail";
-import { landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
+import { GroundHeight, landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
 import { themeFor } from "../../apps/web/src/world/themes";
 import { keepInView } from "../../apps/web/src/world/world";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
@@ -137,5 +137,20 @@ describe("chase camera", () => {
     const turned = keepInView(eye, new THREE.Vector3(9, 1, 0), rider);
     expect(Math.atan2(turned.x, turned.z)).toBeCloseTo(0.35);
     expect(turned.y).toBeCloseTo(1);
+  });
+});
+
+describe("ground height under scenery", () => {
+  it("follows the drawn terrain triangles and prefers the finer tile", () => {
+    const fine = { x: 0, z: 0, step: 10, n: 2, h: [0, 100, 0, 200, 300, 0, 0, 0, 0], k: Array<number>(9).fill(0) };
+    const coarse = { x: 0, z: 0, step: 40, n: 1, h: [900, 900, 900, 900], k: [0, 0, 0, 0], skip: [] };
+    const ground = new GroundHeight([coarse, fine]);
+    expect(ground.at(0, 0)).toBeCloseTo(0);
+    expect(ground.at(10, 0)).toBeCloseTo(10);
+    expect(ground.at(5, 0)).toBeCloseTo(5);
+    expect(ground.at(0, 5)).toBeCloseTo(10);
+    expect(ground.at(9, 9)).toBeCloseTo(27);
+    expect(ground.at(30, 30)).toBeCloseTo(90);
+    expect(ground.at(-5, 0)).toBeNull();
   });
 });

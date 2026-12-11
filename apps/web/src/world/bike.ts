@@ -46,10 +46,11 @@ function bend(points: Point[], radius: number, material: THREE.Material): THREE.
   return new THREE.Mesh(new THREE.TubeGeometry(curve, 36, radius, 8), material);
 }
 
-function wheel(z: number, paint: Paints): THREE.Group {
+function wheel(z: number, paint: Paints, depth: number): THREE.Group {
   const group = new THREE.Group();
   group.position.set(0, WHEEL_RADIUS, z);
-  const section = [[0.262, -0.008], [0.29, -0.014], [0.312, -0.012], [0.318, 0], [0.312, 0.012], [0.29, 0.014], [0.262, 0.008], [0.262, -0.008]];
+  const inner = 0.318 - depth;
+  const section = [[inner, -0.007], [inner + depth * 0.45, -0.0135], [0.312, -0.0125], [0.318, 0], [0.312, 0.0125], [inner + depth * 0.45, 0.0135], [inner, 0.007], [inner, -0.007]];
   const rim = new THREE.LatheGeometry(section.map(([r, y]) => new THREE.Vector2(r, y)), 64).rotateZ(Math.PI / 2);
   group.add(new THREE.Mesh(rim, paint.carbon));
   group.add(new THREE.Mesh(new THREE.TorusGeometry(WHEEL_RADIUS - 0.013, 0.013, 10, 64).rotateY(Math.PI / 2), paint.rubber));
@@ -74,7 +75,7 @@ export interface Bike {
 export function buildBike(paint: Paints): Bike {
   const group = new THREE.Group();
   const { frame, carbon, rubber, tape, steel, screen } = paint;
-  const wheels = [wheel(-0.42, paint), wheel(0.58, paint)];
+  const wheels = [wheel(-0.42, paint, 0.085), wheel(0.58, paint, 0.065)];
   group.add(...wheels);
 
   group.add(tube([CRANK, [0, 0.55, -0.075], [0, 0.8, -0.15]], [[0.02, 0.034], [0.018, 0.028], [0.017, 0.022]], frame));
