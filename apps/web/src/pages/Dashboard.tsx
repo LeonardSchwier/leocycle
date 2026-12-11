@@ -1,5 +1,6 @@
 import { api } from "../api/client";
 import type { Activity, Dashboard as Data, DeviceKind } from "../api/types";
+import { AchievementsCard, LevelCard } from "../components/Progress";
 import { Dot, Loading, Page, Stat } from "../components/ui";
 import { useLive, useResource } from "../hooks/effects";
 import { clock, date, distance, distanceUnit, number } from "../lib/format";
@@ -35,6 +36,12 @@ export function Dashboard() {
         <Stat label={t.dashboard.averagePower} value={number(data.average_power)} unit="W" />
         <Stat label={t.dashboard.averageHeartRate} value={number(data.average_heart_rate)} unit="bpm" />
       </section>
+      {data.progress && (
+        <div className="columns">
+          <div className="grow"><LevelCard progress={data.progress} /></div>
+          <div className="grow"><AchievementsCard progress={data.progress} /></div>
+        </div>
+      )}
       <div className="columns">
         <section className="card grow">
           <h2>{t.dashboard.recent}</h2>

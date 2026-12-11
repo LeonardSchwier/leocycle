@@ -28,6 +28,7 @@ export async function connectLive(): Promise<void> {
       };
       live.set({ telemetry: { ...base, state: message.state, pause_reason: message.pause_reason, activity_id: message.activity_id, route_id: message.route_id, erg: message.erg } });
     } else if (message.type === "warning") live.notify("warning", message.message);
+    else if (message.type === "notice") live.notify("info", message.message);
     else if (message.type === "error") live.notify("error", message.message);
   };
   socket.onclose = () => {

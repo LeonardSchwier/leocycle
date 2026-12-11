@@ -29,6 +29,16 @@ export const de: Strings = {
     units: "Einheiten", metric: "Kilometer, km/h", imperial: "Meilen, mph",
     asphalt: "Asphalt", roughAsphalt: "Rauer Asphalt", gravel: "Schotter", hoods: "Griffe", drops: "Unterlenker", upright: "Aufrecht",
     balanced: "Ausgewogen", low: "Niedrig", high: "Hoch", saved: "Profil gespeichert.",
+    gamification: "Level, Erfolge und Bestzeiten",
+    gamificationHint: "Optional. Zeigt ein Level, Erfolge und deine besten Anstiegszeiten, erarbeitet aus deinen aufgezeichneten Fahrten. Alles bleibt auf diesem Rechner.",
+  },
+  progress: {
+    level: "Level", levelNumber: (level: number) => `Level ${level}`, points: "XP", toNext: (remaining: string, next: number) => `${remaining} XP bis Level ${next}`,
+    rules: (perKm: number, perMetre: number, perWorkout: number, minimum: number) =>
+      `${perKm} XP pro km, ${perMetre} XP pro Höhenmeter und ${perWorkout} XP für ein beendetes Workout. Fahrten unter ${minimum} m zählen nicht.`,
+    simulatedNote: "Fahrten mit simulierten Sensoren bringen keine XP, Erfolge oder Bestzeiten.",
+    achievements: "Erfolge", locked: "Noch nicht erreicht", earnedOn: (when: string) => `Erreicht am ${when}`,
+    bests: "Bestzeiten", noBest: "Noch keine Zeit", segment: (from: string, to: string) => `km ${from} bis km ${to}`,
   },
   camera: { first: "First Person", third: "Third Person" },
   dashboard: {

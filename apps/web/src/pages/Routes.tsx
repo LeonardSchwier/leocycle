@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import type { RouteDetail, RouteSummary } from "../api/types";
+import { ClimbBests } from "../components/Progress";
 import { Loading, Page, ProfileLine } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { distance, distanceUnit, number } from "../lib/format";
@@ -47,6 +48,7 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       </p>
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
+      {data?.climbs && <ClimbBests climbs={data.climbs} />}
       {data?.attribution?.map((line) => <p key={line} className="muted">{line}</p>)}
       <div className="row end">
         <label>

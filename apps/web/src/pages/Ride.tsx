@@ -185,6 +185,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
   async function finish() {
     try {
       const activity = await api<Activity>("/api/ride/finish", "POST");
+      activity.progress?.messages.forEach((message) => live.notify("info", message));
       router.go(`/activities/${activity.id}`);
     } catch (error) {
       report(error);

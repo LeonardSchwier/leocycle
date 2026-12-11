@@ -14,6 +14,7 @@ export interface Profile {
   aero_profile: "drops" | "hoods" | "upright";
   max_speed_kmh: number;
   graphics_quality: "low" | "balanced" | "high";
+  gamification: boolean;
 }
 
 export interface DeviceStatus {
@@ -130,6 +131,7 @@ export interface RouteDetail extends RouteSummary {
   y: number[];
   z: number[];
   biomes: { from_m: number; kind: "village" | "field" | "meadow" | "forest" | "coast" | "alpine" }[];
+  climbs?: Climb[];
 }
 
 export interface WorkoutState {
@@ -199,6 +201,7 @@ export interface Activity {
   fit_file_path: string | null;
   simulated: boolean;
   sync_status: string | null;
+  progress?: { messages: string[] };
 }
 
 export interface ActivityRecord {
@@ -216,6 +219,35 @@ export interface Dashboard {
   average_heart_rate: number | null;
   recent: Activity[];
   recent_workouts: { id: string; name: string }[];
+  progress?: Progress;
+}
+
+export interface Climb {
+  id: string;
+  route_id: string;
+  name: string;
+  start_m: number;
+  end_m: number;
+  best_seconds: number | null;
+  achieved_at: number | null;
+}
+
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  earned_at: number | null;
+}
+
+export interface Progress {
+  xp: number;
+  level: number;
+  level_xp: number;
+  level_span: number;
+  rides: number;
+  rules: { xp_per_km: number; xp_per_climbed_metre: number; xp_per_workout: number; min_ride_m: number };
+  achievements: Achievement[];
+  climbs: Climb[];
 }
 
 export interface GarminStatus {

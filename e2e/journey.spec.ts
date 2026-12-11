@@ -117,6 +117,31 @@ test("speed and distance can be shown in miles", async () => {
   }
 });
 
+test("level and achievements show on the dashboard only while switched on in the settings", async () => {
+  const toggle = async (on: boolean) => {
+    await nav("Settings").click();
+    await page.getByLabel("Levels, achievements and personal bests").setChecked(on);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Profile saved.")).toBeVisible();
+    await nav("Dashboard").click();
+  };
+  await nav("Dashboard").click();
+  await expect(page.getByRole("heading", { name: "Level 1" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Achievements/ })).toHaveCount(0);
+  await toggle(true);
+  await expect(page.getByRole("heading", { name: "Level 1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Achievements/ })).toBeVisible();
+  await expect(page.getByText("Rides with simulated sensors earn no XP, achievements or personal bests.")).toBeVisible();
+  await nav("World").click();
+  await page.getByRole("button", { name: /Sa Calobra/ }).click();
+  await expect(page.getByRole("heading", { name: "Personal bests" })).toBeVisible();
+  await toggle(false);
+  await expect(page.getByRole("heading", { name: "Level 1" })).toHaveCount(0);
+  await nav("World").click();
+  await page.getByRole("button", { name: /Sa Calobra/ }).click();
+  await expect(page.getByRole("heading", { name: "Personal bests" })).toHaveCount(0);
+});
+
 test("every area opens without console errors", async () => {
   for (const area of ["Dashboard", "Activities", "World", "Settings"]) {
     await nav(area).click();

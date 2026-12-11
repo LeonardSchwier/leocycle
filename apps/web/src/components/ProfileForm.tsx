@@ -4,7 +4,7 @@ import type { Profile } from "../api/types";
 import { live, report } from "../lib/store";
 import { t } from "../i18n";
 
-type Draft = Record<keyof Profile, string>;
+type Draft = Record<Exclude<keyof Profile, "gamification">, string>;
 
 type Field = { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number };
 type Choice = { key: "units" | "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] };
@@ -37,7 +37,8 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
     graphics_quality: profile?.graphics_quality ?? "balanced",
     units: profile?.units ?? "metric",
   }));
-  const change = (key: keyof Profile) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
+  const [gamification, setGamification] = useState(profile?.gamification ?? false);
+  const change = (key: keyof Draft) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -50,6 +51,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
         ftp_watts: draft.ftp_watts ? Math.round(numeric(draft.ftp_watts)) : null,
         max_hr: draft.max_hr ? Math.round(numeric(draft.max_hr)) : null,
         max_speed_kmh: numeric(draft.max_speed_kmh),
+        gamification,
       });
       live.notify("info", t.profile.saved);
       onSaved();
@@ -82,6 +84,11 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
           </select>
         </label>
       ))}
+      <label className="check">
+        <input type="checkbox" checked={gamification} onChange={(event) => setGamification(event.target.checked)} />
+        {t.profile.gamification}
+      </label>
+      <p className="muted">{t.profile.gamificationHint}</p>
       <button className="primary" type="submit">
         {t.save}
       </button>

@@ -27,6 +27,16 @@ export const en = {
     units: "Units", metric: "Kilometres, km/h", imperial: "Miles, mph",
     asphalt: "Asphalt", roughAsphalt: "Rough asphalt", gravel: "Gravel", hoods: "Hoods", drops: "Drops", upright: "Upright",
     balanced: "Balanced", low: "Low", high: "High", saved: "Profile saved.",
+    gamification: "Levels, achievements and personal bests",
+    gamificationHint: "Optional. Shows a level, achievements and your best climb times, earned from your recorded rides. Everything stays on this computer.",
+  },
+  progress: {
+    level: "Level", levelNumber: (level: number) => `Level ${level}`, points: "XP", toNext: (remaining: string, next: number) => `${remaining} XP to level ${next}`,
+    rules: (perKm: number, perMetre: number, perWorkout: number, minimum: number) =>
+      `${perKm} XP per km, ${perMetre} XP per metre climbed and ${perWorkout} XP for a finished workout. Rides shorter than ${minimum} m count for nothing.`,
+    simulatedNote: "Rides with simulated sensors earn no XP, achievements or personal bests.",
+    achievements: "Achievements", locked: "Not earned yet", earnedOn: (when: string) => `Earned ${when}`,
+    bests: "Personal bests", noBest: "No time yet", segment: (from: string, to: string) => `km ${from} to km ${to}`,
   },
   camera: { first: "First Person", third: "Third Person" },
   dashboard: {
