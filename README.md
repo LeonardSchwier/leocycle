@@ -71,7 +71,7 @@ uv tool install --editable .    # puts `leocycle` on the PATH
 npm run desktop                 # or: npm run desktop:build
 ```
 
-`npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb, dmg) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
+The desktop window is for Linux; on macOS run `uv run leocycle` and use the browser. `npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
 
 ### Measure performance
 

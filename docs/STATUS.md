@@ -9,7 +9,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | ID | Criterion | State | Evidence or what is missing |
 |---|---|---|---|
 | MVP-01 | Starts on Fedora | Done | owner ran the app on Fedora (2026-12-11), [hardware-poc.md](hardware-poc.md) |
-| MVP-02 | Starts on macOS | Done | CI runs the `e2e` journey and builds the desktop app on `macos-latest`; not tried on a real Mac |
+| MVP-02 | Starts on macOS | Done | CI runs the backend tests and the `e2e` journey on `macos-latest`; on macOS the app runs in the browser (no desktop window); not tried on a real Mac |
 | MVP-03 | KICKR SNAP connected | Unverified | no FTMS; the probe drove it with Wahoo's protocol, the app's adapter has not run on it; see [hardware-poc.md](hardware-poc.md) |
 | MVP-04 | SRAM power meter delivers watts | Done | Quarq on real hardware, [hardware-poc.md](hardware-poc.md) |
 | MVP-05 | Garmin HRM delivers heart rate | Unverified | packet tests only |
@@ -47,7 +47,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 3 First 3D world | Done in simulation; acceptance needs the real trainer |
 | 4 Workout engine | Done in simulation |
 | 5 Recording and FIT | Done |
-| 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and macOS and runs the packed backend; window not opened on macOS |
+| 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and runs the packed backend; macOS uses the browser instead of a desktop window |
 | 7 Garmin | Done: login and upload confirmed on a real account |
 | 8 World expansion | six real-road routes on Mallorca, in Berlin, Brandenburg and Bavaria from map and elevation data, a look per region, a modelled rider, bike and trees, three invented regions with five routes, random loops, textures, simpler trees far away |
 
