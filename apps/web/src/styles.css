@@ -155,7 +155,7 @@ legend input { width: 4rem; }
   overflow: hidden;
 }
 .ride.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.scene { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; background: linear-gradient(#4a86c8 0%, #a9c9e6 45%, #d3e4f0 55%, #8a9a72 56%, #6f7f5c 100%); }
 .scene canvas { display: block; }
 .scene-problem { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: var(--surface); padding: 0.8rem 1.2rem; border-radius: 10px; }
 .credit { display: block; font-size: 0.68rem; line-height: 1.25; }
