@@ -3,9 +3,10 @@ from __future__ import annotations
 import bisect
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 
 from ..i18n import N_
-from ..world.routes import REAL
+from ..world.routes import REAL, load_route
 
 MIN_RIDE_METERS = 500.0
 XP_PER_KILOMETRE = 10.0
@@ -22,16 +23,26 @@ class Climb:
     id: str
     route_id: str
     name: str
-    start_m: float
-    end_m: float
+    window_from: float
+    window_to: float
 
 
 CLIMBS = (
-    Climb("sa-calobra-main", "sa-calobra", N_("Sa Calobra main climb"), 0.0, 10000.0),
-    Climb("esporles-ridge", "esporles", N_("Esporles ridge climb"), 1000.0, 7500.0),
-    Climb("genova-ramp", "genova", N_("Génova ramp"), 12900.0, 13500.0),
-    Climb("munich-forest-rise", "muenchen-starnberg", N_("Munich forest rise"), 0.0, 13000.0),
+    Climb("sa-calobra-main", "sa-calobra", N_("Sa Calobra main climb"), 0.0, 0.55),
+    Climb("esporles-ridge", "esporles", N_("Esporles ridge climb"), 0.0, 0.3),
+    Climb("genova-ramp", "genova", N_("Génova ramp"), 0.64, 0.72),
 )
+
+
+@cache
+def resolve(climb: Climb) -> tuple[float, float]:
+    route = load_route(climb.route_id)
+    last = len(route.y) - 1
+    first = min(int(climb.window_from * route.spec.length_m / route.spacing), last)
+    until = min(int(climb.window_to * route.spec.length_m / route.spacing), last)
+    low = min(range(first, until + 1), key=route.y.__getitem__)
+    high = max(range(low, until + 1), key=route.y.__getitem__)
+    return low * route.spacing, high * route.spacing
 
 
 @dataclass(frozen=True)
@@ -156,8 +167,9 @@ def climb_times(trace: Sequence[TracePoint], start_m: float, route_id: str, leng
     for climb in CLIMBS:
         if climb.route_id != route_id:
             continue
+        start_m, end_m = resolve(climb)
         for lap in range(laps):
-            begin, end = climb.start_m + lap * length_m, climb.end_m + lap * length_m
+            begin, end = start_m + lap * length_m, end_m + lap * length_m
             if positions[0] > begin or positions[-1] < end:
                 continue
             first = bisect.bisect_right(positions, begin)

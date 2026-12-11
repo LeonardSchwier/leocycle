@@ -18,6 +18,7 @@ from .rules import (
     climb_times,
     evaluate,
     level_for,
+    resolve,
 )
 
 COUNTED_STATUSES = ("completed", "incomplete")
@@ -130,8 +131,8 @@ class Progress:
                 "id": climb.id,
                 "route_id": climb.route_id,
                 "name": tr(climb.name),
-                "start_m": climb.start_m,
-                "end_m": climb.end_m,
+                "start_m": resolve(climb)[0],
+                "end_m": resolve(climb)[1],
                 "best_seconds": bests[climb.id][0] if climb.id in bests else None,
                 "achieved_at": bests[climb.id][1].ended_at if climb.id in bests else None,
             }

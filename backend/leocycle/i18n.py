@@ -173,7 +173,6 @@ GERMAN: dict[str, str] = {
     'Sa Calobra main climb': 'Sa Calobra Hauptanstieg',
     'Esporles ridge climb': 'Esporles-Höhenzug',
     'Génova ramp': 'Génova-Rampe',
-    'Munich forest rise': 'Münchner Waldanstieg',
     'First ride': 'Erste Fahrt',
     'Finish your first ride.': 'Beende deine erste Fahrt.',
     '100 km in total': '100 km insgesamt',

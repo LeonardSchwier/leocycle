@@ -2,7 +2,15 @@ import pytest
 from conftest import PROFILE
 from leocycle.database.db import Database
 from leocycle.gamification.progress import Progress, format_time
-from leocycle.gamification.rules import RideFacts, climb_times, evaluate, level_for, level_start
+from leocycle.gamification.rules import (
+    CLIMBS,
+    RideFacts,
+    climb_times,
+    evaluate,
+    level_for,
+    level_start,
+    resolve,
+)
 from leocycle.i18n import set_language
 from leocycle.world.routes import REAL, load_route
 
@@ -89,7 +97,7 @@ def test_a_workout_and_every_real_route_are_achievements():
 def test_the_main_climb_time_is_taken_from_the_recorded_samples():
     length = load_route("sa-calobra").spec.length_m
     found = climb_times(trace(3.0, 3400), 0.0, "sa-calobra", length)
-    assert found == {"sa-calobra-main": pytest.approx(10000 / 3.0, abs=0.1)}
+    assert found == {"sa-calobra-main": pytest.approx(resolve(CLIMBS[0])[1] / 3.0, abs=0.1)}
 
 
 def test_a_climb_counts_only_when_ridden_from_its_start_to_its_end_with_a_power_reading():
@@ -102,10 +110,12 @@ def test_a_climb_counts_only_when_ridden_from_its_start_to_its_end_with_a_power_
 
 def test_the_faster_lap_counts_when_a_segment_is_ridden_twice():
     length = load_route("genova").spec.length_m
-    slow = trace(3.0, 6601)
-    fast = [(6601.0 + i, 3.0 * 6601 + 6.0 * i, True) for i in range(1, 700)]
-    found = climb_times([*slow, *fast], 12900.0, "genova", length)
-    assert found == {"genova-ramp": pytest.approx(100.0, abs=0.3)}
+    begin, end = resolve(CLIMBS[2])
+    lap = round(length / 3.0)
+    slow = trace(length / lap, lap)
+    fast = [(lap + float(i), length + 6.0 * i, True) for i in range(1, 300)]
+    found = climb_times([*slow, *fast], begin, "genova", length)
+    assert found == {"genova-ramp": pytest.approx((end - begin) / 6.0, abs=0.3)}
 
 
 def test_times_are_formatted_for_notices():
@@ -150,28 +160,50 @@ def test_rides_with_simulated_sensors_short_rides_and_open_recordings_earn_nothi
 
 
 def test_the_best_climb_time_is_kept_and_only_beaten_by_a_faster_ride(database):
-    store(database, identifier="first", started_at=10.0, route_id="genova", distance=700.0, seconds=300.0, route_start_m=12900.0)
-    add_records(database, "first", trace(2.4, 300))
-    store(database, identifier="slower", started_at=1000.0, route_id="genova", distance=700.0, seconds=400.0, route_start_m=12900.0)
-    add_records(database, "slower", trace(1.8, 400))
+    store(database, identifier="first", started_at=10.0, route_id="genova", distance=1000.0, seconds=300.0, route_start_m=resolve(CLIMBS[2])[0])
+    add_records(database, "first", trace(3.6, 300))
+    store(database, identifier="slower", started_at=1000.0, route_id="genova", distance=1000.0, seconds=400.0, route_start_m=resolve(CLIMBS[2])[0])
+    add_records(database, "slower", trace(2.7, 400))
     progress = Progress(database)
     progress.sync()
     (ramp,) = [c for c in progress.summary()["climbs"] if c["id"] == "genova-ramp"]
-    assert ramp["best_seconds"] == pytest.approx(250.0, abs=0.1)
+    length = resolve(CLIMBS[2])[1] - resolve(CLIMBS[2])[0]
+    assert ramp["best_seconds"] == pytest.approx(length / 3.6, abs=0.1)
     assert ramp["achieved_at"] == 310.0
     assert progress.climbs("sa-calobra")[0]["best_seconds"] is None
-    store(database, identifier="faster", started_at=2000.0, route_id="genova", distance=700.0, seconds=200.0, route_start_m=12900.0)
-    add_records(database, "faster", trace(3.0, 200))
+    store(database, identifier="faster", started_at=2000.0, route_id="genova", distance=1000.0, seconds=200.0, route_start_m=resolve(CLIMBS[2])[0])
+    add_records(database, "faster", trace(4.5, 200))
     progress.sync()
-    assert progress.climbs("genova")[0]["best_seconds"] == pytest.approx(200.0, abs=0.1)
+    assert progress.climbs("genova")[0]["best_seconds"] == pytest.approx(length / 4.5, abs=0.1)
 
 
-def test_progress_survives_deleting_the_activity(database):
+def test_deleting_an_activity_takes_its_points_and_achievements_with_it(database):
     store(database, identifier="gone", started_at=10.0, distance=20_000.0)
     progress = Progress(database)
     progress.sync()
+    summary = progress.summary()
+    assert summary["xp"] == 200
+    assert {a["id"]: a["earned_at"] is not None for a in summary["achievements"]}["first_ride"]
     database.delete_activity("gone")
-    assert progress.summary()["xp"] == 200
+    summary = progress.summary()
+    assert (summary["xp"], summary["level"], summary["rides"]) == (0, 1, 0)
+    assert all(a["earned_at"] is None for a in summary["achievements"])
+    assert database.progress_rides() == []
+
+
+def test_every_climb_is_resolved_from_the_elevation_profile_to_a_sustained_climb():
+    for climb in CLIMBS:
+        route = load_route(climb.route_id)
+        start, end = resolve(climb)
+        rise = route.elevation_at(end) - route.elevation_at(start)
+        assert 0 <= start < end <= route.spec.length_m
+        assert end - start >= 500
+        assert rise > 0
+        assert rise / (end - start) >= 0.03
+    summit = load_route("sa-calobra")
+    start, end = resolve(CLIMBS[0])
+    assert summit.elevation_at(start) < 30
+    assert summit.elevation_at(end) > 700
 
 
 def test_notices_are_translated_and_announced_once(database):

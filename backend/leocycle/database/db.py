@@ -219,7 +219,9 @@ class Database:
         return [{**json.loads(r["data"]), "sync_status": r["sync_status"]} for r in rows]
 
     def delete_activity(self, activity_id: str) -> bool:
-        return self._write("DELETE FROM activities WHERE id = ?", activity_id) > 0
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM progress_rides WHERE activity_id = ?", (activity_id,))
+            return self._db.execute("DELETE FROM activities WHERE id = ?", (activity_id,)).rowcount > 0
 
     def add_record(self, activity_id: str, record: dict) -> None:
         self._write("INSERT INTO records VALUES (?, ?, ?)", activity_id, record["timestamp"], json.dumps(record))

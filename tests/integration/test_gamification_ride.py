@@ -3,6 +3,7 @@ from conftest import PROFILE
 from fastapi.testclient import TestClient
 from leocycle.api.app import create_app
 from leocycle.config import Config
+from leocycle.gamification.rules import CLIMBS, resolve
 
 BASE = "http://127.0.0.1:3000"
 PROFILE_BODY = {**PROFILE, "preferred_camera": "third"}
@@ -23,7 +24,7 @@ def notices(harness):
 
 def test_nothing_is_reported_while_gamification_is_off(harness):
     real_sensors(harness)
-    harness.service.start("genova", 12900.0)
+    harness.service.start("genova", resolve(CLIMBS[2])[0])
     harness.advance(400, step=0.5)
     activity = harness.service.finish()
     assert notices(harness) == []
@@ -34,7 +35,7 @@ def test_nothing_is_reported_while_gamification_is_off(harness):
 def test_a_climb_best_is_announced_during_the_ride_and_not_again_at_the_end(harness):
     switch_on(harness)
     real_sensors(harness)
-    harness.service.start("genova", 12900.0)
+    harness.service.start("genova", resolve(CLIMBS[2])[0])
     harness.advance(400, step=0.5)
     live = notices(harness)
     assert any(m.startswith("New personal best on Génova ramp: ") for m in live)
@@ -59,7 +60,7 @@ def test_what_was_not_announced_during_the_ride_is_reported_when_it_ends(harness
 
 def test_a_ride_with_simulated_sensors_earns_and_announces_nothing(harness):
     switch_on(harness)
-    harness.service.start("genova", 12900.0)
+    harness.service.start("genova", resolve(CLIMBS[2])[0])
     harness.advance(400, step=0.5)
     activity = harness.service.finish()
     assert activity["simulated"] is True
@@ -92,3 +93,18 @@ def test_the_api_shows_nothing_until_the_profile_switches_it_on(client):
     assert climbs[0]["best_seconds"] is None
     client.put("/api/profile", json=PROFILE_BODY)
     assert "progress" not in client.get("/api/dashboard").json()
+
+
+def test_deleting_a_ridden_activity_removes_its_achievement_and_points(harness):
+    switch_on(harness)
+    real_sensors(harness)
+    harness.service.start("talrunde")
+    harness.advance(120, step=0.5)
+    activity = harness.service.finish()
+    summary = harness.service.progress.summary()
+    assert summary["xp"] > 0
+    assert next(a for a in summary["achievements"] if a["id"] == "first_ride")["earned_at"] is not None
+    harness.service.delete_activity(activity["id"])
+    summary = harness.service.progress.summary()
+    assert summary["xp"] == 0
+    assert next(a for a in summary["achievements"] if a["id"] == "first_ride")["earned_at"] is None
