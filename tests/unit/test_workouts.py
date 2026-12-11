@@ -118,9 +118,53 @@ def test_editor_input_is_validated(steps):
         flatten(steps)
 
 
+EXPECTED_BUILTIN = {
+    "builtin-recovery": 1800,
+    "builtin-endurance": 3600,
+    "builtin-sweetspot": 4080,
+    "builtin-vo2max": 3000,
+    "builtin-test-short": 300,
+    "builtin-endurance-90": 5400,
+    "builtin-tempo": 4620,
+    "builtin-sweetspot-2x20": 4020,
+    "builtin-sweetspot-surges": 4620,
+    "builtin-threshold": 4020,
+    "builtin-over-unders": 3900,
+    "builtin-vo2max-5x5": 4380,
+    "builtin-30-30": 2640,
+    "builtin-40-20": 2400,
+    "builtin-sprints": 3240,
+    "builtin-pyramid": 3060,
+    "builtin-ramp": 1860,
+    "builtin-ftp-test-20": 3060,
+}
+
+
 def test_builtin_workouts_are_valid():
     for workout in builtin_workouts():
         assert present(workout)["total_duration"] > 0
+
+
+def test_builtin_workouts_have_stable_unique_ids_and_stated_durations():
+    workouts = builtin_workouts()
+    assert len({w["id"] for w in workouts}) == len(workouts)
+    assert {w["id"]: present(w)["total_duration"] for w in workouts} == EXPECTED_BUILTIN
+
+
+def test_builtin_workouts_have_sensible_targets_and_start_and_end_easy():
+    for workout in builtin_workouts():
+        segments = present(workout)["segments"]
+        assert all(s["duration_seconds"] > 0 for s in segments)
+        assert all(s["target_type"] == "ftp_percent" and 30 <= s["target_value"] <= 250 for s in segments)
+        assert segments[0]["step_type"] == "warmup" and segments[-1]["step_type"] == "cooldown"
+        assert workout["name"] and workout["description"] and workout["source_format"] == "builtin"
+
+
+def test_ramp_test_rises_in_one_minute_steps_from_half_to_one_and_a_half_times_ftp():
+    ramp = next(w for w in builtin_workouts() if w["id"] == "builtin-ramp")
+    steps = [s for s in present(ramp)["segments"] if s["step_type"] == "interval"]
+    assert [s["target_value"] for s in steps] == list(range(50, 151, 5))
+    assert {s["duration_seconds"] for s in steps} == {60}
 
 
 def test_executor_walks_through_time_and_distance_steps_and_finishes():

@@ -61,6 +61,8 @@ def test_workout_crud_and_import(client):
     assert client.put(f"/api/workouts/{made['id']}", json={**body, "name": "Renamed"}).json()["name"] == "Renamed"
     assert client.delete(f"/api/workouts/{made['id']}").status_code == 200
     assert client.delete("/api/workouts/builtin-recovery").status_code == 404
+    listed = {w["id"] for w in client.get("/api/workouts").json()["workouts"]}
+    assert {"builtin-ramp", "builtin-ftp-test-20", "builtin-threshold"} <= listed
 
 
 def test_complete_ride_over_http_and_websocket(client):

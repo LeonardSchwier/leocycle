@@ -38,7 +38,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 - Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner and **Munich to Lake Starnberg**, each with the look of its region
 - Five invented routes and reproducible random loops; first and third person, automatic steering
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
-- Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
+- Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
 - Optional, unofficial Garmin Connect upload; session kept in the system keyring
 - Optional levels, achievements and personal bests on real climbs, switched on in the settings (off by default, local only, simulated rides earn nothing)

@@ -35,3 +35,14 @@ def test_built_in_content_follows_the_chosen_language():
     assert {r["id"]: r["name"] for r in list_routes()}["waldhuegel"] == "Waldhügel"
     assert builtin_workouts()[0]["name"] == "Lockere Erholung 30"
     assert {r["id"]: r["name"] for r in regions()}["landtal"] == "Landtal"
+
+
+def test_every_built_in_workout_name_and_description_is_translated():
+    english = builtin_workouts()
+    set_language("de")
+    german = builtin_workouts()
+    untranslated = {"builtin-sweetspot", "builtin-vo2max", "builtin-tempo", "builtin-sweetspot-2x20", "builtin-vo2max-5x5"}
+    for a, b in zip(english, german, strict=True):
+        assert b["description"] != a["description"]
+        if a["id"] not in untranslated:
+            assert b["name"] != a["name"]
