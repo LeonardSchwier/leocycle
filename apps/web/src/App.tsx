@@ -3,10 +3,11 @@ import { api } from "./api/client";
 import type { Activity, Camera, DeviceKind, Profile } from "./api/types";
 import { ProfileForm } from "./components/ProfileForm";
 import { LanguagePicker } from "./components/LanguagePicker";
-import { Dot, Loading } from "./components/ui";
+import { DemoBanner, Dot, Loading } from "./components/ui";
 import { t } from "./i18n";
 import { useLive, useMounted, usePath, useResource } from "./hooks/effects";
 import { date, distance, distanceUnit, setUnits } from "./lib/format";
+import { asset } from "./lib/base";
 import { router } from "./lib/router";
 import { live, report } from "./lib/store";
 import { Activities, ActivityDetail } from "./pages/Activities";
@@ -44,7 +45,7 @@ function Hero() {
     <header className="hero">
       <div className="hero-scene" ref={scene} />
       <div className="hero-title">
-        <img src="/favicon.svg" alt="" width={72} height={72} />
+        <img src={asset("favicon.svg")} alt="" width={72} height={72} />
         <h1>{t.setup.welcome}</h1>
         <p>{t.setup.intro}</p>
       </div>
@@ -110,6 +111,7 @@ export function App() {
   if (!stored)
     return (
       <div className="setup">
+        <DemoBanner />
         <Hero />
         <div className="setup-body">
           <LanguagePicker />
@@ -141,10 +143,12 @@ export function App() {
   const riding = telemetry && telemetry.state !== "idle";
   const detail = /^\/activities\/([a-f0-9]+)$/.exec(path);
   return (
+    <>
+    <DemoBanner />
     <div className="shell">
       <nav>
         <button className="brand" onClick={() => router.go("/")}>
-          <img src="/favicon.svg" alt="" width={36} height={36} /> leocycle
+          <img src={asset("favicon.svg")} alt="" width={36} height={36} /> leocycle
         </button>
         {navigation().map(([to, text]) => (
           <button key={to} className={path === to || (to !== "/" && path.startsWith(to)) ? "active" : ""} onClick={() => router.go(to)}>
@@ -170,5 +174,6 @@ export function App() {
       <Recovery state={telemetry?.state ?? "idle"} />
       <Notices />
     </div>
+    </>
   );
 }

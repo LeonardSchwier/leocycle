@@ -7,10 +7,13 @@
   "scripts": {
     "dev": "vite --config apps/web/vite.config.ts",
     "build": "vite build --config apps/web/vite.config.ts",
+    "build:demo": "vite build --mode demo --config apps/web/vite.config.ts && uv run python scripts/export_demo_data.py",
+    "preview:demo": "python3 scripts/serve_demo.py",
     "typecheck": "tsc -p apps/web",
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:demo": "playwright test -c playwright.demo.config.ts",
     "icons": "node scripts/render-icons.mjs",
     "demo": "node scripts/demo.mjs",
     "screenshots": "node scripts/screenshots.mjs",

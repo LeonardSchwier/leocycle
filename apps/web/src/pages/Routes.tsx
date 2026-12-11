@@ -4,6 +4,7 @@ import type { RouteDetail, RouteSummary } from "../api/types";
 import { ClimbBests } from "../components/Progress";
 import { Loading, Page, ProfileLine } from "../components/ui";
 import { useResource } from "../hooks/effects";
+import { demo } from "../lib/base";
 import { distance, distanceUnit, number } from "../lib/format";
 import { router } from "../lib/router";
 import { report } from "../lib/store";
@@ -116,7 +117,7 @@ export function RoutesPage({ title }: { title: string }) {
               <ProfileLine values={r.profile} height={28} />
             </button>
           ))}
-          <Generator onGenerate={(made) => (setGenerated(made), setSelected(made.id))} />
+          {demo ? <p className="muted">{t.demo.randomRoute}</p> : <Generator onGenerate={(made) => (setGenerated(made), setSelected(made.id))} />}
         </div>
         <RouteDetails key={route.id} route={route} />
       </div>

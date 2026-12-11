@@ -1,6 +1,21 @@
 import type { ReactNode } from "react";
 import type { DeviceStatus, Segment } from "../api/types";
 import { t } from "../i18n";
+import { asset, demo } from "../lib/base";
+
+const REPOSITORY = "https://github.com/LeonardSchwier/leocycle";
+
+export function DemoBanner({ compact = false }: { compact?: boolean }) {
+  if (!demo) return null;
+  return (
+    <p className={compact ? "demo-banner compact" : "demo-banner"} role="note">
+      {t.demo.banner}{" "}
+      <a href={REPOSITORY} target="_blank" rel="noreferrer">{t.demo.repository}</a>
+      {" · "}
+      <a href={asset("data/LICENSE.md")} target="_blank" rel="noreferrer">{t.demo.mapLicence}</a>
+    </p>
+  );
+}
 
 export function Page({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (

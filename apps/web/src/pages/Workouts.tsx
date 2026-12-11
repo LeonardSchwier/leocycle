@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import type { LeafStep, RouteSummary, StepType, TargetType, Workout, WorkoutStep } from "../api/types";
 import { Loading, Page, WorkoutBars } from "../components/ui";
 import { useResource } from "../hooks/effects";
+import { demo } from "../lib/base";
 import { parseDuration, short } from "../lib/format";
 import { live, report } from "../lib/store";
 import { startRide } from "./Routes";
@@ -166,10 +167,12 @@ export function Workouts({ ftp, assumedFtp }: { ftp: number | null; assumedFtp: 
       title="Workouts"
       actions={
         <>
-          <label className="button">
-            {t.workouts.import}
-            <input type="file" accept=".zwo,.erg,.mrc,.fit" onChange={importFile} hidden />
-          </label>
+          {!demo && (
+            <label className="button">
+              {t.workouts.import}
+              <input type="file" accept=".zwo,.erg,.mrc,.fit" onChange={importFile} hidden />
+            </label>
+          )}
           <button className="primary" onClick={() => setEditing("new")}>{t.workouts.create}</button>
         </>
       }
@@ -185,6 +188,7 @@ export function Workouts({ ftp, assumedFtp }: { ftp: number | null; assumedFtp: 
           <input type="checkbox" checked={erg} onChange={(e) => setErg(e.target.checked)} /> {t.workouts.erg}
         </label>
       </div>
+      {demo && <p className="muted">{t.demo.workoutImport}</p>}
       {!data && <Loading error={error} />}
       <div className="grid">
         {ftp === null && assumedFtp !== null && (

@@ -5,6 +5,7 @@ import { ProfileForm } from "../components/ProfileForm";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { Loading, Page } from "../components/ui";
 import { useResource } from "../hooks/effects";
+import { demo } from "../lib/base";
 import { clock, date } from "../lib/format";
 import { report } from "../lib/store";
 import { t } from "../i18n";
@@ -101,7 +102,14 @@ export function Settings({ profile, onSaved }: { profile: Profile; onSaved: () =
       <LanguagePicker />
       <div className="columns">
         <ProfileForm profile={profile} onSaved={onSaved} />
-        <Garmin />
+        {demo ? (
+          <section className="card form">
+            <h2>{t.garmin.title}</h2>
+            <p className="muted">{t.demo.garmin}</p>
+          </section>
+        ) : (
+          <Garmin />
+        )}
       </div>
     </Page>
   );

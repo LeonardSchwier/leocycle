@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Activity, Camera, Profile, RouteDetail, Telemetry } from "../api/types";
-import { Loading, ProfileLine, WorkoutBars } from "../components/ui";
+import { DemoBanner, Loading, ProfileLine, WorkoutBars } from "../components/ui";
 import { useKeys, useLive, useMounted, useResource } from "../hooks/effects";
 import { clock, distance, distanceUnit, number, short, speed, speedUnit } from "../lib/format";
 import { router } from "../lib/router";
@@ -234,6 +234,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
               <ProfileLine values={route.data.profile} marker={(ride.position ?? 0) / length} />
             </>
           )}
+          <DemoBanner compact />
         </div>
         {ride.simulated && <SimControl />}
         <button onClick={toggleCamera} title={t.ride.cameraKey}>{camera === "first" ? t.camera.third : t.camera.first}</button>

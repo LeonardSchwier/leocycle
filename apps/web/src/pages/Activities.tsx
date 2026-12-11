@@ -2,6 +2,7 @@ import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
 import { Chart, Loading, Page, Stat } from "../components/ui";
 import { useResource } from "../hooks/effects";
+import { demo } from "../lib/base";
 import { clock, date, distance, distanceUnit, number, speed, speedUnit } from "../lib/format";
 import { router } from "../lib/router";
 import { live, report } from "../lib/store";
@@ -32,7 +33,7 @@ export function Activities() {
 
 export function ActivityDetail({ id }: { id: string }) {
   const { data, error, reload } = useResource(`activity:${id}`, () => api<{ activity: Activity; records: ActivityRecord[] }>(`/api/activities/${id}`));
-  const garmin = useResource("garmin", () => api<GarminStatus>("/api/garmin/status"));
+  const garmin = useResource("garmin", () => (demo ? Promise.resolve(null) : api<GarminStatus>("/api/garmin/status")));
   if (!data) return <Page title={t.activities.one}><Loading error={error} /></Page>;
   const { activity: a, records } = data;
 
@@ -71,8 +72,8 @@ export function ActivityDetail({ id }: { id: string }) {
       title={a.name}
       actions={
         <>
-          <button className="primary" onClick={exportFit}>{t.activities.exportFit}</button>
-          {garmin.data?.connected && !a.simulated && <button onClick={upload}>{t.activities.toGarmin}</button>}
+          {demo ? <span className="muted">{t.demo.fitExport}</span> : <button className="primary" onClick={exportFit}>{t.activities.exportFit}</button>}
+          {!demo && garmin.data?.connected && !a.simulated && <button onClick={upload}>{t.activities.toGarmin}</button>}
           <button className="danger" onClick={remove}>{t.delete}</button>
         </>
       }
