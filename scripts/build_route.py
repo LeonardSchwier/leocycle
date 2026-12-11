@@ -26,6 +26,10 @@ SPACING = 5.0
 LANE = 1.6
 MAX_SLOPE = 0.14
 STEEPEST = 0.12
+DEAD_END_POINTS = 40
+DEAD_END_WIDTH = 3.5
+DEAD_END_AREA = 250
+CORNER_POINTS = 3
 NEAR_STEP = 10.0
 NEAR_TILE = 320.0
 FAR_STEP = 80.0
@@ -352,6 +356,43 @@ def resample(line: list[tuple[float, float, bool]], spacing: float) -> list[tupl
     return out
 
 
+def enclosed(ring: list[tuple[float, float, bool]]) -> float:
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True))) / 2
+
+
+def without_dead_ends(line: list[tuple[float, float, bool]]) -> list[tuple[float, float, bool]]:
+    out: list[tuple[float, float, bool]] = []
+    i = 0
+    while i < len(line):
+        out.append(line[i])
+        back = i
+        for j in range(i + 3, min(i + DEAD_END_POINTS + 1, len(line))):
+            if math.dist(line[i][:2], line[j][:2]) < DEAD_END_WIDTH and enclosed(line[i:j]) < DEAD_END_AREA:
+                back = j
+        i = back + 1
+    reach = min(DEAD_END_POINTS, len(out) // 4)
+    seam = [
+        (head + len(out) - 1 - tail, head, tail)
+        for head in range(reach)
+        for tail in range(len(out) - reach, len(out))
+        if math.dist(out[head][:2], out[tail][:2]) < DEAD_END_WIDTH and enclosed(out[tail:] + out[: head + 1]) < DEAD_END_AREA
+    ]
+    if seam:
+        _, head, tail = max(seam)
+        out = out[head : tail + 1]
+    return out
+
+
+def rounded(line: list[tuple[float, float, bool]], closed: bool) -> list[tuple[float, float, bool]]:
+    count = len(line)
+    out = []
+    for i, (x, z, raised) in enumerate(line):
+        reach = CORNER_POINTS if closed else min(CORNER_POINTS, i, count - 1 - i)
+        window = [line[(i + k) % count] for k in range(-reach, reach + 1)] if reach else [(x, z, raised)]
+        out.append((sum(p[0] for p in window) / len(window), sum(p[1] for p in window) / len(window), raised))
+    return out
+
+
 def averaged(values: list[float], reach: int) -> list[float]:
     out = []
     for i in range(len(values)):
@@ -652,7 +693,9 @@ def build(route_id: str) -> None:
     ground = IgnElevation() if definition["elevation"] == "ign" else TerrariumElevation()
 
     streets = overpass(f'way["highway"]({box});out body geom;')
-    line = resample(shortest_path(streets, projection, waypoints, definition.get("only")), SPACING)
+    closed = not definition["out_and_back"]
+    path = without_dead_ends(resample(shortest_path(streets, projection, waypoints, definition.get("only")), SPACING))
+    line = resample(rounded(rounded(path, closed), closed), SPACING)
     heights = heights_along(line, projection, ground, 8 if definition["elevation"] == "ign" else 40)
     loop = ridden_line(line, heights, definition["out_and_back"])
     xs, ys, zs, length = uniform(loop)

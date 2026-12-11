@@ -53,3 +53,17 @@ def test_the_drawn_road_lies_under_the_ridden_line(route_id):
         x, z, y = min(centre, key=lambda p: math.dist(p[:2], (route.x[i], route.z[i])))
         assert math.dist((x, z), (route.x[i], route.z[i])) < 6
         assert y == pytest.approx(route.y[i], abs=3)
+
+
+@pytest.mark.parametrize("route_id", [s.id for s in REAL if not s.out_and_back])
+def test_a_real_loop_has_no_short_dead_end(route_id):
+    route = load_route(route_id)
+    points = list(zip(route.x, route.z, strict=True))
+
+    def apart(i, metres):
+        steps = round(metres / route.spacing)
+        return math.dist(points[i - steps], points[(i + steps) % len(points)])
+
+    for i in range(len(points)):
+        if apart(i, 30) < 6:
+            assert apart(i, 80) < 15, f"stub at {i * route.spacing:.0f} m"
