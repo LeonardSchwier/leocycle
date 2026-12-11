@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { Activity, Camera, Profile, RouteDetail, Telemetry } from "../api/types";
 import { Loading, ProfileLine, WorkoutBars } from "../components/ui";
 import { useKeys, useLive, useMounted, useResource } from "../hooks/effects";
-import { clock, km, number, short } from "../lib/format";
+import { clock, distance, distanceUnit, number, short, speed, speedUnit } from "../lib/format";
 import { router } from "../lib/router";
 import { frameLoop } from "../lib/scheduler";
 import { live, report } from "../lib/store";
@@ -124,10 +124,10 @@ function Hud({ live: now }: { live: Telemetry }) {
         <Big label={t.ride.power} value={number(now.power)} unit={now.power_zone ? `W · ${now.power_zone}` : "W"} className={`power ${lost("power")}`} />
         <Big label="3 s" value={number(now.power_3s)} unit="W" />
         <Big label={t.ride.heartRate} value={number(now.heart_rate)} unit={now.heart_zone ? `bpm · ${now.heart_zone}` : "bpm"} className={lost("heart_rate")} />
-        <Big label={t.ride.speed} digits={4} value={number(now.speed, 1)} unit="km/h" />
+        <Big label={t.ride.speed} digits={4} value={speed(now.speed)} unit={speedUnit()} />
         <Big label={t.ride.cadence} value={number(now.cadence)} unit="rpm" className={lost("cadence")} />
         <Big label={t.ride.grade} digits={5} value={number(now.grade, 1)} unit="%" />
-        <Big label={t.ride.distance} digits={6} value={km(now.distance, 2)} unit="km" />
+        <Big label={t.ride.distance} digits={6} value={distance(now.distance, 2)} unit={distanceUnit()} />
         <Big label={t.ride.time} digits={7} value={clock(now.elapsed_time)} />
       </div>
       <div className="hud-minor">
@@ -136,7 +136,7 @@ function Hud({ live: now }: { live: Telemetry }) {
         <Big label="30 s" value={number(now.power_30s)} unit="W" />
         <Big label="NP" value={number(now.normalized_power)} unit="W" />
         <Big label="VI" digits={4} value={number(now.variability_index, 2)} />
-        <Big label={t.ride.averageSpeed} digits={4} value={number(now.average_speed, 1)} unit="km/h" />
+        <Big label={t.ride.averageSpeed} digits={4} value={speed(now.average_speed)} unit={speedUnit()} />
         <Big label={t.ride.ascent} digits={4} value={number(now.ascent)} unit="m" />
         <Big label={t.ride.calories} digits={4} value={number(now.kcal)} unit="kcal" />
       </div>
@@ -232,7 +232,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
           <div className="card dialog">
             <h2>{ending ? t.ride.finishQuestion : t.pause}</h2>
             {ride.pause_reason && t.ride.reasons[ride.pause_reason] && <p>{t.ride.reasons[ride.pause_reason]}</p>}
-            <p>{clock(ride.elapsed_time)} · {km(ride.distance, 2)} km · Ø {number(ride.average_power)} W</p>
+            <p>{clock(ride.elapsed_time)} · {distance(ride.distance, 2)} {distanceUnit()} · Ø {number(ride.average_power)} W</p>
             <div className="row">
               <button className="primary" onClick={() => (ending ? setEnding(false) : act("resume"))}>{ending ? t.ride.keepRiding : t.resume}</button>
               <button onClick={finish}>{t.save_and_finish}</button>

@@ -26,6 +26,7 @@ export const de: Strings = {
   profile: {
     weight: "Körpergewicht (kg)", bikeWeight: "Fahrradgewicht (kg)", ftp: "FTP (Watt, optional)", maxHr: "Maximalpuls (optional)",
     maxSpeed: "Maximale virtuelle Geschwindigkeit (km/h)", camera: "Kamera", rolling: "Rollwiderstand", position: "Sitzposition", graphics: "Grafikqualität",
+    units: "Einheiten", metric: "Kilometer, km/h", imperial: "Meilen, mph",
     asphalt: "Asphalt", roughAsphalt: "Rauer Asphalt", gravel: "Schotter", hoods: "Griffe", drops: "Unterlenker", upright: "Aufrecht",
     balanced: "Ausgewogen", low: "Niedrig", high: "Hoch", saved: "Profil gespeichert.",
   },

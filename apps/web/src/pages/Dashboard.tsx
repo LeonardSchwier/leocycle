@@ -2,7 +2,7 @@ import { api } from "../api/client";
 import type { Activity, Dashboard as Data, DeviceKind } from "../api/types";
 import { Dot, Loading, Page, Stat } from "../components/ui";
 import { useLive, useResource } from "../hooks/effects";
-import { clock, date, km, number } from "../lib/format";
+import { clock, date, distance, distanceUnit, number } from "../lib/format";
 import { router } from "../lib/router";
 import { t } from "../i18n";
 
@@ -16,7 +16,7 @@ export function ActivityRow({ activity }: { activity: Activity }) {
       </td>
       <td>{date(activity.started_at)}</td>
       <td className="num">{clock(activity.duration_seconds)}</td>
-      <td className="num">{km(activity.distance_meters)} km</td>
+      <td className="num">{distance(activity.distance_meters)} {distanceUnit()}</td>
       <td className="num">{number(activity.average_power)} W</td>
     </tr>
   );
@@ -31,7 +31,7 @@ export function Dashboard() {
       <section className="stats card">
         <Stat label={t.dashboard.activities} value={data.count} />
         <Stat label={t.dashboard.trainingTime} value={clock(data.duration_seconds)} />
-        <Stat label={t.dashboard.distance} value={km(data.distance_meters)} unit="km" />
+        <Stat label={t.dashboard.distance} value={distance(data.distance_meters)} unit={distanceUnit()} />
         <Stat label={t.dashboard.averagePower} value={number(data.average_power)} unit="W" />
         <Stat label={t.dashboard.averageHeartRate} value={number(data.average_heart_rate)} unit="bpm" />
       </section>

@@ -2,7 +2,7 @@ import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
 import { Chart, Loading, Page, Stat } from "../components/ui";
 import { useResource } from "../hooks/effects";
-import { clock, date, km, number } from "../lib/format";
+import { clock, date, distance, distanceUnit, number, speed, speedUnit } from "../lib/format";
 import { router } from "../lib/router";
 import { live, report } from "../lib/store";
 import { ActivityRow } from "./Dashboard";
@@ -85,9 +85,9 @@ export function ActivityDetail({ id }: { id: string }) {
       </p>
       <section className="stats card">
         <Stat label={t.activities.duration} value={clock(a.duration_seconds)} />
-        <Stat label={t.activities.distance} value={km(a.distance_meters, 2)} unit="km" />
+        <Stat label={t.activities.distance} value={distance(a.distance_meters, 2)} unit={distanceUnit()} />
         <Stat label={t.activities.ascent} value={number(a.elevation_gain_meters)} unit="m" />
-        <Stat label={t.activities.averageSpeed} value={number(a.average_speed === null ? null : a.average_speed * 3.6, 1)} unit="km/h" />
+        <Stat label={t.activities.averageSpeed} value={speed(a.average_speed === null ? null : a.average_speed * 3.6)} unit={speedUnit()} />
         <Stat label={t.activities.averagePower} value={number(a.average_power)} unit="W" />
         <Stat label={t.activities.maxPower} value={number(a.maximum_power)} unit="W" />
         <Stat label="Normalized Power" value={number(a.normalized_power)} unit="W" />

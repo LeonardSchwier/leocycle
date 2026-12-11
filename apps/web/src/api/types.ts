@@ -9,7 +9,7 @@ export interface Profile {
   ftp_watts: number | null;
   max_hr: number | null;
   preferred_camera: Camera;
-  units: "metric";
+  units: "metric" | "imperial";
   rolling_profile: "asphalt" | "rough_asphalt" | "gravel";
   aero_profile: "drops" | "hoods" | "upright";
   max_speed_kmh: number;

@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { RouteDetail, RouteSummary } from "../api/types";
 import { Loading, Page, ProfileLine } from "../components/ui";
 import { useResource } from "../hooks/effects";
-import { km, number } from "../lib/format";
+import { distance, distanceUnit, number } from "../lib/format";
 import { router } from "../lib/router";
 import { report } from "../lib/store";
 import { t } from "../i18n";
@@ -43,7 +43,7 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       <h2>{route.name}</h2>
       <p className="muted">{route.description}</p>
       <p>
-        <strong>{km(route.length_m)} km</strong> · {number(route.ascent_m)} {t.routes.ascent} · {t.routes.max} {number(route.max_grade, 1)} %
+        <strong>{distance(route.length_m)} {distanceUnit()}</strong> · {number(route.ascent_m)} {t.routes.ascent} · {t.routes.max} {number(route.max_grade, 1)} %
       </p>
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
@@ -110,7 +110,7 @@ export function RoutesPage({ title }: { title: string }) {
           {routes.map((r) => (
             <button key={r.id} className={`card pick${r.id === route.id ? " selected" : ""}`} onClick={() => setSelected(r.id)}>
               <strong>{r.name}</strong>
-              <span className="muted">{km(r.length_m)} km · {number(r.ascent_m)} {t.routes.ascent}</span>
+              <span className="muted">{distance(r.length_m)} {distanceUnit()} · {number(r.ascent_m)} {t.routes.ascent}</span>
               <ProfileLine values={r.profile} height={28} />
             </button>
           ))}

@@ -15,7 +15,7 @@ class Profile(Strict):
     ftp_watts: int | None = Field(default=None, ge=50, le=600)
     max_hr: int | None = Field(default=None, ge=100, le=230)
     preferred_camera: Literal["first", "third"] = "third"
-    units: Literal["metric"] = "metric"
+    units: Literal["metric", "imperial"] = "metric"
     rolling_profile: Literal["asphalt", "rough_asphalt", "gravel"] = "asphalt"
     aero_profile: Literal["drops", "hoods", "upright"] = "hoods"
     max_speed_kmh: float = Field(default=80, ge=30, le=120)

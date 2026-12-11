@@ -24,6 +24,7 @@ export const en = {
   profile: {
     weight: "Body weight (kg)", bikeWeight: "Bike weight (kg)", ftp: "FTP (watts, optional)", maxHr: "Maximum heart rate (optional)",
     maxSpeed: "Maximum virtual speed (km/h)", camera: "Camera", rolling: "Rolling resistance", position: "Riding position", graphics: "Graphics quality",
+    units: "Units", metric: "Kilometres, km/h", imperial: "Miles, mph",
     asphalt: "Asphalt", roughAsphalt: "Rough asphalt", gravel: "Gravel", hoods: "Hoods", drops: "Drops", upright: "Upright",
     balanced: "Balanced", low: "Low", high: "High", saved: "Profile saved.",
   },

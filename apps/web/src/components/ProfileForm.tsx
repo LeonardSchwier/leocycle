@@ -7,7 +7,7 @@ import { t } from "../i18n";
 type Draft = Record<keyof Profile, string>;
 
 type Field = { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number };
-type Choice = { key: "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] };
+type Choice = { key: "units" | "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] };
 
 const fields = (): Field[] => [
   { key: "weight_kg", label: t.profile.weight, required: true, min: 30, max: 250 },
@@ -17,6 +17,7 @@ const fields = (): Field[] => [
 ];
 
 const choices = (): Choice[] => [
+  { key: "units", label: t.profile.units, options: [["metric", t.profile.metric], ["imperial", t.profile.imperial]] },
   { key: "preferred_camera", label: t.profile.camera, options: [["third", t.camera.third], ["first", t.camera.first]] },
   { key: "rolling_profile", label: t.profile.rolling, options: [["asphalt", t.profile.asphalt], ["rough_asphalt", t.profile.roughAsphalt], ["gravel", t.profile.gravel]] },
   { key: "aero_profile", label: t.profile.position, options: [["hoods", t.profile.hoods], ["drops", t.profile.drops], ["upright", t.profile.upright]] },
@@ -34,7 +35,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
     rolling_profile: profile?.rolling_profile ?? "asphalt",
     aero_profile: profile?.aero_profile ?? "hoods",
     graphics_quality: profile?.graphics_quality ?? "balanced",
-    units: "metric",
+    units: profile?.units ?? "metric",
   }));
   const change = (key: keyof Profile) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
 

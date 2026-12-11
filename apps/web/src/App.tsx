@@ -6,7 +6,7 @@ import { LanguagePicker } from "./components/LanguagePicker";
 import { Dot, Loading } from "./components/ui";
 import { t } from "./i18n";
 import { useLive, usePath, useResource } from "./hooks/effects";
-import { date, km } from "./lib/format";
+import { date, distance, distanceUnit, setUnits } from "./lib/format";
 import { router } from "./lib/router";
 import { live, report } from "./lib/store";
 import { Activities, ActivityDetail } from "./pages/Activities";
@@ -56,7 +56,7 @@ function Recovery({ state }: { state: string }) {
     <div className="overlay">
       <div className="card dialog">
         <h2>{t.recovery.title}</h2>
-        <p>{activity.name} · {date(activity.started_at)} · {km(activity.distance_meters, 2)} km</p>
+        <p>{activity.name} · {date(activity.started_at)} · {distance(activity.distance_meters, 2)} {distanceUnit()}</p>
         <div className="row">
           <button className="primary" onClick={() => recover("resume")}>{t.resume}</button>
           <button onClick={() => recover("save")}>{t.recovery.keep}</button>
@@ -95,6 +95,7 @@ export function App() {
     );
 
   const current = { ...stored, preferred_camera: camera ?? stored.preferred_camera };
+  setUnits(current.units);
   function changeCamera(next: Camera) {
     setCamera(next);
     api("/api/profile/camera", "PUT", { preferred_camera: next }).catch(report);

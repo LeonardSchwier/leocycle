@@ -106,6 +106,17 @@ test("a workout can be built, imported and ridden in ERG mode", async () => {
   await expect(page.getByRole("heading", { name: /Imported/ })).toBeVisible();
 });
 
+test("speed and distance can be shown in miles", async () => {
+  for (const [units, shown] of [["imperial", /\d mi ·/], ["metric", /\d km ·/]] as const) {
+    await nav("Settings").click();
+    await page.getByLabel("Units").selectOption(units);
+    await page.getByRole("button", { name: "Save" }).first().click();
+    await expect(page.getByText("Profile saved.").first()).toBeVisible();
+    await nav("World").click();
+    await expect(page.getByText(shown).first()).toBeVisible();
+  }
+});
+
 test("every area opens without console errors", async () => {
   for (const area of ["Dashboard", "Activities", "World", "Settings"]) {
     await nav(area).click();

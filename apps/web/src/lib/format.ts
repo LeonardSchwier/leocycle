@@ -1,3 +1,4 @@
+import type { Profile } from "../api/types";
 import { t } from "../i18n";
 
 export const dash = "–";
@@ -18,7 +19,24 @@ export function short(seconds: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export const km = (meters: number | null | undefined, digits = 1) => number(meters === null || meters === undefined ? meters : meters / 1000, digits);
+const KM_PER_MILE = 1.609344;
+const SYSTEMS = {
+  metric: { distance: "km", speed: "km/h", kilometres: 1 },
+  imperial: { distance: "mi", speed: "mph", kilometres: KM_PER_MILE },
+};
+let system = SYSTEMS.metric;
+
+export function setUnits(units: Profile["units"]) {
+  system = SYSTEMS[units];
+}
+
+export const distanceUnit = () => system.distance;
+export const speedUnit = () => system.speed;
+
+export const distance = (meters: number | null | undefined, digits = 1) =>
+  number(meters === null || meters === undefined ? meters : meters / 1000 / system.kilometres, digits);
+
+export const speed = (kmh: number | null | undefined) => number(kmh === null || kmh === undefined ? kmh : kmh / system.kilometres, 1);
 
 export const date = (timestamp: number) =>
   new Date(timestamp * 1000).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" });
