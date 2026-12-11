@@ -12,4 +12,5 @@ Only what a check cannot enforce:
 - Commits and PRs written with Claude Code name Claude as co-author (`Co-Authored-By` trailer); keep the trailer when squashing.
 - Never violate trademarks or copyright: no brand names, logos or copied designs, maps, images or code as content of the app. Naming a device or service to say what leocycle works with is fine.
 - Before adding data, assets or a library, check that its licence allows how we use and publish it; record the credit it asks for. If the licence is unclear, do not use it.
+- Split work by model: visual work (graphics, scenery, rider, the look of the app, judging screenshots and video) runs on Opus; everything else (backend, features, tests, docs, data tooling) goes to subagents on Sonnet. The Opus session reviews their work and runs the checks before merging.
 - No personal data in code, fixtures, docs or PR text. Use `example.test` addresses.
