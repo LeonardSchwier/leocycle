@@ -79,6 +79,28 @@ test("the banner shows on every page", async () => {
   }
 });
 
+test("settings show the FTP history and the level card can be switched on", async () => {
+  await nav("Settings").click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Last FTP changes" })).toBeVisible();
+  await expect(page.locator(".ftp-history li")).toHaveCount(1);
+  await expect(page.locator(".ftp-history li")).toContainText("set by hand");
+  await nav("Dashboard").click();
+  await expect(page.getByLabel("Level", { exact: true })).toHaveCount(0);
+  await nav("Settings").click();
+  await page.getByLabel("Levels, achievements and personal bests").check();
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+  await expect(page.getByText("Profile saved.").first()).toBeVisible();
+  await nav("Dashboard").click();
+  await expect(page.getByLabel("Level", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Level 1" })).toBeVisible();
+  await nav("Settings").click();
+  await page.getByLabel("Levels, achievements and personal bests").uncheck();
+  await page.getByRole("button", { name: "Save", exact: true }).first().click();
+  await nav("Dashboard").click();
+  await expect(page.getByLabel("Level", { exact: true })).toHaveCount(0);
+});
+
 test("rides and settings survive a reload and deep links work", async () => {
   await page.goto(`${BASE}activities`);
   await expect(page.getByRole("heading", { name: "Activities" })).toBeVisible();

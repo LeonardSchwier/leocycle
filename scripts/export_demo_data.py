@@ -5,6 +5,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from leocycle.database.db import Database
+from leocycle.gamification.progress import Progress
 from leocycle.i18n import LANGUAGES, set_language
 from leocycle.workouts.library import builtin_workouts
 from leocycle.workouts.model import present
@@ -23,9 +25,11 @@ def write(path: Path, document: object) -> None:
 
 def export(out: Path) -> None:
     shutil.rmtree(out, ignore_errors=True)
+    empty = Database(":memory:")
     for language in LANGUAGES:
         set_language(language)
         write(out / f"routes.{language}.json", {"regions": world.regions(), "routes": world.list_routes()})
+        write(out / f"progress.{language}.json", Progress(empty).summary())
         write(out / f"workouts.{language}.json", {"workouts": [present(w) for w in builtin_workouts()]})
     for spec in world.REAL + world.HANDBUILT:
         route = world.load_route(spec.id)
@@ -33,6 +37,7 @@ def export(out: Path) -> None:
         write(out / "routes" / f"{spec.id}.json", {key: detail[key] for key in GEOMETRY_KEYS})
         if route.scenery is not None:
             write(out / "scenery" / f"{spec.id}.json", {**route.scenery, "theme": spec.region})
+    empty.close()
     shutil.copyfile(MAP_LICENSE, out / "LICENSE.md")
 
 

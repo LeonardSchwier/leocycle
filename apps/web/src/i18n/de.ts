@@ -134,6 +134,7 @@ export const de: Strings = {
       invalidInput: (fields: string) => `Ungültige Eingabe: ${fields}`,
       unknownDevice: "Unbekanntes simuliertes Gerät.",
       unknownRoute: (id: string) => `Unbekannte Strecke: ${id}`,
+      noFtpEstimate: "Diese Fahrt liefert keine FTP-Schätzung.",
       noScenery: "Diese Strecke hat keine Kartenlandschaft.",
       workoutNotFound: "Workout nicht gefunden.",
       onlyOwnEdit: "Nur eigene Workouts können bearbeitet werden.",

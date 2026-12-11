@@ -132,6 +132,7 @@ export const en = {
       invalidInput: (fields: string) => `Invalid input: ${fields}`,
       unknownDevice: "Unknown simulated device.",
       unknownRoute: (id: string) => `Unknown route: ${id}`,
+      noFtpEstimate: "This ride gives no FTP estimate.",
       noScenery: "This route has no map scenery.",
       workoutNotFound: "Workout not found.",
       onlyOwnEdit: "Only your own workouts can be edited.",

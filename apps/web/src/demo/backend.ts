@@ -1,6 +1,6 @@
 import type {
   Activity, ActivityRecord, Dashboard, DeviceKind, DeviceStatus, DeviceStatuses, DiscoveredDevice, GarminStatus,
-  LiveMessage, Profile, Quality, Telemetry, Workout, WorkoutStep,
+  FtpChange, FtpEstimate, LiveMessage, Profile, Progress, Quality, Telemetry, Workout, WorkoutStep,
 } from "../api/types";
 import { i18n, t, type Language } from "../i18n";
 import type { DemoData } from "./data";
@@ -17,6 +17,8 @@ const MAX_TICK_SECONDS = 0.5;
 const SIM_EMIT_SECONDS = 0.25;
 const MAX_STORED_ACTIVITIES = 25;
 const MAX_STORED_RECORDS = 600;
+const FTP_TESTS: Record<string, FtpEstimate["test"]> = { "builtin-ramp": "ramp", "builtin-ftp-test-20": "twenty" };
+const FTP_HISTORY_SHOWN = 5;
 const KINDS: DeviceKind[] = ["trainer", "power_meter", "heart_rate"];
 
 export interface Clock {
@@ -165,7 +167,7 @@ export class FakeBackend {
     if (method === "DELETE" && (found = match(/^\/api\/workouts\/([^/]+)$/))) return this.deleteWorkout(found[1]);
     if (is("GET", /^\/api\/routes$/)) return this.data.listing(this.language);
     if (method === "GET" && (found = match(/^\/api\/routes\/([^/]+)\/scenery$/))) return this.scenery(found[1]);
-    if (method === "GET" && (found = match(/^\/api\/routes\/([^/]+)$/))) return (await this.route(found[1])).detail();
+    if (method === "GET" && (found = match(/^\/api\/routes\/([^/]+)$/))) return this.routeDetail(found[1]);
     if (is("GET", /^\/api\/ride$/)) return this.telemetry();
     if (is("POST", /^\/api\/ride\/start$/)) return this.start(body);
     if (is("POST", /^\/api\/ride\/pause$/)) return this.pause("user");
@@ -180,6 +182,7 @@ export class FakeBackend {
       return this.deleteActivity(found[1], url.searchParams.get("confirm") === "true");
     if (is("GET", /^\/api\/garmin\/status$/)) return this.garmin();
     if (is("POST", /^\/api\/sim\/rider$/)) return this.simRider(body);
+    if (method === "POST" && (found = match(/^\/api\/activities\/([^/]+)\/ftp-estimate\/accept$/))) return this.acceptFtp(found[1]);
     if (/^\/api\/(garmin|activities)\//.test(route)) throw this.unavailable();
     throw new DemoError(404, t.demo.errors.notFound);
   }
@@ -210,12 +213,35 @@ export class FakeBackend {
   }
 
   private profile(): StoredProfile | null {
-    return readJson<StoredProfile | null>(this.store, "profile", null);
+    const stored = readJson<StoredProfile | null>(this.store, "profile", null);
+    return stored ? { ...stored, gamification: stored.gamification ?? false } : null;
+  }
+
+  private ftpHistory(): FtpChange[] {
+    const rides = new Set(this.activities().map((a) => a.id));
+    return readJson<Omit<FtpChange, "ride_deleted">[]>(this.store, "ftp_history", [])
+      .slice(0, FTP_HISTORY_SHOWN)
+      .map((change) => {
+        const exists = change.activity_id !== null && rides.has(change.activity_id);
+        return { ...change, activity_id: exists ? change.activity_id : null, ride_deleted: change.source === "activity" && !exists };
+      });
+  }
+
+  private addFtpChange(watts: number, previous: number | null, activityId: string | null): void {
+    const change = {
+      changed_at: new Date(this.options.clock.wall() * 1000).toISOString(), ftp_watts: watts, previous_watts: previous,
+      source: activityId ? "activity" : "manual", activity_id: activityId,
+    };
+    writeJson(this.store, "ftp_history", [change, ...readJson<unknown[]>(this.store, "ftp_history", [])]);
   }
 
   private getProfile() {
     const profile = this.profile();
-    return { profile, workout_ftp_watts: profile ? profile.ftp_watts || assumedFtp(profile.weight_kg) : null };
+    return {
+      profile,
+      workout_ftp_watts: profile ? profile.ftp_watts || assumedFtp(profile.weight_kg) : null,
+      ftp_history: this.ftpHistory(),
+    };
   }
 
   private putProfile(body: unknown) {
@@ -239,6 +265,7 @@ export class FakeBackend {
       ["aero_profile", choice("aero_profile", ["drops", "hoods", "upright"], "hoods") ?? undefined],
       ["max_speed_kmh", between(input.max_speed_kmh ?? 80, 30, 120) ? (input.max_speed_kmh ?? 80) : undefined],
       ["graphics_quality", choice("graphics_quality", ["low", "balanced", "high"], "balanced") ?? undefined],
+      ["gamification", typeof input.gamification === "boolean" || input.gamification === undefined ? (input.gamification ?? false) : undefined],
     ];
     const bad = fields.filter(([, value]) => value === undefined).map(([key]) => key);
     if (bad.length) throw new DemoError(422, t.demo.errors.invalidInput(bad.join(", ")));
@@ -246,7 +273,9 @@ export class FakeBackend {
     const previous = this.profile();
     const saved = { ...Object.fromEntries(fields), created_at: previous?.created_at ?? now, updated_at: now } as unknown as StoredProfile;
     writeJson(this.store, "profile", saved);
-    return { profile: saved };
+    const before = previous?.ftp_watts ?? null;
+    if (saved.ftp_watts !== null && saved.ftp_watts !== before) this.addFtpChange(saved.ftp_watts, before, null);
+    return { profile: saved, ftp_history: this.ftpHistory() };
   }
 
   private putCamera(body: unknown) {
@@ -350,6 +379,32 @@ export class FakeBackend {
     return found;
   }
 
+  private async routeDetail(id: string) {
+    const detail = (await this.route(id)).detail();
+    const profile = this.profile();
+    if (!profile?.gamification) return detail;
+    return { ...detail, climbs: (await this.data.progress(this.language)).climbs.filter((c) => c.route_id === id) };
+  }
+
+  private acceptFtp(id: string) {
+    const found = this.activities().find((a) => a.id === id);
+    if (!found) throw new DemoError(404, t.demo.errors.activityNotFound);
+    const estimate = found.ftp_estimate;
+    if (!estimate || estimate.watts === null) throw new DemoError(409, t.demo.errors.noFtpEstimate);
+    const profile = this.profile();
+    if (!profile) throw new DemoError(409, t.demo.errors.profileMissing);
+    const previous = profile.ftp_watts;
+    const saved = { ...profile, ftp_watts: estimate.watts, updated_at: new Date(this.options.clock.wall() * 1000).toISOString() };
+    writeJson(this.store, "profile", saved);
+    if (previous !== estimate.watts) this.addFtpChange(estimate.watts, previous, id);
+    return { profile: saved, previous_ftp_watts: previous, ftp_history: this.ftpHistory() };
+  }
+
+  private ftpEstimate(workoutId: string | null): FtpEstimate | null {
+    const test = workoutId ? FTP_TESTS[workoutId] : undefined;
+    return test ? { test, watts: null, basis_watts: null, reason: "simulated" } : null;
+  }
+
   private async scenery(id: string) {
     const route = await this.route(id);
     if (!route.geometry.real) throw new DemoError(404, t.demo.errors.noScenery);
@@ -424,7 +479,8 @@ export class FakeBackend {
     const ftp = profile.ftp_watts;
     const workoutFtp = Number(ftp || assumedFtp(profile.weight_kg));
     const erg = !!(workout && input.erg);
-    const activity: Activity = {
+    const activity: Activity & { workout_id: string | null } = {
+      workout_id: workout ? workout.id : null,
       id: hex(), name: `${name} (Simulation)`, status: "recording", started_at: this.options.clock.wall(),
       duration_seconds: 0, distance_meters: 0, elevation_gain_meters: 0, average_power: null, maximum_power: null,
       normalized_power: null, variability_index: null, average_heart_rate: null, maximum_heart_rate: null, average_speed: null,
@@ -482,8 +538,9 @@ export class FakeBackend {
 
   private finish(): Activity {
     const ride = this.current();
+    const workoutId = (ride.activity as Activity & { workout_id?: string | null }).workout_id ?? null;
     const finished: Activity = {
-      ...ride.activity, ...ride.aggregates(), status: "completed",
+      ...ride.activity, ...ride.aggregates(), status: "completed", ftp_estimate: this.ftpEstimate(workoutId),
     };
     this.state = "idle";
     this.pauseReason = null;
@@ -518,7 +575,7 @@ export class FakeBackend {
   private activityDetail(id: string) {
     const activity = this.activities().find((a) => a.id === id);
     if (!activity) throw new DemoError(404, t.demo.errors.activityNotFound);
-    return { activity, records: readJson<ActivityRecord[]>(this.store, `records:${id}`, []), events: [] };
+    return { activity: { ...activity, ftp_estimate: activity.ftp_estimate ?? null }, records: readJson<ActivityRecord[]>(this.store, `records:${id}`, []), events: [] };
   }
 
   private deleteActivity(id: string, confirmed: boolean) {
@@ -529,7 +586,8 @@ export class FakeBackend {
     return { deleted: id };
   }
 
-  private dashboard(): Dashboard & { devices: DeviceStatuses } {
+  private async dashboard(): Promise<Dashboard & { devices: DeviceStatuses }> {
+    const progress: { progress?: Progress } = this.profile()?.gamification ? { progress: await this.data.progress(this.language) } : {};
     const done = this.activities().filter((a) => a.status === "completed" || a.status === "incomplete");
     const weighted = (pairs: [number, number][]): number | null => {
       const total = pairs.reduce((sum, [, w]) => sum + w, 0);
@@ -538,6 +596,7 @@ export class FakeBackend {
     const heart = done.filter((a) => a.average_heart_rate).map((a): [number, number] => [a.average_heart_rate!, a.duration_seconds]);
     const power = done.filter((a) => a.average_power !== null).map((a): [number, number] => [a.average_power!, a.duration_seconds]);
     return {
+      ...progress,
       count: done.length,
       duration_seconds: done.reduce((sum, a) => sum + a.duration_seconds, 0),
       distance_meters: done.reduce((sum, a) => sum + a.distance_meters, 0),

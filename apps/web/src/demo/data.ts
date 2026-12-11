@@ -1,4 +1,4 @@
-import type { RouteDetail, RouteSummary, Scenery, Workout } from "../api/types";
+import type { Progress, RouteDetail, RouteSummary, Scenery, Workout } from "../api/types";
 import type { Language } from "../i18n";
 import { asset } from "../lib/base";
 
@@ -13,6 +13,7 @@ export interface DemoData {
   listing(language: Language): Promise<Listing>;
   geometry(id: string): Promise<Geometry>;
   scenery(id: string): Promise<Scenery>;
+  progress(language: Language): Promise<Progress>;
   workouts(language: Language): Promise<{ workouts: Workout[] }>;
 }
 
@@ -34,6 +35,7 @@ export function fetchedData(): DemoData {
     listing: (language) => load(`routes.${language}.json`),
     geometry: (id) => load(`routes/${id}.json`),
     scenery: (id) => load(`scenery/${id}.json`),
+    progress: (language) => load(`progress.${language}.json`),
     workouts: (language) => load(`workouts.${language}.json`),
   };
 }

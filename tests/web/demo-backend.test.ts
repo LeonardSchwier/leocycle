@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Activity, LiveMessage, Telemetry, Workout, WorkoutStep } from "../../apps/web/src/api/types";
+import type { Activity, FtpChange, LiveMessage, Progress, Telemetry, Workout, WorkoutStep } from "../../apps/web/src/api/types";
 import { FakeBackend } from "../../apps/web/src/demo/backend";
 import type { DemoData, Geometry, Listing } from "../../apps/web/src/demo/data";
 import { DemoRoute } from "../../apps/web/src/demo/route";
@@ -33,13 +33,26 @@ const intervals: WorkoutStep[] = [
 
 const builtin: Workout = present({ id: "builtin-test", name: "Built-in", description: "", source_format: "builtin", steps: intervals });
 
+const ramp: Workout = present({ id: "builtin-ramp", name: "Ramp", description: "", source_format: "builtin", steps: intervals });
+
+const emptyProgress: Progress = {
+  xp: 0, level: 1, level_xp: 0, level_span: 100, rides: 0,
+  rules: { xp_per_km: 10, xp_per_climbed_metre: 0.5, xp_per_workout: 50, min_ride_m: 500 },
+  achievements: [{ id: "first", name: "First", description: "d", earned_at: null }],
+  climbs: [
+    { id: "here", route_id: "loop", name: "Here", start_m: 0, end_m: 100, best_seconds: null, achieved_at: null },
+    { id: "there", route_id: "other", name: "There", start_m: 0, end_m: 100, best_seconds: null, achieved_at: null },
+  ],
+};
+
 const data: DemoData = {
   listing: async (): Promise<Listing> => ({ regions: [{ id: "landtal", name: "Valley", description: "" }], routes: [summary] }),
   geometry: async () => geometry(),
   scenery: async () => {
     throw new Error("no scenery");
   },
-  workouts: async () => ({ workouts: [builtin] }),
+  workouts: async () => ({ workouts: [builtin, ramp] }),
+  progress: async () => emptyProgress,
 };
 
 const profile = { weight_kg: 75, bike_weight_kg: 8, ftp_watts: 250, max_hr: 190 };
@@ -248,12 +261,12 @@ describe("workouts in storage", () => {
     expect(created.total_duration).toBe(600);
     const reloaded = create(storage);
     const list = (await reloaded.handle("/api/workouts", "GET", undefined)) as { workouts: Workout[] };
-    expect(list.workouts.map((w) => w.name)).toEqual(["Mine", "Built-in"]);
+    expect(list.workouts.map((w) => w.name)).toEqual(["Mine", "Built-in", "Ramp"]);
     const edited = (await reloaded.handle(`/api/workouts/${created.id}`, "PUT", { ...body, name: "Renamed" })) as Workout;
     expect(edited.id).toBe(created.id);
     await expect(reloaded.handle("/api/workouts/builtin-test", "PUT", body)).rejects.toThrow();
     await reloaded.handle(`/api/workouts/${created.id}`, "DELETE", undefined);
-    expect(((await reloaded.handle("/api/workouts", "GET", undefined)) as { workouts: Workout[] }).workouts).toHaveLength(1);
+    expect(((await reloaded.handle("/api/workouts", "GET", undefined)) as { workouts: Workout[] }).workouts).toHaveLength(2);
   });
 
   it("rejects invalid steps and file imports", async () => {
@@ -280,5 +293,89 @@ describe("routes", () => {
     expect(route.elevationAt(500)).toBeCloseTo(25, 9);
     expect(route.gradeAt(500)).toBeCloseTo(5, 9);
     expect(route.elevationAt(1500)).toBeCloseTo(25, 9);
+  });
+});
+
+describe("FTP history and estimates", () => {
+  type Answer = { profile: { ftp_watts: number | null }; ftp_history: FtpChange[] };
+
+  it("records manual FTP changes like the backend and returns them with the profile", async () => {
+    const first = (await backend.handle("/api/profile", "GET", undefined)) as Answer;
+    expect(first.ftp_history).toMatchObject([{ ftp_watts: 250, previous_watts: null, source: "manual", activity_id: null, ride_deleted: false }]);
+    const same = (await backend.handle("/api/profile", "PUT", { ...profile, graphics_quality: "low" })) as Answer;
+    expect(same.ftp_history).toHaveLength(1);
+    const changed = (await backend.handle("/api/profile", "PUT", { ...profile, ftp_watts: 270 })) as Answer;
+    expect(changed.ftp_history[0]).toMatchObject({ ftp_watts: 270, previous_watts: 250, source: "manual" });
+    await backend.handle("/api/profile", "PUT", { ...profile, ftp_watts: null });
+    expect(((await backend.handle("/api/profile", "GET", undefined)) as Answer).ftp_history).toHaveLength(2);
+  });
+
+  it("shows only the five newest changes", async () => {
+    for (const watts of [260, 270, 280, 290, 300, 310]) await backend.handle("/api/profile", "PUT", { ...profile, ftp_watts: watts });
+    const history = ((await backend.handle("/api/profile", "GET", undefined)) as Answer).ftp_history;
+    expect(history.map((c) => c.ftp_watts)).toEqual([310, 300, 290, 280, 270]);
+  });
+
+  it("gives the profile an empty history before it is saved", async () => {
+    const fresh = create(memoryStorage());
+    expect(await fresh.handle("/api/profile", "GET", undefined)).toEqual({ profile: null, workout_ftp_watts: null, ftp_history: [] });
+  });
+
+  async function rideWorkout(workoutId: string | null): Promise<Activity> {
+    await connectAll(backend);
+    await backend.handle("/api/ride/start", "POST", workoutId ? { route_id: "loop", workout_id: workoutId } : { route_id: "loop" });
+    run(backend, 5);
+    return (await backend.handle("/api/ride/finish", "POST", undefined)) as Activity;
+  }
+
+  it("says simulated test rides give no estimate and other rides give none at all", async () => {
+    const test = await rideWorkout("builtin-ramp");
+    expect(test.ftp_estimate).toEqual({ test: "ramp", watts: null, basis_watts: null, reason: "simulated" });
+    const detail = (await backend.handle(`/api/activities/${test.id}`, "GET", undefined)) as { activity: Activity };
+    expect(detail.activity.ftp_estimate?.reason).toBe("simulated");
+    const plain = await rideWorkout(null);
+    expect(plain.ftp_estimate).toBeNull();
+    const other = await rideWorkout("builtin-test");
+    expect(other.ftp_estimate).toBeNull();
+  });
+
+  it("refuses to accept when there is no valid estimate", async () => {
+    const test = await rideWorkout("builtin-ramp");
+    const plain = await rideWorkout(null);
+    await expect(backend.handle(`/api/activities/${test.id}/ftp-estimate/accept`, "POST", undefined)).rejects.toMatchObject({ status: 409 });
+    await expect(backend.handle(`/api/activities/${plain.id}/ftp-estimate/accept`, "POST", undefined)).rejects.toMatchObject({ status: 409 });
+    await expect(backend.handle("/api/activities/nothing/ftp-estimate/accept", "POST", undefined)).rejects.toMatchObject({ status: 404 });
+    expect(((await backend.handle("/api/profile", "GET", undefined)) as Answer).profile.ftp_watts).toBe(250);
+  });
+});
+
+describe("gamification", () => {
+  it("is off by default and kept in the profile", async () => {
+    const saved = (await backend.handle("/api/profile", "GET", undefined)) as { profile: { gamification: boolean } };
+    expect(saved.profile.gamification).toBe(false);
+    await expect(backend.handle("/api/profile", "PUT", { ...profile, gamification: "yes" })).rejects.toThrow();
+    await backend.handle("/api/profile", "PUT", { ...profile, gamification: true });
+    const again = (await create(storage).handle("/api/profile", "GET", undefined)) as { profile: { gamification: boolean } };
+    expect(again.profile.gamification).toBe(true);
+  });
+
+  it("adds nothing to the dashboard and routes while off", async () => {
+    const dashboard = (await backend.handle("/api/dashboard", "GET", undefined)) as Record<string, unknown>;
+    expect(dashboard).not.toHaveProperty("progress");
+    expect(await backend.handle("/api/routes/loop", "GET", undefined)).not.toHaveProperty("climbs");
+  });
+
+  it("adds empty but well-formed progress and the climbs of the route while on, and simulated rides earn nothing", async () => {
+    await backend.handle("/api/profile", "PUT", { ...profile, gamification: true });
+    await connectAll(backend);
+    await backend.handle("/api/ride/start", "POST", { route_id: "loop" });
+    run(backend, 30);
+    await backend.handle("/api/ride/finish", "POST", undefined);
+    const dashboard = (await backend.handle("/api/dashboard", "GET", undefined)) as { progress: Progress; count: number };
+    expect(dashboard.count).toBe(1);
+    expect(dashboard.progress).toMatchObject({ xp: 0, level: 1, rides: 0 });
+    expect(dashboard.progress.achievements.every((a) => a.earned_at === null)).toBe(true);
+    const detail = (await backend.handle("/api/routes/loop", "GET", undefined)) as { climbs: { id: string; best_seconds: number | null }[] };
+    expect(detail.climbs).toEqual([expect.objectContaining({ id: "here", best_seconds: null })]);
   });
 });
