@@ -215,6 +215,38 @@ legend input { width: 4rem; }
 .progress { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--accent); }
 
+.ride.with-course .hud { right: calc(236px + 1rem); }
+.ride.with-course .hud-main .metric { padding: 0 0.55rem; }
+.ride.with-course .hud-main .metric-value { font-size: clamp(1.5rem, 2.7vw, 2.5rem); }
+.ride.with-course .hud-main .metric.power .metric-value { font-size: clamp(2.2rem, 4.4vw, 3.8rem); }
+.course { position: absolute; top: 0.75rem; right: 0.75rem; width: 236px; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; pointer-events: none; }
+.minimap { width: 200px; height: 200px; filter: drop-shadow(0 6px 18px rgb(0 0 0 / 35%)); }
+.minimap-disc { fill: rgb(13 16 21 / 72%); }
+.minimap-ring { fill: none; stroke: rgb(255 255 255 / 22%); stroke-width: 6; }
+.minimap-casing { fill: none; stroke: rgb(0 0 0 / 55%); stroke-width: 34; stroke-linejoin: round; stroke-linecap: round; }
+.minimap-road { fill: none; stroke: #e9edf2; stroke-width: 18; stroke-linejoin: round; stroke-linecap: round; }
+.minimap-climb { fill: none; stroke: #ff9b5c; stroke-width: 18; stroke-linejoin: round; stroke-linecap: round; }
+.minimap-rider { fill: var(--accent); stroke: #fff; stroke-width: 9; stroke-linejoin: round; }
+.minimap-north { fill: var(--muted); font-size: 74px; font-weight: 700; }
+.ahead { width: 236px; height: 64px; background: var(--surface); border-radius: 10px; }
+.ahead-band { stroke: none; }
+.band-0, .band-1 { fill: rgb(126 200 120 / 70%); }
+.band-2 { fill: rgb(240 210 90 / 78%); }
+.band-3 { fill: rgb(255 150 80 / 85%); }
+.band-4 { fill: rgb(240 80 70 / 90%); }
+.ahead-line { fill: none; stroke: #fff; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.ahead-here { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.climb-card { width: 236px; display: flex; flex-direction: column; gap: 0.2rem; background: var(--surface); border-radius: 10px; padding: 0.5rem 0.7rem; border-left: 4px solid #ff9b5c; }
+.climb-card.on { border-left-color: var(--accent); }
+.climb-title { font-weight: 700; font-size: 0.95rem; }
+.climb-figures { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.climb-figures strong { color: var(--text); }
+.climb-bar { height: 5px; border-radius: 3px; background: rgb(255 255 255 / 15%); overflow: hidden; }
+.climb-bar span { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 1000px) {
+  .ride.with-course .hud { right: 0.75rem; }
+  .course { top: auto; bottom: 5.5rem; transform: scale(0.8); transform-origin: bottom right; }
+}
 .ride-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 0.75rem; align-items: center; padding: 0.6rem 1rem; background: var(--surface); }
 .ride-bar button { white-space: nowrap; }
 .sim-control { width: 190px; }

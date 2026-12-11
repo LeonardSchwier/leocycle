@@ -63,6 +63,10 @@ export const de: Strings = {
     assumed: (watts: number) => `Ohne FTP rechnen die Workouts mit ${watts} W (2 W pro kg Körpergewicht). Deine FTP kannst du in den Einstellungen nachtragen.`,
     distanceBased: "distanzbasiert", stepCount: (count: number) => `${count} Schritte`, start: "Starten", editShort: "Bearbeiten", chart: "Workout-Verlauf",
   },
+  course: {
+    map: "Karte der Strecke um dich herum", ahead: "Höhenprofil der nächsten 3 km", north: "N",
+    toTop: (left: string) => `Noch ${left} bis oben`, toGo: (metres: string) => `noch ${metres} Hm`, climbIn: (until: string) => `Anstieg in ${until}`,
+  },
   ride: {
     reasons: { trainer_lost: "Verbindung zum Trainer verloren. Die Fahrt wartet.", unattended: "Kein Browserfenster war verbunden.", recovered: "Wiederhergestellte Fahrt." },
     contextLost: "Grafikkontext verloren. Wird wiederhergestellt …", noWebgl: "3D-Darstellung nicht verfügbar (WebGL fehlt). Die Fahrt läuft weiter.",

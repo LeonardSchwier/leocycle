@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Activity, Camera, Profile, RouteDetail, Telemetry } from "../api/types";
+import { Course } from "../components/Course";
 import { DemoBanner, Loading, ProfileLine, WorkoutBars } from "../components/ui";
 import { useKeys, useLive, useMounted, useResource } from "../hooks/effects";
 import { clock, distance, distanceUnit, number, short, speed, speedUnit } from "../lib/format";
@@ -220,9 +221,10 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
 
   const length = route.data?.length_m;
   return (
-    <main className="ride">
+    <main className={route.data ? "ride with-course" : "ride"}>
       {route.data && (!route.data.real || scenery.data) ? <Scene route={route.data} scenery={scenery.data ?? null} profile={profile} camera={camera} /> : <Loading error={route.error ?? scenery.error} />}
       <Hud live={ride} />
+      {route.data && <Course route={route.data} position={ride.position ?? 0} />}
       <WorkoutPanel telemetry={ride} />
       {!online && <p className="scene-problem">{t.ride.disconnected}</p>}
       <footer className="ride-bar">
