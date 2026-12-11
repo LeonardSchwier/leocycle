@@ -6,7 +6,8 @@ DEFAULT_LANGUAGE = "en"
 GERMAN: dict[str, str] = {
     'Real roads and terrain from Palma to the Serra de Tramuntana.': 'Echte Straßen und echtes Gelände von Palma bis in die Serra de Tramuntana.',
     'Esporles Loop': 'Esporles-Runde',
-    'From Esporles over Puigpunyent and Establiments through the foothills.': 'Von Esporles über Puigpunyent und Establiments durch das Vorgebirge.',
+    'From Establiments across the flat plain, through Esporles and over the ridge by Puigpunyent.': 'Von Establiments über die flache Ebene, durch Esporles und über den Höhenzug bei Puigpunyent.',
+    'Establiments': 'Establiments',
     'Esporles': 'Esporles',
     'Génova Loop': 'Génova-Runde',
     'From Génova above Palma past Son Vida and along the bay.': 'Von Génova oberhalb Palmas an Son Vida vorbei und entlang der Bucht.',

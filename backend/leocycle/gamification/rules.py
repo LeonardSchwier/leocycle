@@ -29,7 +29,7 @@ class Climb:
 
 CLIMBS = (
     Climb("sa-calobra-main", "sa-calobra", N_("Sa Calobra main climb"), 0.0, 0.55),
-    Climb("esporles-ridge", "esporles", N_("Esporles ridge climb"), 0.0, 0.3),
+    Climb("esporles-ridge", "esporles", N_("Esporles ridge climb"), 0.41, 0.67),
     Climb("genova-ramp", "genova", N_("Génova ramp"), 0.64, 0.72),
 )
 

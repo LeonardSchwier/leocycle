@@ -67,3 +67,11 @@ def test_a_real_loop_has_no_short_dead_end(route_id):
     for i in range(len(points)):
         if apart(i, 30) < 6:
             assert apart(i, 80) < 15, f"stub at {i * route.spacing:.0f} m"
+
+
+def test_the_esporles_loop_starts_with_flat_road():
+    route = load_route("esporles")
+    window = round(200 / route.spacing)
+    last = round(3000 / route.spacing)
+    assert abs(route.y[last] - route.y[0]) / 3000 < 0.015
+    assert max(abs(route.y[i + window] - route.y[i]) for i in range(last - window)) / 200 < 0.035

@@ -109,7 +109,7 @@ ROUTES = {
         "landmarks": [],
     },
     "esporles": {
-        "waypoints": [(39.6692, 2.5776), (39.6665, 2.5560), (39.6273, 2.5283), (39.6201, 2.6247), (39.6692, 2.5776)],
+        "waypoints": [(39.6128, 2.5854), (39.6201, 2.6247), (39.6692, 2.5776), (39.6665, 2.5560), (39.6273, 2.5283), (39.6128, 2.5854)],
         "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
         "out_and_back": False,
         "elevation": "ign",
