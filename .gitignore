@@ -12,3 +12,4 @@ apps/desktop/src-tauri/backend/
 *.sqlite3
 *.sqlite3-*
 .cache/
+.claude/worktrees/
