@@ -4,6 +4,8 @@
 
 A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer. Levels, achievements and climb bests are optional and off by default.
 
+**[Try the demo in your browser](https://leonardschwier.github.io/leocycle/)**. The demo uses simulated sensors and cannot talk to a trainer; nothing leaves your browser. To ride with real sensors, install leocycle. Build it yourself with `npm run build:demo`, preview with `npm run preview:demo`.
+
 <p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
 <p align="center"><img src="assets/screenshots/welcome.png" alt="Welcome screen: the rider pedals through a sunset scene beside the first-start form" width="760"></p>
@@ -82,7 +84,7 @@ A simulated ride in a real browser; frame rate and memory per minute are written
 
 ```sh
 uv run pytest && uv run ruff check backend tests scripts && uv run mypy
-npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e && npm run build:demo && npm run test:demo
 ```
 
 The repository follows [agentic-pdlc](https://github.com/LeonardSchwier/agentic-pdlc): see [AGENTS.md](AGENTS.md).
