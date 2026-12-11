@@ -13,20 +13,22 @@ describe("notices", () => {
     vi.unstubAllGlobals();
   });
 
-  it("info notices go away by themselves after five seconds", () => {
+  it("info and warning notices fade and go away after fifteen seconds", () => {
     live.notify("info", "Saved.");
-    vi.advanceTimersByTime(4900);
-    expect(live.get().notices).toHaveLength(1);
+    live.notify("warning", "Careful.");
+    vi.advanceTimersByTime(14_500);
+    expect(live.get().notices.map((n) => n.fading)).toEqual([undefined, undefined]);
     vi.advanceTimersByTime(200);
+    expect(live.get().notices.map((n) => n.fading)).toEqual([true, true]);
+    vi.advanceTimersByTime(400);
     expect(live.get().notices).toHaveLength(0);
   });
 
-  it("errors and warnings stay until dismissed", () => {
+  it("errors stay until dismissed", () => {
     live.notify("error", "Broken.");
-    live.notify("warning", "Careful.");
     vi.advanceTimersByTime(60_000);
-    expect(live.get().notices.map((n) => n.kind)).toEqual(["error", "warning"]);
+    expect(live.get().notices.map((n) => n.kind)).toEqual(["error"]);
     live.dismiss(live.get().notices[0].id);
-    expect(live.get().notices).toHaveLength(1);
+    expect(live.get().notices).toHaveLength(0);
   });
 });

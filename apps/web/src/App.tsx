@@ -58,7 +58,7 @@ function Notices() {
   return (
     <div className="notices" aria-live="polite">
       {notices.map((n) => (
-        <button key={n.id} className={`notice ${n.kind}`} onClick={() => live.dismiss(n.id)}>{n.message}</button>
+        <button key={n.id} className={`notice ${n.kind}${n.fading ? " fading" : ""}`} onClick={() => live.dismiss(n.id)}>{n.message}</button>
       ))}
     </div>
   );
