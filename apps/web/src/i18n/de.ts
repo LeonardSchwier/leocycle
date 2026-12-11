@@ -38,7 +38,7 @@ export const de: Strings = {
       `${perKm} XP pro km, ${perMetre} XP pro Höhenmeter und ${perWorkout} XP für ein beendetes Workout. Fahrten unter ${minimum} m zählen nicht.`,
     simulatedNote: "Fahrten mit simulierten Sensoren bringen keine XP, Erfolge oder Bestzeiten.",
     achievements: "Erfolge", locked: "Noch nicht erreicht", earnedOn: (when: string) => `Erreicht am ${when}`,
-    bests: "Bestzeiten", noBest: "Noch keine Zeit", segment: (from: string, to: string) => `km ${from} bis km ${to}`,
+    bests: "Bestzeiten", noBest: "Noch keine Zeit", segment: (from: string, to: string) => `${from} bis ${to}`,
   },
   camera: { first: "First Person", third: "Third Person" },
   dashboard: {

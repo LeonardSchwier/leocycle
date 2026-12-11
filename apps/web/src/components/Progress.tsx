@@ -1,5 +1,5 @@
 import type { Climb, Progress } from "../api/types";
-import { date, km, number } from "../lib/format";
+import { date, distance, distanceUnit, number } from "../lib/format";
 import { bestTime, levelFraction } from "../lib/progress";
 import { t } from "../i18n";
 
@@ -51,7 +51,7 @@ export function ClimbBests({ climbs }: { climbs: Climb[] }) {
           <span>
             <strong>{c.name}</strong>
             <br />
-            <span className="muted">{t.progress.segment(km(c.start_m), km(c.end_m))}</span>
+            <span className="muted">{t.progress.segment(`${distance(c.start_m)} ${distanceUnit()}`, `${distance(c.end_m)} ${distanceUnit()}`)}</span>
           </span>
           <span className="num">
             {c.best_seconds === null ? <span className="muted">{t.progress.noBest}</span> : bestTime(c.best_seconds)}

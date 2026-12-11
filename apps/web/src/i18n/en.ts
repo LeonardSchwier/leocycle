@@ -36,7 +36,7 @@ export const en = {
       `${perKm} XP per km, ${perMetre} XP per metre climbed and ${perWorkout} XP for a finished workout. Rides shorter than ${minimum} m count for nothing.`,
     simulatedNote: "Rides with simulated sensors earn no XP, achievements or personal bests.",
     achievements: "Achievements", locked: "Not earned yet", earnedOn: (when: string) => `Earned ${when}`,
-    bests: "Personal bests", noBest: "No time yet", segment: (from: string, to: string) => `km ${from} to km ${to}`,
+    bests: "Personal bests", noBest: "No time yet", segment: (from: string, to: string) => `${from} to ${to}`,
   },
   camera: { first: "First Person", third: "Third Person" },
   dashboard: {
