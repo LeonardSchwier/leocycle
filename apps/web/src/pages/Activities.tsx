@@ -1,5 +1,6 @@
 import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
+import { FtpEstimateCard } from "../components/FtpEstimate";
 import { Chart, Loading, Page, Stat } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { demo } from "../lib/base";
@@ -31,7 +32,7 @@ export function Activities() {
   );
 }
 
-export function ActivityDetail({ id }: { id: string }) {
+export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp: number | null; onProfileChanged: () => void }) {
   const { data, error, reload } = useResource(`activity:${id}`, () => api<{ activity: Activity; records: ActivityRecord[] }>(`/api/activities/${id}`));
   const garmin = useResource("garmin", () => (demo ? Promise.resolve(null) : api<GarminStatus>("/api/garmin/status")));
   if (!data) return <Page title={t.activities.one}><Loading error={error} /></Page>;
@@ -99,6 +100,7 @@ export function ActivityDetail({ id }: { id: string }) {
         <Stat label={t.activities.work} value={number(a.work_kj)} unit="kJ" />
         {a.ftp_at_activity !== null && <Stat label={t.activities.ftpThen} value={a.ftp_at_activity} unit="W" />}
       </section>
+      <FtpEstimateCard activity={a} ftp={ftp} onAccepted={onProfileChanged} />
       <Chart title={t.activities.power} unit="W" className="line-power" values={records.map((r) => r.power)} />
       <Chart title={t.activities.heartRate} unit="bpm" className="line-heart" values={records.map((r) => r.heart_rate)} />
       <Chart title={t.activities.elevation} unit="m" className="line-height" values={records.map((r) => r.elevation)} />

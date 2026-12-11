@@ -233,3 +233,7 @@ legend input { width: 4rem; }
 .achievement.locked { border-color: var(--line); opacity: 0.65; }
 .climbs { margin-top: 0.8rem; }
 .climb { display: flex; justify-content: space-between; gap: 1rem; margin: 0.4rem 0; }
+
+.ftp-history h3 { margin: 0.2rem 0; font-size: 0.95rem; }
+.ftp-history ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.ftp-estimate h2 { margin-top: 0; }

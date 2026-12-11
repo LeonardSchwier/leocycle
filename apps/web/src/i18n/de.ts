@@ -90,6 +90,22 @@ export const de: Strings = {
     connectedAs: (kind: string) => `✓ Als ${kind} verbunden`, connectAs: (kind: string) => `Als ${kind} verbinden`,
   },
   settings: { title: "Einstellungen" },
+  ftp: {
+    title: "Geschätzte FTP", rules: { ramp: "75 % deiner besten Minute", twenty: "95 % deines 20-Minuten-Schnitts" },
+    heading: (watts: number, rule: string, basis: number) => `Geschätzte FTP: ${watts} W (${rule}, ${basis} W)`,
+    use: "Als meine FTP übernehmen", current: (watts: number) => `Deine FTP jetzt: ${watts} W`, noCurrent: "Du hast noch keine FTP eingetragen.",
+    inUse: "Das ist jetzt deine FTP.", set: (watts: number) => `FTP auf ${watts} W gesetzt`, before: (watts: number) => `Vorher: ${watts} W`,
+    reasonsTitle: "Kein FTP-Vorschlag",
+    reasons: {
+      simulated: "Fahrten mit simulierten Sensoren geben keinen FTP-Vorschlag, weil simulierte Leistung nicht gemessen ist.",
+      too_short: "Der Stufentest wurde zu früh beendet: Nach dem Aufwärmen sind mindestens zehn Stufen nötig.",
+      not_completed: "Die 20-Minuten-Belastung wurde nicht beendet.",
+      gaps: "Im gewerteten Teil fehlt zu viel von der Leistungsmessung (mindestens 95 % sind nötig).",
+      out_of_range: "Die Schätzung liegt außerhalb von 50 bis 600 W.",
+    },
+    historyTitle: "Letzte FTP-Änderungen", historyEmpty: "Noch keine Änderungen.", manual: "von Hand gesetzt", fromRide: "aus einer Testfahrt", deletedRide: "gelöschte Fahrt",
+    change: (watts: number, previous: number | null) => (previous === null ? `${watts} W` : `${previous} W → ${watts} W`),
+  },
   garmin: {
     title: "Garmin Connect (optional)",
     about: "Inoffizielle Schnittstelle, die sich jederzeit ändern kann. Nur beim Anmelden und Hochladen wird das Internet benutzt. Die Sitzung liegt im System-Schlüsselbund, das Passwort wird nicht gespeichert.",

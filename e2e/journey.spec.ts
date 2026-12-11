@@ -106,6 +106,23 @@ test("a workout can be built, imported and ridden in ERG mode", async () => {
   await expect(page.getByRole("heading", { name: /Imported/ })).toBeVisible();
 });
 
+test("a simulated ramp test explains why it gives no FTP suggestion and a manual FTP change is listed", async () => {
+  await nav("Workouts").click();
+  await page.locator("article").filter({ hasText: "Ramp Test" }).getByRole("button", { name: "Start" }).click();
+  await expect(page.locator(".workout-panel")).toContainText("Step 1");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: "Save & finish" }).click();
+  await expect(page.getByRole("heading", { name: "No FTP suggestion" })).toBeVisible();
+  await expect(page.getByText(/Rides with simulated sensors give no FTP suggestion/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use as my FTP" })).toHaveCount(0);
+
+  await nav("Settings").click();
+  await page.getByLabel("FTP (watts, optional)").fill("255");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Profile saved.").first()).toBeVisible();
+  await expect(page.locator(".ftp-history")).toContainText("250 W → 255 W");
+});
+
 test("speed and distance can be shown in miles", async () => {
   for (const [units, shown] of [["imperial", /\d mi ·/], ["metric", /\d km ·/]] as const) {
     await nav("Settings").click();

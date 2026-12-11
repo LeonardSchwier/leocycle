@@ -45,6 +45,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
 - Optional, unofficial Garmin Connect upload; session kept in the system keyring
+- FTP estimate after the built-in ramp test or 20-minute test, from measured power only; you confirm before it is used, and the last FTP changes are listed in the settings
 - Optional levels, achievements and personal bests on real climbs, switched on in the settings (off by default, local only, simulated rides earn nothing)
 
 ## Run it

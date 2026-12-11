@@ -88,6 +88,22 @@ export const en = {
     connectedAs: (kind: string) => `✓ Connected as ${kind.toLowerCase()}`, connectAs: (kind: string) => `Connect as ${kind.toLowerCase()}`,
   },
   settings: { title: "Settings" },
+  ftp: {
+    title: "Estimated FTP", rules: { ramp: "75 % of your best minute", twenty: "95 % of your 20-minute average" },
+    heading: (watts: number, rule: string, basis: number) => `Estimated FTP: ${watts} W (${rule}, ${basis} W)`,
+    use: "Use as my FTP", current: (watts: number) => `Your FTP now: ${watts} W`, noCurrent: "You have not set an FTP yet.",
+    inUse: "This is your FTP now.", set: (watts: number) => `FTP set to ${watts} W`, before: (watts: number) => `Previously: ${watts} W`,
+    reasonsTitle: "No FTP suggestion",
+    reasons: {
+      simulated: "Rides with simulated sensors give no FTP suggestion, because simulated power is not measured.",
+      too_short: "The ramp test was stopped too early: at least ten steps after the warm-up are needed.",
+      not_completed: "The 20-minute effort was not completed.",
+      gaps: "Too much of the power measurement is missing in the part that counts (at least 95 % is needed).",
+      out_of_range: "The estimate is outside the range of 50 to 600 W.",
+    },
+    historyTitle: "Last FTP changes", historyEmpty: "No changes yet.", manual: "set by hand", fromRide: "from a test ride", deletedRide: "deleted ride",
+    change: (watts: number, previous: number | null) => (previous === null ? `${watts} W` : `${previous} W → ${watts} W`),
+  },
   garmin: {
     title: "Garmin Connect (optional)",
     about: "Unofficial interface that may change at any time. The internet is only used to sign in and upload. The session is kept in the system keyring; your password is not stored.",

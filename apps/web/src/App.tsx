@@ -166,7 +166,7 @@ export function App() {
       {path === "/free-ride" ? <RoutesPage key="free" title={t.nav.freeRide} />
         : path === "/world" ? <RoutesPage key="world" title={t.routes.world} />
         : path === "/workouts" ? <Workouts ftp={current.ftp_watts} assumedFtp={profile.data.workout_ftp_watts} />
-        : detail ? <ActivityDetail id={detail[1]} />
+        : detail ? <ActivityDetail id={detail[1]} ftp={current.ftp_watts} onProfileChanged={saved} />
         : path === "/activities" ? <Activities />
         : path === "/devices" ? <Devices />
         : path === "/settings" ? <Settings profile={current} onSaved={saved} />

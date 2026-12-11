@@ -15,6 +15,25 @@ export interface Profile {
   max_speed_kmh: number;
   graphics_quality: "low" | "balanced" | "high";
   gamification: boolean;
+  updated_at?: string;
+}
+
+export type FtpReason = "simulated" | "too_short" | "not_completed" | "gaps" | "out_of_range";
+
+export interface FtpEstimate {
+  test: "ramp" | "twenty";
+  watts: number | null;
+  basis_watts: number | null;
+  reason: FtpReason | null;
+}
+
+export interface FtpChange {
+  changed_at: string;
+  ftp_watts: number;
+  previous_watts: number | null;
+  source: "manual" | "activity";
+  activity_id: string | null;
+  ride_deleted: boolean;
 }
 
 export interface DeviceStatus {
@@ -201,6 +220,7 @@ export interface Activity {
   fit_file_path: string | null;
   simulated: boolean;
   sync_status: string | null;
+  ftp_estimate?: FtpEstimate | null;
   progress?: { messages: string[] };
 }
 

@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Profile } from "../api/types";
+import { FtpHistory } from "./FtpEstimate";
 import { live, report } from "../lib/store";
 import { t } from "../i18n";
 
-type Draft = Record<Exclude<keyof Profile, "gamification">, string>;
+type Draft = Record<Exclude<keyof Profile, "gamification" | "updated_at">, string>;
 
 type Field = { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number };
 type Choice = { key: "units" | "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] };
@@ -63,10 +64,13 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
   return (
     <form className="card form" onSubmit={save}>
       {fields().map((field) => (
-        <label key={field.key}>
-          {field.label}
-          <input type="number" step="0.1" name={field.key} min={field.min} max={field.max} required={field.required} value={draft[field.key]} onChange={change(field.key)} />
-        </label>
+        <Fragment key={field.key}>
+          <label>
+            {field.label}
+            <input type="number" step="0.1" name={field.key} min={field.min} max={field.max} required={field.required} value={draft[field.key]} onChange={change(field.key)} />
+          </label>
+          {field.key === "ftp_watts" && profile && <FtpHistory profile={profile} />}
+        </Fragment>
       ))}
       <label>
         {t.profile.maxSpeed}
