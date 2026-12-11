@@ -1,6 +1,6 @@
 # Hardware proof of concept (spec phase 0)
 
-**Status: the KICKR SNAP is controllable through Wahoo's protocol, shown by the probe.** The app's own adapter has not run on the trainer yet. Heart rate and macOS are untested.
+**Status: the KICKR SNAP is controllable through Wahoo's protocol, shown by the probe.** The app's own adapter has not run on the trainer yet. Heart rate is untested.
 
 ## How to run
 

@@ -2,14 +2,14 @@
 
 Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 
-**Done** = implemented and shown by an automated test with simulated sensors or by a hardware record. **Unverified** = implemented, but the thing the criterion is about (real device, real account, target machine) has not been tried. **Open** = missing.
+**Done** = implemented and shown by an automated test with simulated sensors or by a hardware record. **Unverified** = implemented, but the thing the criterion is about (real device, real account, target machine) has not been tried. **Open** = missing. **Dropped** = taken out of scope by the owner.
 
 ## MVP acceptance criteria (spec 22)
 
 | ID | Criterion | State | Evidence or what is missing |
 |---|---|---|---|
 | MVP-01 | Starts on Fedora | Done | owner ran the app on Fedora (2026-12-11), [hardware-poc.md](hardware-poc.md) |
-| MVP-02 | Starts on macOS | Done | CI runs the backend tests and the `e2e` journey on `macos-latest`; on macOS the app runs in the browser (no desktop window); not tried on a real Mac |
+| MVP-02 | Starts on macOS | Dropped | owner decision (2026-12-11): no macOS version; Linux only |
 | MVP-03 | KICKR SNAP connected | Unverified | no FTMS; the probe drove it with Wahoo's protocol, the app's adapter has not run on it; see [hardware-poc.md](hardware-poc.md) |
 | MVP-04 | SRAM power meter delivers watts | Done | Quarq on real hardware, [hardware-poc.md](hardware-poc.md) |
 | MVP-05 | Garmin HRM delivers heart rate | Unverified | packet tests only |
@@ -33,9 +33,9 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-23 | Garmin sync works | Done | owner confirmed an upload with a real account (2026-12-11), [hardware-poc.md](hardware-poc.md) |
 | MVP-24 | No GPS in FIT files | Done | checked on every export |
 | MVP-25 | Framework performance | Open | not measured |
-| MVP-26 | MacBook performance | Open | not measured |
+| MVP-26 | MacBook performance | Dropped | owner decision (2026-12-11): no macOS version |
 
-**20 Done, 4 Unverified (hardware), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
+**19 Done, 4 Unverified (hardware), 1 Open, 2 Dropped.** By the spec's own definition (20) the MVP is not complete until the hardware works.
 
 ## Phases (spec 19)
 
@@ -47,7 +47,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 3 First 3D world | Done in simulation; acceptance needs the real trainer |
 | 4 Workout engine | Done in simulation |
 | 5 Recording and FIT | Done |
-| 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and runs the packed backend; macOS uses the browser instead of a desktop window |
+| 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and runs the packed backend |
 | 7 Garmin | Done: login and upload confirmed on a real account |
 | 8 World expansion | nine real-road routes on Mallorca, in Berlin, Hamburg, Brandenburg, Bavaria and Franconia from map and elevation data, a look per region, a modelled rider, bike and trees, three invented regions with five routes, random loops, textures, simpler trees far away |
 

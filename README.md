@@ -2,7 +2,7 @@
 
 # leocycle
 
-A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer. Levels, achievements and climb bests are optional and off by default.
+A local, offline-first 3D indoor cycling simulator for Linux: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer. Levels, achievements and climb bests are optional and off by default.
 
 **[Try the demo in your browser](https://leonardschwier.github.io/leocycle/)**. The demo uses simulated sensors and cannot talk to a trainer; nothing leaves your browser. To ride with real sensors, install leocycle. Build it yourself with `npm run build:demo`, preview with `npm run preview:demo`.
 
@@ -35,7 +35,7 @@ Video and pictures come from the running app with **simulated sensors** and are 
 
 Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
 
-> **Early on real hardware.** A KICKR SNAP without FTMS obeyed gradient and target power from `leocycle probe`, and a Quarq power meter delivered watts. A whole ride in the app, a heart rate strap and macOS are untested. See [hardware proof of concept](docs/hardware-poc.md).
+> **Early on real hardware.** A KICKR SNAP without FTMS obeyed gradient and target power from `leocycle probe`, and a Quarq power meter delivered watts. A whole ride in the app and a heart rate strap are untested. See [hardware proof of concept](docs/hardware-poc.md).
 
 ## Features
 
@@ -62,7 +62,7 @@ uv run leocycle probe           # scan, list Bluetooth services, show live value
 uv run leocycle probe --control # also send 0/3/6 % gradient to the trainer
 ```
 
-Data lives in `~/.local/share/leocycle` (macOS: `~/Library/Application Support/leocycle`). After `npm ci` and `uv sync` nothing needs the internet except Garmin, if you enable it. On macOS, allow Bluetooth for your terminal when asked.
+Data lives in `~/.local/share/leocycle`. After `npm ci` and `uv sync` nothing needs the internet except Garmin, if you enable it.
 
 ### Desktop window (Tauri)
 
@@ -71,7 +71,7 @@ uv tool install --editable .    # puts `leocycle` on the PATH
 npm run desktop                 # or: npm run desktop:build
 ```
 
-The desktop window is for Linux; on macOS run `uv run leocycle` and use the browser. `npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
+`npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
 
 ### Measure performance
 
