@@ -259,3 +259,9 @@ export interface GarminStatus {
   uploaded: number;
   last_error: string | null;
 }
+
+export type LiveMessage =
+  | ({ type: "telemetry" } & Telemetry)
+  | { type: "device_status"; devices: DeviceStatuses }
+  | { type: "activity_state"; state: RideStateName; pause_reason: string | null; activity_id: string | null; route_id: string | null; erg: boolean }
+  | { type: "warning" | "error" | "notice"; message: string };

@@ -1,11 +1,12 @@
 import { t } from "../i18n";
+import { send as transmit } from "./transport";
 
 let token: Promise<{ token: string; simulate: boolean }> | null = null;
 
 export class ApiError extends Error {}
 
 export function session(): Promise<{ token: string; simulate: boolean }> {
-  token ??= fetch("/api/session").then((response) => {
+  token ??= transmit("/api/session", {}).then((response) => {
     if (!response.ok) throw new ApiError(t.api.sessionRejected);
     return response.json() as Promise<{ token: string; simulate: boolean }>;
   });
@@ -22,7 +23,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("x-leocycle-token", value);
   try {
-    return await fetch(path, { ...init, headers });
+    return await transmit(path, { ...init, headers });
   } catch {
     throw new ApiError(t.api.unreachable);
   }

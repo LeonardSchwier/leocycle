@@ -3,6 +3,11 @@ export function after(milliseconds: number, run: () => void): () => void {
   return () => window.clearTimeout(handle);
 }
 
+export function every(milliseconds: number, run: () => void): () => void {
+  const handle = window.setInterval(run, milliseconds);
+  return () => window.clearInterval(handle);
+}
+
 export function frameLoop(step: (seconds: number, now: number) => void): () => void {
   let previous = performance.now();
   let handle = window.requestAnimationFrame(function frame(now) {
