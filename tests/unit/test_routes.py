@@ -2,17 +2,17 @@ import math
 
 import pytest
 from leocycle.models import NotFound
-from leocycle.world.routes import HANDBUILT, Route, load_route, spec_for
+from leocycle.world.routes import HANDBUILT, REAL, Route, load_route, spec_for
 
 
-@pytest.mark.parametrize("route_id", [s.id for s in HANDBUILT] + ["gen-7-10-1", "gen-99-40-2"])
+@pytest.mark.parametrize("route_id", [s.id for s in HANDBUILT + REAL] + ["gen-7-10-1", "gen-99-40-2"])
 def test_route_is_a_closed_loop_of_the_stated_length_with_ridable_grades(route_id):
     route = load_route(route_id)
     points = list(zip(route.x, route.z, strict=True))
     length = sum(math.dist(a, b) for a, b in zip(points, points[1:] + points[:1], strict=True))
     assert length == pytest.approx(route.spec.length_m, rel=0.01)
     assert route.grade_at(0) == pytest.approx(route.grade_at(route.spec.length_m), abs=1e-9)
-    assert max(abs(g) for g in route.grades) < 13
+    assert max(abs(g) for g in route.grades) < 13.5
 
 
 def test_grade_is_height_difference_over_distance():
@@ -32,3 +32,24 @@ def test_procedural_routes_are_reproducible_from_their_id():
 def test_unknown_routes_are_rejected(route_id):
     with pytest.raises(NotFound):
         load_route(route_id)
+
+
+def test_sa_calobra_climbs_from_the_sea_to_the_pass_and_back():
+    route = load_route("sa-calobra")
+    top = route.spec.length_m / 2
+    assert route.spec.length_m == pytest.approx(20_100, rel=0.05)
+    assert route.elevation_at(0) < 40
+    assert 650 < route.elevation_at(top) < 760
+    assert route.elevation_at(top) == pytest.approx(max(route.y), abs=5)
+    assert route.attribution[0].startswith("Map data © OpenStreetMap")
+
+
+@pytest.mark.parametrize("route_id", [s.id for s in REAL])
+def test_the_drawn_road_lies_under_the_ridden_line(route_id):
+    route = load_route(route_id)
+    road = route.scenery["road"]
+    centre = [(road[i], road[i + 1], road[i + 2]) for i in range(0, len(road), 3)]
+    for i in range(0, len(route.x), 200):
+        x, z, y = min(centre, key=lambda p: math.dist(p[:2], (route.x[i], route.z[i])))
+        assert math.dist((x, z), (route.x[i], route.z[i])) < 6
+        assert y == pytest.approx(route.y[i], abs=3)

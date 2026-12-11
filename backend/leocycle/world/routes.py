@@ -1,17 +1,21 @@
 from __future__ import annotations
 
 import bisect
+import gzip
+import json
 import math
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
+from pathlib import Path
 
 from ..i18n import N_, tr
 from ..models import NotFound
 
 SPACING_M = 5.0
 GRADE_WINDOW_M = 40.0
+DATA = Path(__file__).parent / "data"
 
 
 @dataclass(frozen=True)
@@ -27,6 +31,8 @@ class RouteSpec:
     seed: int
     start_points: tuple[tuple[str, float], ...] = ((N_("Village square"), 0.0),)
     name_values: tuple[tuple[str, int], ...] = ()
+    real: bool = False
+    out_and_back: bool = False
 
     def title(self) -> str:
         return tr(self.name, **dict(self.name_values))
@@ -103,6 +109,7 @@ HANDBUILT = (
 )
 
 REGIONS = (
+    {"id": "mallorca", "name": N_("Mallorca"), "description": N_("Real roads and terrain of the Serra de Tramuntana.")},
     {"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},
     {"id": "coast", "name": N_("Coast"), "description": N_("Sea, beaches and gentle roads.")},
     {"id": "highlands", "name": N_("Highlands"), "description": N_("Long climbs above the tree line.")},
@@ -152,8 +159,23 @@ def generated_spec(seed: int, kilometres: int, hilliness: int) -> RouteSpec:
     )
 
 
+def _real(route_id: str, name: str, region: str, description: str, seed: int, out_and_back: bool, start_points: tuple) -> RouteSpec:
+    return RouteSpec(
+        id=route_id, name=name, region=region, description=description, length_m=0, harmonics=(), elevation=(),
+        biomes=((0.0, "meadow"),), seed=seed, start_points=start_points, real=True, out_and_back=out_and_back,
+    )
+
+
+REAL = (
+    _real(
+        "sa-calobra", N_("Sa Calobra"), "mallorca", N_("The climb from the sea to the Coll dels Reis on Mallorca, and back down."),
+        61, True, ((N_("Port de Sa Calobra"), 0.0), (N_("Coll dels Reis"), 0.5)),
+    ),
+)
+
+
 def spec_for(route_id: str) -> RouteSpec:
-    for spec in HANDBUILT:
+    for spec in HANDBUILT + REAL:
         if spec.id == route_id:
             return spec
     match = GENERATED_ID.match(route_id)
@@ -196,11 +218,19 @@ def _height(points: tuple[tuple[float, float], ...], fraction: float) -> float:
 
 class Route:
     def __init__(self, spec: RouteSpec) -> None:
+        self.scenery: dict | None = None
+        self.attribution: list[str] = []
+        if spec.real:
+            document = json.loads(gzip.decompress((DATA / f"{spec.id}.json.gz").read_bytes()))
+            spec = replace(spec, length_m=document["length_m"])
+            self.x, self.y, self.z = document["x"], document["y"], document["z"]
+            self.scenery, self.attribution = document["scenery"], document["attribution"]
+        else:
+            self.x, self.z = _geometry(spec)
+            self.y = [_height(spec.elevation, i / len(self.x)) for i in range(len(self.x))]
         self.spec = spec
-        self.x, self.z = _geometry(spec)
         count = len(self.x)
         self.spacing = spec.length_m / count
-        self.y = [_height(spec.elevation, i / count) for i in range(count)]
         half = max(round(GRADE_WINDOW_M / 2 / self.spacing), 1)
         self.grades = [
             (self.y[(i + half) % count] - self.y[(i - half) % count]) / (2 * half * self.spacing) * 100
@@ -241,6 +271,9 @@ class Route:
         return {
             **self.summary(),
             "seed": self.spec.seed,
+            "real": self.spec.real,
+            "lane": 0.0 if self.spec.out_and_back else 1.4,
+            "attribution": self.attribution,
             "spacing_m": self.spacing,
             "x": [round(v, 2) for v in self.x],
             "y": [round(v, 2) for v in self.y],
@@ -259,4 +292,4 @@ def regions() -> list[dict]:
 
 
 def list_routes() -> list[dict]:
-    return [load_route(spec.id).summary() for spec in HANDBUILT]
+    return [load_route(spec.id).summary() for spec in REAL + HANDBUILT]

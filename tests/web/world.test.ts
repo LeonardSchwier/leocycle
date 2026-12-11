@@ -4,6 +4,7 @@ import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
 import { MAX_STEP, nextDetail, RATIO_FLOOR } from "../../apps/web/src/world/detail";
+import { landmarkGeometry, terrainGeometry } from "../../apps/web/src/world/real";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
 
 function circle(length: number): RouteDetail {
@@ -88,5 +89,20 @@ describe("automatic detail", () => {
     for (let i = 0; i < 5; i++) detail = nextDetail(10, 30, 1, detail);
     expect(detail.step).toBe(MAX_STEP);
     expect(nextDetail(60, 30, 1, detail).ratio).toBeGreaterThan(RATIO_FLOOR);
+  });
+});
+
+describe("map terrain", () => {
+  const tile = { x: 100, z: 200, step: 10, n: 2, h: [0, 0, 0, 0, 100, 0, 0, 0, 0], k: [0, 0, 0, 0, 0, 0, 0, 0, 0] };
+
+  it("places the heights of a tile and leaves out cells covered by finer ground", () => {
+    const full = terrainGeometry(tile, false);
+    expect([full.getAttribute("position").getX(4), full.getAttribute("position").getY(4), full.getAttribute("position").getZ(4)]).toEqual([110, 10, 210]);
+    expect(full.getIndex()?.count).toBe(24);
+    expect(terrainGeometry({ ...tile, skip: [0] }, false).getIndex()?.count).toBe(18);
+  });
+
+  it("builds the Berlin landmarks", () => {
+    for (const kind of ["gate", "column", "tower"] as const) expect(landmarkGeometry(kind).getAttribute("position").count).toBeGreaterThan(100);
   });
 });

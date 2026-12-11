@@ -29,9 +29,9 @@ def test_every_message_has_a_german_translation_with_the_same_placeholders():
 
 
 def test_built_in_content_follows_the_chosen_language():
-    assert list_routes()[1]["name"] == "Forest Hills"
+    assert {r["id"]: r["name"] for r in list_routes()}["waldhuegel"] == "Forest Hills"
     assert builtin_workouts()[0]["name"] == "Easy Recovery 30"
     set_language("de")
-    assert list_routes()[1]["name"] == "Waldhügel"
+    assert {r["id"]: r["name"] for r in list_routes()}["waldhuegel"] == "Waldhügel"
     assert builtin_workouts()[0]["name"] == "Lockere Erholung 30"
-    assert regions()[0]["name"] == "Landtal"
+    assert {r["id"]: r["name"] for r in regions()}["landtal"] == "Landtal"

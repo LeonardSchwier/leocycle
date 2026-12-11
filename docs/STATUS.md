@@ -49,7 +49,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 5 Recording and FIT | Done |
 | 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and macOS and runs the packed backend; window not opened on macOS |
 | 7 Garmin | Done: login and upload confirmed on a real account |
-| 8 World expansion | Three regions, five routes, random loops, textures, simpler trees far away |
+| 8 World expansion | Mallorca (Sa Calobra, from map and elevation data), three invented regions with five routes, random loops, textures, simpler trees far away |
 
 ## Other requirements, where they differ
 
@@ -58,6 +58,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 3, 6.1 | The KICKR SNAP has no FTMS; it is driven with Wahoo's unpublished protocol |
 | 9.6 | Textures are generated noise, not photographs; the sky is a gradient dome |
 | 12.3 | No IndexedDB |
+| 9.x | Sa Calobra follows OpenStreetMap roads and the IGN 5 m height model. Gradients are smoothed and capped near 12 %; the model puts the top at 723 m, OpenStreetMap tags the pass 682 m. Not ridden on a trainer |
 | 17.2 | A hard-killed backend cannot unload the trainer; it is set flat as soon as it connects again |
 | 18.3 | Hardware checklist written, not executed |
 | 18.5 | 90-minute workout covered in virtual time for the backend. Browser: `npm run measure -- --minutes 90` (2026-12-11, headless desktop PC, not a target laptop, simulated ride) held 60 fps, JS heap at most 34 MB, backend 72 MB |

@@ -4,6 +4,13 @@ LANGUAGES = ("en", "de")
 DEFAULT_LANGUAGE = "en"
 
 GERMAN: dict[str, str] = {
+    'Sa Calobra': 'Sa Calobra',
+    'The climb from the sea to the Coll dels Reis on Mallorca, and back down.': 'Der Anstieg vom Meer zum Coll dels Reis auf Mallorca und wieder hinunter.',
+    'Port de Sa Calobra': 'Port de Sa Calobra',
+    'Coll dels Reis': 'Coll dels Reis',
+    'Mallorca': 'Mallorca',
+    'Real roads and terrain of the Serra de Tramuntana.': 'Echte Straßen und echtes Gelände der Serra de Tramuntana.',
+    'This route has no map scenery.': 'Diese Strecke hat keine Kartenlandschaft.',
     'Coast Road': 'Küstenstraße',
     'Nearly flat along the sea, with beaches and a harbour village.': 'Fast eben am Meer entlang, mit Stränden und einem Hafendorf.',
     'Harbour': 'Hafen',

@@ -8,9 +8,10 @@ import { router } from "../lib/router";
 import { frameLoop } from "../lib/scheduler";
 import { live, report } from "../lib/store";
 import { World } from "../world/world";
+import type { Scenery } from "../api/types";
 import { t } from "../i18n";
 
-function Scene({ route, profile, camera }: { route: RouteDetail; profile: Profile; camera: Camera }) {
+function Scene({ route, scenery, profile, camera }: { route: RouteDetail; scenery: Scenery | null; profile: Profile; camera: Camera }) {
   const world = useRef<World | null>(null);
   const view = useRef(camera);
   const [problem, setProblem] = useState("");
@@ -22,6 +23,7 @@ function Scene({ route, profile, camera }: { route: RouteDetail; profile: Profil
     (element) => {
       try {
         world.current = new World(element, route, {
+        scenery,
           quality: profile.graphics_quality,
           camera: view.current,
           position: live.get().telemetry?.position ?? 0,
@@ -164,6 +166,8 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
   const route = useResource(`ride-route:${ride?.route_id ?? ""}`, () =>
     ride?.route_id ? api<RouteDetail>(`/api/routes/${ride.route_id}`) : Promise.resolve(null),
   );
+  const real = route.data?.real ? route.data.id : "";
+  const scenery = useResource(`ride-scenery:${real}`, () => (real ? api<Scenery>(`/api/routes/${real}/scenery`) : Promise.resolve(null)));
   const camera = profile.preferred_camera;
   const toggleCamera = () => onCamera(camera === "first" ? "third" : "first");
   const act = (action: "pause" | "resume") => api(`/api/ride/${action}`, "POST").catch(report);
@@ -204,7 +208,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
   const length = route.data?.length_m;
   return (
     <main className="ride">
-      {route.data ? <Scene route={route.data} profile={profile} camera={camera} /> : <Loading error={route.error} />}
+      {route.data && (!route.data.real || scenery.data) ? <Scene route={route.data} scenery={scenery.data ?? null} profile={profile} camera={camera} /> : <Loading error={route.error ?? scenery.error} />}
       <Hud live={ride} />
       <WorkoutPanel telemetry={ride} />
       {!online && <p className="scene-problem">{t.ride.disconnected}</p>}
@@ -212,7 +216,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
         <div className="grow">
           {route.data && length && (
             <>
-              <span className="muted">{route.data.name}{ride.simulated && ` · ${t.ride.simulation}`}{ride.erg && " · ERG"}</span>
+              <span className="muted">{route.data.name}{ride.simulated && ` · ${t.ride.simulation}`}{ride.erg && " · ERG"}{route.data.attribution?.length ? ` · ${route.data.attribution.join(" · ")}` : ""}</span>
               <ProfileLine values={route.data.profile} marker={(ride.position ?? 0) / length} />
             </>
           )}

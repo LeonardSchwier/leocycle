@@ -91,7 +91,39 @@ export interface RouteSummary {
   profile: number[];
 }
 
+export interface TerrainTile {
+  x: number;
+  z: number;
+  step: number;
+  n: number;
+  h: number[];
+  k: number[];
+  skip?: number[];
+}
+
+export interface Landmark {
+  kind: "gate" | "column" | "tower";
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Scenery {
+  dry: boolean;
+  sea: boolean;
+  road: number[];
+  terrain: { tiles: TerrainTile[] };
+  buildings: { p: number[]; h: number; y: number }[];
+  walls: { p: number[] }[];
+  trees: [number, number, number, number][];
+  roads: { w: number; p: number[] }[];
+  landmarks: Landmark[];
+}
+
 export interface RouteDetail extends RouteSummary {
+  real?: boolean;
+  lane?: number;
+  attribution?: string[];
   seed: number;
   spacing_m: number;
   x: number[];

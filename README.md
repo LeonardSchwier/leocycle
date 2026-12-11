@@ -31,7 +31,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 ## Features
 
-- Free ride on five hand-made routes (valley, forest, mountain pass, coast, glacier) and reproducible random loops, first and third person, automatic steering
+- Free ride on **Sa Calobra** on Mallorca, built from real road and elevation data, on five hand-made routes and on reproducible random loops; first and third person, automatic steering
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
@@ -81,4 +81,4 @@ The repository follows [agentic-pdlc](https://github.com/LeonardSchwier/agentic-
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT](LICENSE). The map data of the real routes is a separate database under the ODbL, with terrain from public elevation models: see [backend/leocycle/world/data](backend/leocycle/world/data/LICENSE.md). `uv run python scripts/build_route.py` rebuilds it.

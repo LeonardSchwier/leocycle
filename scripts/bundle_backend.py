@@ -23,6 +23,7 @@ def main() -> None:
         "--workpath", str(work / "work"),
         "--specpath", str(work),
         "--add-data", f"{web}:web",
+        "--add-data", f"{ROOT / 'backend' / 'leocycle' / 'world' / 'data'}:leocycle/world/data",
         "--collect-submodules", "uvicorn",
         "--collect-submodules", "bleak",
         "--collect-submodules", "keyring.backends",

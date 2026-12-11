@@ -277,6 +277,13 @@ def create_app(config: Config, services: Services | None = None, background: boo
     async def route(route_id: str) -> dict:
         return load_route(route_id).detail()
 
+    @app.get("/api/routes/{route_id}/scenery")
+    async def route_scenery(route_id: str) -> dict:
+        scenery = load_route(route_id).scenery
+        if scenery is None:
+            raise NotFound(tr("This route has no map scenery."))
+        return {**scenery, "dry": route_id == "sa-calobra"}
+
     @app.get("/api/ride")
     async def ride_state() -> dict:
         return ride.telemetry()

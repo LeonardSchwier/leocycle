@@ -47,6 +47,7 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       </p>
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
+      {data?.attribution?.map((line) => <p key={line} className="muted">{line}</p>)}
       <div className="row">
         <label>
           {t.routes.start}
