@@ -19,6 +19,9 @@ dependencies = [
 leocycle = "leocycle.__main__:main"
 
 [dependency-groups]
+bundle = [
+    "pyinstaller>=6.22.3",
+]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.8", "mypy>=1.13"]
 
 [build-system]

@@ -4,8 +4,10 @@ dist/
 __pycache__/
 *.egg-info/
 test-results/
+measurements/
 playwright-report/
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/backend/
 *.sqlite3
 *.sqlite3-*

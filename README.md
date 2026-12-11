@@ -58,7 +58,15 @@ uv tool install --editable .    # puts `leocycle` on the PATH
 npm run desktop                 # or: npm run desktop:build
 ```
 
-The window starts the backend and stops it again; set `LEOCYCLE_BIN` if `leocycle` is not on the PATH. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`.
+`npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb, dmg) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`.
+
+### Measure performance
+
+```sh
+npm run measure -- --minutes 30 --headed    # also --quality low|balanced|high
+```
+
+A simulated ride in a real browser; frame rate and memory per minute are written to `measurements/`. The browser comes from `npx playwright install chromium`.
 
 ## Develop
 

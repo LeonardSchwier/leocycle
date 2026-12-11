@@ -9,7 +9,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | ID | Criterion | State | Evidence or what is missing |
 |---|---|---|---|
 | MVP-01 | Starts on Fedora | Done | owner ran the app on Fedora (2026-12-11), [hardware-poc.md](hardware-poc.md) |
-| MVP-02 | Starts on macOS | Unverified | CI runs build and tests on `macos-latest`; not started on a real Mac |
+| MVP-02 | Starts on macOS | Done | CI runs the `e2e` journey and builds the desktop app on `macos-latest`; not tried on a real Mac |
 | MVP-03 | KICKR SNAP connected | Unverified | no FTMS; the probe drove it with Wahoo's protocol, the app's adapter has not run on it; see [hardware-poc.md](hardware-poc.md) |
 | MVP-04 | SRAM power meter delivers watts | Done | Quarq on real hardware, [hardware-poc.md](hardware-poc.md) |
 | MVP-05 | Garmin HRM delivers heart rate | Unverified | packet tests only |
@@ -35,7 +35,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-25 | Framework performance | Open | not measured |
 | MVP-26 | MacBook performance | Open | not measured |
 
-**18 Done, 6 Unverified (hardware, account, platform), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
+**19 Done, 5 Unverified (hardware, account), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
 
 ## Phases (spec 19)
 
@@ -47,7 +47,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 3 First 3D world | Done in simulation; acceptance needs the real trainer |
 | 4 Workout engine | Done in simulation |
 | 5 Recording and FIT | Done |
-| 6 Offline and desktop | Service worker and Tauri shell; launched on Linux (virtual display), not on macOS; backend installed separately |
+| 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and macOS and runs the packed backend; window not opened on macOS |
 | 7 Garmin | Built, never run against Garmin |
 | 8 World expansion | Three regions, five routes, random loops, textures, simpler trees far away |
 

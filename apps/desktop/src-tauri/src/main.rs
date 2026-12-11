@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
 use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::thread;
@@ -27,15 +29,25 @@ fn backend_answers() -> bool {
     response.contains("\"app\":\"leocycle\"")
 }
 
-fn start_backend() -> Result<Option<Child>, String> {
+fn backend_program(resources: Option<PathBuf>) -> OsString {
+    if let Some(chosen) = std::env::var_os("LEOCYCLE_BIN") {
+        return chosen;
+    }
+    resources
+        .map(|folder| folder.join("backend").join("leocycle-backend"))
+        .filter(|bundled| bundled.is_file())
+        .map_or_else(|| "leocycle".into(), PathBuf::into_os_string)
+}
+
+fn start_backend(resources: Option<PathBuf>) -> Result<Option<Child>, String> {
     if backend_answers() {
         return Ok(None);
     }
-    let program = std::env::var("LEOCYCLE_BIN").unwrap_or_else(|_| "leocycle".into());
+    let program = backend_program(resources);
     let mut child = Command::new(&program)
         .args(["serve", "--port", "3000", "--exit-with-parent"])
         .spawn()
-        .map_err(|error| format!("could not start '{program}': {error}. Install the backend or set LEOCYCLE_BIN."))?;
+        .map_err(|error| format!("could not start '{}': {error}. Install the backend or set LEOCYCLE_BIN.", program.to_string_lossy()))?;
     let started = Instant::now();
     while started.elapsed() < STARTUP_LIMIT {
         if backend_answers() {
@@ -69,7 +81,7 @@ fn stop(child: &mut Child) {
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let child = start_backend()?;
+            let child = start_backend(app.path().resource_dir().ok())?;
             app.manage(Backend(Mutex::new(child)));
             let url = format!("http://{ADDRESS}").parse().expect("constant url");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))

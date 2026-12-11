@@ -20,6 +20,9 @@ def default_web_dir() -> Path:
     override = os.environ.get("LEOCYCLE_WEB_DIR")
     if override:
         return Path(override).expanduser()
+    bundled = getattr(sys, "_MEIPASS", None)
+    if bundled:
+        return Path(bundled) / "web"
     return Path(__file__).resolve().parents[2] / "apps" / "web" / "dist"
 
 
