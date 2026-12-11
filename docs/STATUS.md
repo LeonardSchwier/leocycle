@@ -8,7 +8,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 
 | ID | Criterion | State | Evidence or what is missing |
 |---|---|---|---|
-| MVP-01 | Starts on Fedora | Unverified | CI runs build and tests in a `fedora:43` container; not started on a real Fedora desktop |
+| MVP-01 | Starts on Fedora | Done | owner ran the app on Fedora (2026-12-11), [hardware-poc.md](hardware-poc.md) |
 | MVP-02 | Starts on macOS | Unverified | CI runs build and tests on `macos-latest`; not started on a real Mac |
 | MVP-03 | KICKR SNAP connected | Unverified | no FTMS; the probe drove it with Wahoo's protocol, the app's adapter has not run on it; see [hardware-poc.md](hardware-poc.md) |
 | MVP-04 | SRAM power meter delivers watts | Done | Quarq on real hardware, [hardware-poc.md](hardware-poc.md) |
@@ -29,13 +29,13 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-19 | FTP adjustable | Done | past activities keep their FTP |
 | MVP-20 | Offline operation | Done | no request leaves the machine (`e2e`); not tried with networking switched off |
 | MVP-21 | No account needed | Done | |
-| MVP-22 | Garmin optionally enabled | Unverified | tested against a stand-in client |
+| MVP-22 | Garmin optionally enabled | Done | owner connected a real account on Fedora (2026-12-11) |
 | MVP-23 | Garmin sync works | Unverified | needs a real account |
 | MVP-24 | No GPS in FIT files | Done | checked on every export |
 | MVP-25 | Framework performance | Open | not measured |
 | MVP-26 | MacBook performance | Open | not measured |
 
-**16 Done, 8 Unverified (hardware, account, platform), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
+**18 Done, 6 Unverified (hardware, account, platform), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
 
 ## Phases (spec 19)
 

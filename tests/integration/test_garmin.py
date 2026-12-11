@@ -138,3 +138,14 @@ def test_disabling_deletes_the_session_but_keeps_activities(setup):
     service.disable()
     assert store.values == {} and not service.status()["connected"]
     assert database.activity("a1")
+
+
+def test_past_rides_can_be_uploaded_later_and_only_once(setup):
+    service, database, _, activity = setup
+    database.create_activity({**activity, "id": "simulated", "simulated": True})
+    connect(service, auto=False)
+    for _ in range(2):
+        service.queue_missing(database.activities())
+        asyncio.run(service.sync(force=True))
+    assert len(FakeGarmin.uploads) == 1
+    assert {a["id"]: a["sync_status"] for a in database.activities()} == {"a1": "uploaded", "simulated": None}

@@ -12,7 +12,7 @@ class Strict(BaseModel):
 class Profile(Strict):
     weight_kg: float = Field(ge=30, le=250)
     bike_weight_kg: float = Field(ge=4, le=40)
-    ftp_watts: int = Field(ge=50, le=600)
+    ftp_watts: int | None = Field(default=None, ge=50, le=600)
     max_hr: int | None = Field(default=None, ge=100, le=230)
     preferred_camera: Literal["first", "third"] = "third"
     units: Literal["metric"] = "metric"

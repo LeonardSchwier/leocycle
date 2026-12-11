@@ -8,7 +8,7 @@ type Draft = Record<keyof Profile, string>;
 const FIELDS: { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number }[] = [
   { key: "weight_kg", label: "Körpergewicht (kg)", required: true, min: 30, max: 250 },
   { key: "bike_weight_kg", label: "Fahrradgewicht (kg)", required: true, min: 4, max: 40 },
-  { key: "ftp_watts", label: "FTP (Watt)", required: true, min: 50, max: 600 },
+  { key: "ftp_watts", label: "FTP (Watt, optional)", required: false, min: 50, max: 600 },
   { key: "max_hr", label: "Maximalpuls (optional)", required: false, min: 100, max: 230 },
 ];
 
@@ -42,7 +42,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
         ...draft,
         weight_kg: numeric(draft.weight_kg),
         bike_weight_kg: numeric(draft.bike_weight_kg),
-        ftp_watts: Math.round(numeric(draft.ftp_watts)),
+        ftp_watts: draft.ftp_watts ? Math.round(numeric(draft.ftp_watts)) : null,
         max_hr: draft.max_hr ? Math.round(numeric(draft.max_hr)) : null,
         max_speed_kmh: numeric(draft.max_speed_kmh),
       });

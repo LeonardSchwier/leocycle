@@ -29,7 +29,7 @@ from ..models import (
     RideError,
 )
 from ..workouts.executor import WorkoutExecutor
-from ..workouts.model import flatten
+from ..workouts.model import assumed_ftp, flatten
 from ..world.routes import Route, load_route
 
 log = logging.getLogger(__name__)
@@ -59,7 +59,8 @@ class Ride:
         self.activity = activity
         self.route = route
         self.params = rider_params(profile)
-        self.ftp = float(activity["ftp_at_activity"])
+        self.ftp: float | None = activity["ftp_at_activity"]
+        self.workout_ftp = float(self.ftp or assumed_ftp(profile["weight_kg"]))
         self.max_hr = profile.get("max_hr")
         self.executor = executor
         self.erg = erg
@@ -145,7 +146,7 @@ class RideService:
     def _require_profile(self) -> dict:
         profile = self.database.profile()
         if not profile:
-            raise RideError("Bitte zuerst Körpergewicht, Fahrradgewicht und FTP in den Einstellungen speichern.")
+            raise RideError("Bitte zuerst Körpergewicht und Fahrradgewicht in den Einstellungen speichern.")
         return profile
 
     def start(self, route_id: str, start_m: float = 0.0, workout: dict | None = None, erg: bool = False) -> dict:
@@ -159,14 +160,14 @@ class RideService:
         now = self.wall()
         simulated = any(a.simulated for a in self.devices.adapters.values())
         name = workout["name"] if workout else f"Free Ride – {route.spec.name}"
-        activity = {
+        activity: dict = {
             "id": uuid.uuid4().hex,
             "name": f"{name} (Simulation)" if simulated else name,
             "activity_type": "virtual_ride",
             "status": "recording",
             "started_at": now,
             "ended_at": None,
-            "ftp_at_activity": profile["ftp_watts"],
+            "ftp_at_activity": profile.get("ftp_watts"),
             "workout_id": workout["id"] if workout else None,
             "workout_steps": workout["steps"] if workout else None,
             "workout_name": workout["name"] if workout else None,
@@ -177,7 +178,7 @@ class RideService:
             "fit_file_path": None,
             "simulated": simulated,
         }
-        self.ride = Ride(activity, route, profile, self._executor(activity), activity["erg"])
+        self.ride = Ride(activity, route, profile, self._executor(activity, profile), activity["erg"])
         self.ride.activity.update(self.ride.aggregates())
         self.database.create_activity(self.ride.activity)
         if workout and not workout["id"].startswith("builtin-"):
@@ -200,11 +201,12 @@ class RideService:
         entry = {"id": workout["id"], "name": workout["name"]}
         return [entry, *[r for r in recent if r["id"] != workout["id"]]][:5]
 
-    def _executor(self, activity: dict) -> WorkoutExecutor | None:
+    def _executor(self, activity: dict, profile: dict) -> WorkoutExecutor | None:
         if not activity.get("workout_steps"):
             return None
         return WorkoutExecutor(
-            activity["workout_id"], activity["workout_name"], flatten(activity["workout_steps"]), activity["ftp_at_activity"]
+            activity["workout_id"], activity["workout_name"], flatten(activity["workout_steps"]),
+            activity["ftp_at_activity"] or assumed_ftp(profile["weight_kg"]),
         )
 
     def _reset_control(self) -> None:
@@ -329,7 +331,7 @@ class RideService:
         profile = self._require_profile()
         activity.pop("sync_status", None)
         route = load_route(activity["route_id"])
-        ride = Ride(activity, route, profile, self._executor(activity), activity.get("erg", False))
+        ride = Ride(activity, route, profile, self._executor(activity, profile), activity.get("erg", False))
         for record in self.database.records(activity_id):
             step_seconds = record["elapsed"] - ride.elapsed
             step_meters = record["virtual_distance"] - ride.distance
@@ -539,7 +541,7 @@ class RideService:
                 "grade": ride.route.grade_at(ride.position),
                 "elevation": ride.height,
                 "ascent": ride.ascent,
-                "ftp": ride.ftp,
+                "ftp": ride.workout_ftp,
                 "workout": ride.executor.snapshot() if ride.executor else None,
             }
         )

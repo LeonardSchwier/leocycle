@@ -63,11 +63,11 @@ function Scene({ route, profile, camera }: { route: RouteDetail; profile: Profil
   );
 }
 
-function Big({ label, value, unit, className = "" }: { label: string; value: string | number; unit?: string; className?: string }) {
+function Big({ label, value, unit, className = "", digits = 3 }: { label: string; value: string | number; unit?: string; className?: string; digits?: number }) {
   return (
     <div className={`metric ${className}`}>
       <span className="metric-label">{label}</span>
-      <span className="metric-value">{value}</span>
+      <span className="metric-value" style={{ minWidth: `${digits}ch` }}>{value}</span>
       {unit && <span className="metric-unit">{unit}</span>}
     </div>
   );
@@ -127,21 +127,21 @@ function Hud({ t }: { t: Telemetry }) {
         <Big label="Leistung" value={number(t.power)} unit={t.power_zone ? `W · ${t.power_zone}` : "W"} className={`power ${lost("power")}`} />
         <Big label="3 s" value={number(t.power_3s)} unit="W" />
         <Big label="Puls" value={number(t.heart_rate)} unit={t.heart_zone ? `bpm · ${t.heart_zone}` : "bpm"} className={lost("heart_rate")} />
-        <Big label="Tempo" value={number(t.speed, 1)} unit="km/h" />
+        <Big label="Tempo" digits={4} value={number(t.speed, 1)} unit="km/h" />
         <Big label="Kadenz" value={number(t.cadence)} unit="rpm" className={lost("cadence")} />
-        <Big label="Steigung" value={number(t.grade, 1)} unit="%" />
-        <Big label="Distanz" value={km(t.distance, 2)} unit="km" />
-        <Big label="Zeit" value={clock(t.elapsed_time)} />
+        <Big label="Steigung" digits={5} value={number(t.grade, 1)} unit="%" />
+        <Big label="Distanz" digits={6} value={km(t.distance, 2)} unit="km" />
+        <Big label="Zeit" digits={7} value={clock(t.elapsed_time)} />
       </div>
       <div className="hud-minor">
         <Big label="Ø Leistung" value={number(t.average_power)} unit="W" />
         <Big label="10 s" value={number(t.power_10s)} unit="W" />
         <Big label="30 s" value={number(t.power_30s)} unit="W" />
         <Big label="NP" value={number(t.normalized_power)} unit="W" />
-        <Big label="VI" value={number(t.variability_index, 2)} />
-        <Big label="Ø Tempo" value={number(t.average_speed, 1)} unit="km/h" />
-        <Big label="Höhenmeter" value={number(t.ascent)} unit="m" />
-        <Big label="Kalorien ≈" value={number(t.kcal)} unit="kcal" />
+        <Big label="VI" digits={4} value={number(t.variability_index, 2)} />
+        <Big label="Ø Tempo" digits={4} value={number(t.average_speed, 1)} unit="km/h" />
+        <Big label="Höhenmeter" digits={4} value={number(t.ascent)} unit="m" />
+        <Big label="Kalorien ≈" digits={4} value={number(t.kcal)} unit="kcal" />
       </div>
     </div>
   );

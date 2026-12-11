@@ -85,11 +85,15 @@ export function Devices() {
             <div key={d.id} className="row found">
               <strong>{d.name}</strong>
               <span className="muted grow">{d.rssi !== null && `${d.rssi} dBm`}</span>
-              {d.kinds.map((kind) => (
-                <button key={kind} onClick={() => connect(d.id, kind)} disabled={!!busy}>
-                  {busy === `${d.id}:${kind}` ? "Verbindet …" : `Als ${DEVICE_NAMES[kind]} verbinden`}
-                </button>
-              ))}
+              {d.kinds.map((kind) =>
+                devices?.[kind].state === "connected" && devices[kind].device_id === d.id ? (
+                  <span key={kind} className="connected">✓ Als {DEVICE_NAMES[kind]} verbunden</span>
+                ) : (
+                  <button key={kind} onClick={() => connect(d.id, kind)} disabled={!!busy}>
+                    {busy === `${d.id}:${kind}` ? "Verbindet …" : `Als ${DEVICE_NAMES[kind]} verbinden`}
+                  </button>
+                ),
+              )}
             </div>
           ))}
         </section>

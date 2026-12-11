@@ -68,7 +68,7 @@ function Recovery({ state }: { state: string }) {
 export function App() {
   const path = usePath();
   const { telemetry, devices, online } = useLive();
-  const profile = useResource("profile", () => api<{ profile: Profile | null }>("/api/profile"));
+  const profile = useResource("profile", () => api<{ profile: Profile | null; workout_ftp_watts: number | null }>("/api/profile"));
   const [camera, setCamera] = useState<Camera | null>(null);
 
   if (!profile.data)
@@ -132,7 +132,7 @@ export function App() {
       </nav>
       {path === "/free-ride" ? <RoutesPage key="free" title="Free Ride" />
         : path === "/world" ? <RoutesPage key="world" title="Welt & Strecken" />
-        : path === "/workouts" ? <Workouts profile={current} />
+        : path === "/workouts" ? <Workouts ftp={current.ftp_watts} assumedFtp={profile.data.workout_ftp_watts} />
         : detail ? <ActivityDetail id={detail[1]} />
         : path === "/activities" ? <Activities />
         : path === "/devices" ? <Devices />

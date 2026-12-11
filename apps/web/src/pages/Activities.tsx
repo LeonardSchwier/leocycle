@@ -1,5 +1,6 @@
 import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
+import { syncName } from "../components/sync";
 import { Chart, Loading, Page, Stat } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { clock, date, km, number } from "../lib/format";
@@ -80,7 +81,7 @@ export function ActivityDetail({ id }: { id: string }) {
         {date(a.started_at)}
         {a.status === "incomplete" && <span className="badge warn">Unvollständig</span>}
         {a.simulated && <span className="badge">Simulierte Sensoren</span>}
-        {a.sync_status && <span className="badge">Garmin: {a.sync_status}</span>}
+        {a.sync_status && <span className="badge">Garmin: {syncName(a.sync_status)}</span>}
       </p>
       <section className="stats card">
         <Stat label="Dauer" value={clock(a.duration_seconds)} />
@@ -95,7 +96,7 @@ export function ActivityDetail({ id }: { id: string }) {
         <Stat label="Max. Puls" value={number(a.maximum_heart_rate)} unit="bpm" />
         <Stat label="Ø Kadenz" value={number(a.average_cadence)} unit="rpm" />
         <Stat label="Arbeit" value={number(a.work_kj)} unit="kJ" />
-        <Stat label="FTP damals" value={a.ftp_at_activity} unit="W" />
+        {a.ftp_at_activity !== null && <Stat label="FTP damals" value={a.ftp_at_activity} unit="W" />}
       </section>
       <Chart title="Leistung" unit="W" className="line-power" values={records.map((r) => r.power)} />
       <Chart title="Herzfrequenz" unit="bpm" className="line-heart" values={records.map((r) => r.heart_rate)} />

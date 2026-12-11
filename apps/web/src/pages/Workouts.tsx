@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { api } from "../api/client";
-import type { LeafStep, Profile, RouteSummary, StepType, TargetType, Workout, WorkoutStep } from "../api/types";
+import type { LeafStep, RouteSummary, StepType, TargetType, Workout, WorkoutStep } from "../api/types";
 import { Loading, Page, WorkoutBars } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { parseDuration, short } from "../lib/format";
@@ -126,7 +126,7 @@ function Editor({ workout, onClose }: { workout: Workout | null; onClose: () => 
   );
 }
 
-export function Workouts({ profile }: { profile: Profile }) {
+export function Workouts({ ftp, assumedFtp }: { ftp: number | null; assumedFtp: number | null }) {
   const { data, error, reload } = useResource("workouts", () => api<{ workouts: Workout[] }>("/api/workouts"));
   const routes = useResource("routes", () => api<{ routes: RouteSummary[] }>("/api/routes"));
   const [editing, setEditing] = useState<Workout | "new" | null>(null);
@@ -188,13 +188,16 @@ export function Workouts({ profile }: { profile: Profile }) {
       </div>
       {!data && <Loading error={error} />}
       <div className="grid">
+        {ftp === null && assumedFtp !== null && (
+          <p className="muted">Ohne FTP rechnen die Workouts mit {assumedFtp} W (2 W pro kg Körpergewicht). Deine FTP kannst du in den Einstellungen nachtragen.</p>
+        )}
         {data?.workouts.map((w) => (
           <article key={w.id} className="card">
             <h2>{w.name}</h2>
             <p className="muted">
               {w.total_duration ? `${Math.round(w.total_duration / 60)} min` : "distanzbasiert"} · {w.total_steps} Schritte · {w.source_format}
             </p>
-            <WorkoutBars segments={w.segments} ftp={profile.ftp_watts} />
+            <WorkoutBars segments={w.segments} ftp={ftp ?? assumedFtp ?? 150} />
             <p>{w.description}</p>
             <div className="row">
               <button className="primary" onClick={() => startRide({ route_id: route, workout_id: w.id, erg })}>Starten</button>

@@ -8,8 +8,13 @@ from ..models import InvalidWorkout
 STEP_TYPES = ("warmup", "cooldown", "steady", "interval", "recovery", "repeat")
 TARGET_TYPES = ("watts", "ftp_percent", "none")
 MAX_SEGMENTS = 2000
+ASSUMED_WATTS_PER_KG = 2.0
 MAX_SECONDS = 12 * 3600
 LIMITS = {"watts": 2000.0, "ftp_percent": 400.0}
+
+
+def assumed_ftp(weight_kg: float) -> int:
+    return round(ASSUMED_WATTS_PER_KG * weight_kg / 5) * 5
 
 
 @dataclass(frozen=True)

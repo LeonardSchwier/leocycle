@@ -124,6 +124,13 @@ class GarminService:
         self.database.queue_sync(activity["id"])
         return True
 
+    def queue_missing(self, activities: list[dict]) -> None:
+        if not self.settings["connected"]:
+            raise GarminError("Garmin ist nicht verbunden.")
+        for activity in activities:
+            if activity["status"] in ("completed", "incomplete") and not activity.get("simulated") and activity.get("fit_file_path"):
+                self.database.queue_sync(activity["id"])
+
     def queue(self, activity: dict) -> None:
         if not self.settings["connected"]:
             raise GarminError("Garmin ist nicht verbunden.")

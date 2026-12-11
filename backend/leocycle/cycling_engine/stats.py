@@ -6,8 +6,8 @@ POWER_ZONES = ((55, "Z1"), (75, "Z2"), (90, "Z3"), (105, "Z4"), (120, "Z5"), (15
 HEART_ZONES = ((60, "HF1"), (70, "HF2"), (80, "HF3"), (90, "HF4"))
 
 
-def power_zone(power: float | None, ftp: float) -> str | None:
-    if power is None or ftp <= 0:
+def power_zone(power: float | None, ftp: float | None) -> str | None:
+    if power is None or ftp is None or ftp <= 0:
         return None
     percent = power / ftp * 100
     return next((name for upper, name in POWER_ZONES if percent <= upper), "Z7")

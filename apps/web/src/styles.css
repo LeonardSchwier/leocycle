@@ -97,6 +97,7 @@ legend input { width: 4rem; }
 .dot-connecting { background: #d9a21b; }
 .dot-lost { background: #d83b34; }
 .found { padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.connected { color: #2ea35a; font-weight: 600; }
 
 .pick { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 0.2rem; }
 .pick.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -160,7 +161,7 @@ legend input { width: 4rem; }
 .hud-main, .hud-minor { display: flex; flex-wrap: wrap; justify-content: center; background: var(--surface); border-radius: 14px; padding: 0.35rem 0.5rem; }
 .metric { display: flex; flex-direction: column; align-items: center; padding: 0 0.8rem; font-variant-numeric: tabular-nums; }
 .metric-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.metric-value { font-size: clamp(1.6rem, 3.1vw, 2.7rem); font-weight: 700; line-height: 1.1; }
+.metric-value { font-size: clamp(1.6rem, 3.1vw, 2.7rem); font-weight: 700; line-height: 1.1; text-align: center; }
 .metric-unit { font-size: 0.75rem; color: var(--muted); }
 .metric.power .metric-value { font-size: clamp(2.4rem, 5vw, 4.2rem); color: #ffb27a; }
 .metric.lost .metric-value { color: var(--danger); }

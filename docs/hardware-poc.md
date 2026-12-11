@@ -56,3 +56,4 @@ The app uses simulation mode, gradient and target power. Simulation mode is sent
 | 2026-12-11 | Fedora | KICKR SNAP | its Cycling Power notifications connect; the probe wrongly used them as rider power while the power meter was asleep (fixed) |
 | 2026-12-11 | Fedora | Quarq (SRAM) power meter | Cycling Power service; power and cadence while pedalling |
 | 2026-12-11 | Fedora | Heart rate strap | not found |
+| 2026-12-11 | Fedora | App | started, a sensor connected from the Geräte page, Garmin account connected; owner reported no other problems with the sensors |

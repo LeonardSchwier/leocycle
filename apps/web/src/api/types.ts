@@ -6,7 +6,7 @@ export type Quality = "ok" | "unavailable" | "lost" | "invalid" | "estimated";
 export interface Profile {
   weight_kg: number;
   bike_weight_kg: number;
-  ftp_watts: number;
+  ftp_watts: number | null;
   max_hr: number | null;
   preferred_camera: Camera;
   units: "metric";
@@ -162,7 +162,7 @@ export interface Activity {
   average_speed: number | null;
   average_cadence: number | null;
   work_kj: number;
-  ftp_at_activity: number;
+  ftp_at_activity: number | null;
   fit_file_path: string | null;
   simulated: boolean;
   sync_status: string | null;

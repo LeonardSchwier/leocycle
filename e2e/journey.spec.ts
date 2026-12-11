@@ -23,7 +23,7 @@ test("first start asks for the rider values and then shows the dashboard", async
   await page.goto("/");
   await page.getByLabel("Körpergewicht (kg)").fill("75");
   await page.getByLabel("Fahrradgewicht (kg)").fill("8");
-  await page.getByLabel("FTP (Watt)").fill("250");
+  await page.getByLabel("FTP (Watt, optional)").fill("250");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
@@ -32,6 +32,9 @@ test("all three sensors connect", async () => {
   await nav("Geräte").click();
   await page.getByRole("button", { name: "Alle simulierten verbinden" }).click();
   await expect(page.getByText("Verbunden", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Geräte suchen" }).click();
+  await expect(page.getByText(/^✓ Als .+ verbunden$/)).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /^Als .+ verbinden$/ })).toHaveCount(0);
 });
 
 test("a free ride shows live values, switches camera, pauses and ends as a FIT file", async () => {
@@ -41,6 +44,14 @@ test("a free ride shows live values, switches camera, pauses and ends as a FIT f
   await expect(metric("Leistung")).toHaveText(/^\d+$/);
   await expect(metric("Puls")).toHaveText(/^\d+$/);
   await expect(metric("Distanz")).not.toHaveText("0,00");
+
+  const powerBox = page.locator(".metric.power");
+  await page.getByRole("slider").fill("90");
+  await expect(metric("Leistung")).toHaveText(/^\d\d$/);
+  const narrow = (await powerBox.boundingBox())?.width;
+  await page.getByRole("slider").fill("300");
+  await expect(metric("Leistung")).toHaveText(/^\d{3}$/);
+  expect((await powerBox.boundingBox())?.width).toBeCloseTo(narrow ?? 0, 0);
   await expect(page.locator(".scene")).toHaveAttribute("data-fps", /\d+/);
 
   await page.getByRole("button", { name: "First Person" }).click();

@@ -22,7 +22,7 @@ from ..ride.session import RideService
 from ..security.auth import PUBLIC_PATHS, TOKEN_HEADER, Guard
 from ..workouts.importers import MAX_BYTES, import_workout
 from ..workouts.library import builtin_workouts
-from ..workouts.model import flatten, present
+from ..workouts.model import assumed_ftp, flatten, present
 from ..world.routes import REGIONS, list_routes, load_route
 from . import schemas
 from .hub import Hub
@@ -173,7 +173,9 @@ def create_app(config: Config, services: Services | None = None, background: boo
 
     @app.get("/api/profile")
     async def get_profile() -> dict:
-        return {"profile": db.profile()}
+        profile = db.profile()
+        workout_ftp = (profile.get("ftp_watts") or assumed_ftp(profile["weight_kg"])) if profile else None
+        return {"profile": profile, "workout_ftp_watts": workout_ftp}
 
     @app.put("/api/profile")
     async def put_profile(profile: schemas.Profile) -> dict:
@@ -378,6 +380,11 @@ def create_app(config: Config, services: Services | None = None, background: boo
     @app.post("/api/garmin/settings")
     async def garmin_settings(body: schemas.GarminSettings) -> dict:
         return garmin.set_auto_upload(body.auto_upload)
+
+    @app.post("/api/garmin/queue")
+    async def garmin_queue_missing() -> dict:
+        garmin.queue_missing(db.activities())
+        return await garmin.sync(force=True)
 
     @app.post("/api/garmin/queue/{activity_id}")
     async def garmin_queue(activity_id: str) -> dict:
