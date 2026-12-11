@@ -91,7 +91,7 @@ export const en = {
     found: "Devices found", empty: "Nothing found. Wake your sensors (turn the cranks, put the strap on) and disconnect other apps.",
     connectedAs: (kind: string) => `✓ Connected as ${kind.toLowerCase()}`, connectAs: (kind: string) => `Connect as ${kind.toLowerCase()}`,
   },
-  settings: { title: "Settings" },
+  settings: { title: "Settings", general: "General" },
   ftp: {
     title: "Estimated FTP", rules: { ramp: "75 % of your best minute", twenty: "95 % of your 20-minute average" },
     heading: (watts: number, rule: string, basis: number) => `Estimated FTP: ${watts} W (${rule}, ${basis} W)`,

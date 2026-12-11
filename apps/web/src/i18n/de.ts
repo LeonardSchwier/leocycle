@@ -93,7 +93,7 @@ export const de: Strings = {
     found: "Gefundene Geräte", empty: "Nichts gefunden. Sensoren aufwecken (Kurbel drehen, Gurt anlegen) und andere Apps trennen.",
     connectedAs: (kind: string) => `✓ Als ${kind} verbunden`, connectAs: (kind: string) => `Als ${kind} verbinden`,
   },
-  settings: { title: "Einstellungen" },
+  settings: { title: "Einstellungen", general: "Allgemein" },
   ftp: {
     title: "Geschätzte FTP", rules: { ramp: "75 % deiner besten Minute", twenty: "95 % deines 20-Minuten-Schnitts" },
     heading: (watts: number, rule: string, basis: number) => `Geschätzte FTP: ${watts} W (${rule}, ${basis} W)`,

@@ -99,17 +99,22 @@ function Garmin() {
 export function Settings({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   return (
     <Page title={t.settings.title}>
-      <LanguagePicker />
       <div className="columns">
         <ProfileForm profile={profile} onSaved={onSaved} />
-        {demo ? (
+        <div className="settings-side">
           <section className="card form">
-            <h2>{t.garmin.title}</h2>
-            <p className="muted">{t.demo.garmin}</p>
+            <h2>{t.settings.general}</h2>
+            <LanguagePicker />
           </section>
-        ) : (
-          <Garmin />
-        )}
+          {demo ? (
+            <section className="card form">
+              <h2>{t.garmin.title}</h2>
+              <p className="muted">{t.demo.garmin}</p>
+            </section>
+          ) : (
+            <Garmin />
+          )}
+        </div>
       </div>
     </Page>
   );
