@@ -48,6 +48,13 @@ CREATE TABLE IF NOT EXISTS records (
   data TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS records_by_activity ON records(activity_id, timestamp);
+CREATE TABLE IF NOT EXISTS samples (
+  activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  timestamp REAL NOT NULL,
+  kind TEXT NOT NULL,
+  value REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS samples_by_activity ON samples(activity_id, timestamp);
 CREATE TABLE IF NOT EXISTS events (
   activity_id TEXT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
   timestamp REAL NOT NULL,
@@ -162,6 +169,13 @@ class Database:
 
     def delete_workout(self, workout_id: str) -> bool:
         return self._write("DELETE FROM workouts WHERE id = ?", workout_id) > 0
+
+    def add_sample(self, activity_id: str, timestamp: float, kind: str, value: float) -> None:
+        self._write("INSERT INTO samples VALUES (?, ?, ?, ?)", activity_id, timestamp, kind, value)
+
+    def samples(self, activity_id: str) -> list[dict]:
+        rows = self._all("SELECT timestamp, kind, value FROM samples WHERE activity_id = ? ORDER BY timestamp", activity_id)
+        return [dict(r) for r in rows]
 
     def create_activity(self, activity: dict) -> None:
         self._write(

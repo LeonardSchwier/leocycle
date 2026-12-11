@@ -21,16 +21,23 @@ Clock = Callable[[], float]
 
 
 class Sample:
-    def __init__(self, clock: Clock) -> None:
+    def __init__(self, clock: Clock, low: float, high: float) -> None:
         self._clock = clock
+        self._plausible = (low, high)
+        self.listener: Callable[[float], None] | None = None
         self._value: float | None = None
         self._at = float("-inf")
         self._quality = Quality.UNAVAILABLE
 
     def set(self, value: float | None, quality: Quality = Quality.OK) -> None:
-        self._value = value
         self._at = self._clock()
+        if value is not None and not self._plausible[0] <= value <= self._plausible[1]:
+            self._value, self._quality = None, Quality.INVALID
+            return
+        self._value = value
         self._quality = quality if value is not None else Quality.UNAVAILABLE
+        if value is not None and self.listener:
+            self.listener(value)
 
     def clear(self) -> None:
         self._value = None
@@ -101,8 +108,8 @@ class PowerMeterAdapter(Adapter):
 
     def __init__(self, clock: Clock = time.monotonic) -> None:
         super().__init__(clock)
-        self.power = Sample(clock)
-        self.cadence = Sample(clock)
+        self.power = Sample(clock, 0, 2500)
+        self.cadence = Sample(clock, 0, 250)
 
     def get_power(self) -> Reading:
         return self.power.read(self.state)
@@ -116,7 +123,7 @@ class HeartRateAdapter(Adapter):
 
     def __init__(self, clock: Clock = time.monotonic) -> None:
         super().__init__(clock)
-        self.heart_rate = Sample(clock)
+        self.heart_rate = Sample(clock, 30, 240)
 
     def get_heart_rate(self) -> Reading:
         return self.heart_rate.read(self.state)

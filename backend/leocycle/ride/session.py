@@ -134,6 +134,7 @@ class RideService:
         self._last_trainer_warning = float("-inf")
         self._controlled_step: int | None = None
         devices.listeners.append(self._device_changed)
+        devices.sample_listeners.append(self._sampled)
         self.mark_interrupted()
 
     def mark_interrupted(self) -> None:
@@ -473,6 +474,14 @@ class RideService:
                 self._last_trainer_warning = now
                 self._warn(exc.message)
 
+    def _sampled(self, kind: str, value: float) -> None:
+        if self.ride is None or self.state != "running":
+            return
+        try:
+            self.database.add_sample(self.ride.activity["id"], self.wall(), kind, value)
+        except sqlite3.Error:
+            log.warning("could not store a %s sample", kind)
+
     def _device_changed(self, kind: DeviceKind, previous: ConnectionState, current: ConnectionState) -> None:
         self.emit({"type": "device_status", "timestamp": self.wall(), "devices": self.devices.status()})
         if current == ConnectionState.LOST and kind not in self._lost:
@@ -483,7 +492,9 @@ class RideService:
                 self.database.add_event(self.ride.activity["id"], self.wall(), "connection_lost", kind.value)
                 if kind == DeviceKind.TRAINER and self.state == "running":
                     self.pause("trainer_lost")
-        elif current == ConnectionState.CONNECTED and kind in self._lost:
+        if current == ConnectionState.CONNECTED and kind == DeviceKind.TRAINER:
+            self._reset_control()
+        if current == ConnectionState.CONNECTED and kind in self._lost:
             self._lost.discard(kind)
             self.emit({"type": "connection_restored", "timestamp": self.wall(), "device": kind.value})
             if kind == DeviceKind.TRAINER:

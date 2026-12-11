@@ -23,6 +23,7 @@ class DeviceManager:
         self.adapters: dict[DeviceKind, Adapter] = {}
         self.known: dict[str, DiscoveredDevice] = {}
         self.listeners: list[Callable[[DeviceKind, ConnectionState, ConnectionState], None]] = []
+        self.sample_listeners: list[Callable[[str, float], None]] = []
         self._states: dict[DeviceKind, ConnectionState] = {}
         self._reconnects: dict[DeviceKind, asyncio.Task] = {}
         self._locks = {kind: asyncio.Lock() for kind in DeviceKind}
@@ -109,10 +110,26 @@ class DeviceManager:
             return
         previous = self._states.get(kind, ConnectionState.DISCONNECTED)
         self._states[kind] = adapter.state
+        self._forward_samples(adapter)
         for listener in self.listeners:
             listener(kind, previous, adapter.state)
         if adapter.state == ConnectionState.LOST and not adapter.simulated and kind not in self._reconnects:
             self._reconnects[kind] = asyncio.get_running_loop().create_task(self._reconnect(kind, adapter))
+
+    def _forward_samples(self, adapter: Adapter) -> None:
+        def forward(name: str) -> Callable[[float], None]:
+            def deliver(value: float) -> None:
+                if self.adapters.get(adapter.kind) is adapter:
+                    for listener in self.sample_listeners:
+                        listener(name, value)
+
+            return deliver
+
+        if isinstance(adapter, PowerMeterAdapter):
+            adapter.power.listener = forward("power")
+            adapter.cadence.listener = forward("cadence")
+        elif isinstance(adapter, HeartRateAdapter):
+            adapter.heart_rate.listener = forward("heart_rate")
 
     async def _reconnect(self, kind: DeviceKind, adapter: Adapter) -> None:
         device = adapter.device

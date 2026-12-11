@@ -59,7 +59,7 @@ def test_a_trainer_without_ftms_follows_the_road_and_workout_targets_and_is_left
     asyncio.run(ride())
     mode = wahoo.sim_mode(83.0)
     assert snap.written == [
-        wahoo.unlock(), mode, wahoo.grade(3), wahoo.grade(4), wahoo.target_power(180),
+        wahoo.unlock(), mode, wahoo.grade(0), wahoo.grade(3), wahoo.grade(4), wahoo.target_power(180),
         mode, wahoo.grade(2), wahoo.grade(0),
     ]
 

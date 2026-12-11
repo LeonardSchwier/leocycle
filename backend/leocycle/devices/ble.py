@@ -168,6 +168,8 @@ class BleTrainer(TrainerAdapter):
         self.status = TrainerStatus()
         self.protocol = None
         await self._link.open(device, self._setup)
+        with contextlib.suppress(DeviceError):
+            await self.make_safe()
 
     async def _setup(self, client: BleakClient) -> None:
         if client.services.get_characteristic(uuids.FTMS_CONTROL_POINT):
