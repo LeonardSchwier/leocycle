@@ -17,6 +17,8 @@ from ..cycling_engine.trainer_control import GradeController
 from ..database.db import Database
 from ..devices.manager import DeviceManager
 from ..fit.export import encode_activity
+from ..gamification.progress import Progress, facts_for
+from ..gamification.rules import MIN_RIDE_METERS, TracePoint
 from ..i18n import N_, tr
 from ..models import (
     LOST,
@@ -39,6 +41,7 @@ MAX_TICK_SECONDS = 0.5
 UNATTENDED_PAUSE_SECONDS = 30.0
 LOW_DISK_BYTES = 200 * 1024 * 1024
 OPEN_STATES = ("recording", "paused")
+PROGRESS_CHECK_SECONDS = 10
 
 KIND_NAMES = {DeviceKind.TRAINER: N_("Trainer"), DeviceKind.POWER_METER: N_("Power meter"), DeviceKind.HEART_RATE: N_("Heart rate sensor")}
 
@@ -76,6 +79,8 @@ class Ride:
         self.cadence = Totals()
         self.normalized = NormalizedPower()
         self.rolling = {3: RollingAverage(3), 10: RollingAverage(10), 30: RollingAverage(30)}
+        self.trace: list[TracePoint] = []
+        self.announced: set[str] = set()
 
     @property
     def position(self) -> float:
@@ -86,6 +91,7 @@ class Ride:
         self.heart.add(record.get("heart_rate"))
         self.cadence.add(record.get("cadence") or None)
         self.normalized.add_second(record.get("power"))
+        self.trace.append((record["elapsed"], record["virtual_distance"], (record.get("data_quality") or {}).get("power") == "ok"))
 
     def aggregates(self) -> dict:
         normalized = self.normalized.value
@@ -118,6 +124,7 @@ class RideService:
     ) -> None:
         self.config = config
         self.database = database
+        self.progress = Progress(database)
         self.devices = devices
         self.emit = emit
         self.clock = clock
@@ -259,7 +266,9 @@ class RideService:
     def finish(self) -> dict:
         ride = self._current()
         activity_id = ride.activity["id"]
-        self._save(status="completed", ended_at=self.wall())
+        workout_completed = bool(ride.executor and ride.executor.finished)
+        self._save(status="completed", ended_at=self.wall(), workout_completed=workout_completed)
+        announced = ride.announced
         self.state = "idle"
         self.pause_reason = None
         self.ride = None
@@ -272,6 +281,10 @@ class RideService:
             self._warn(tr("Activity saved, but the FIT file could not be generated. Try exporting again later."))
         self._announce()
         self.on_completed(activity)
+        if self.progress.enabled():
+            messages = self.progress.record(announced)
+            if messages:
+                return {**activity, "progress": {"messages": messages}}
         return activity
 
     def discard(self) -> None:
@@ -424,6 +437,18 @@ class RideService:
             self._warn(tr("Recording failed: the database cannot be written. Check free disk space."))
         if int(ride.elapsed) % 60 == 0:
             self._check_disk()
+        if int(ride.elapsed) % PROGRESS_CHECK_SECONDS == 0:
+            self._check_progress(ride)
+
+    def _check_progress(self, ride: Ride) -> None:
+        if ride.activity["simulated"] or ride.distance < MIN_RIDE_METERS or not self.progress.enabled():
+            return
+        facts = facts_for(
+            {**ride.activity, **ride.aggregates(), "workout_completed": bool(ride.executor and ride.executor.finished)},
+            ride.trace,
+        )
+        for message in self.progress.live(facts, ride.announced):
+            self.emit({"type": "notice", "timestamp": self.wall(), "message": message})
 
     def _save(self, **changes: object) -> None:
         ride = self._current()

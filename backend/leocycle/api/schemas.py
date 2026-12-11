@@ -20,6 +20,7 @@ class Profile(Strict):
     aero_profile: Literal["drops", "hoods", "upright"] = "hoods"
     max_speed_kmh: float = Field(default=80, ge=30, le=120)
     graphics_quality: Literal["low", "balanced", "high"] = "balanced"
+    gamification: bool = False
 
 
 class Language(Strict):

@@ -122,6 +122,7 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 def create_app(config: Config, services: Services | None = None, background: bool = True) -> FastAPI:
     state = services or Services(config)
     db, devices, ride, garmin, guard = state.database, state.devices, state.ride, state.garmin, state.guard
+    progress = ride.progress
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -191,7 +192,10 @@ def create_app(config: Config, services: Services | None = None, background: boo
 
     @app.put("/api/profile")
     async def put_profile(profile: schemas.Profile) -> dict:
-        return {"profile": db.save_profile(profile.model_dump())}
+        saved = db.save_profile(profile.model_dump())
+        if saved["gamification"]:
+            progress.sync()
+        return {"profile": saved}
 
     @app.put("/api/profile/camera")
     async def put_camera(body: schemas.Camera) -> dict:
@@ -275,7 +279,11 @@ def create_app(config: Config, services: Services | None = None, background: boo
 
     @app.get("/api/routes/{route_id}")
     async def route(route_id: str) -> dict:
-        return load_route(route_id).detail()
+        detail = load_route(route_id).detail()
+        if progress.enabled():
+            progress.sync()
+            detail["climbs"] = progress.climbs(route_id)
+        return detail
 
     @app.get("/api/routes/{route_id}/scenery")
     async def route_scenery(route_id: str) -> dict:
@@ -335,7 +343,12 @@ def create_app(config: Config, services: Services | None = None, background: boo
             total = sum(w for _, w in pairs)
             return sum(v * w for v, w in pairs) / total if total else None
 
+        gamification = {}
+        if progress.enabled():
+            progress.sync()
+            gamification = {"progress": progress.summary()}
         return {
+            **gamification,
             "count": len(done),
             "duration_seconds": sum(a["duration_seconds"] for a in done),
             "distance_meters": sum(a["distance_meters"] for a in done),

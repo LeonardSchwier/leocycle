@@ -71,6 +71,17 @@ CREATE TABLE IF NOT EXISTS garmin_sync (
   remote_activity_id TEXT,
   last_error TEXT
 );
+CREATE TABLE IF NOT EXISTS progress_rides (
+  activity_id TEXT PRIMARY KEY,
+  ended_at REAL NOT NULL,
+  distance_m REAL NOT NULL,
+  ascent_m REAL NOT NULL,
+  seconds REAL NOT NULL,
+  route_id TEXT NOT NULL,
+  route_completed INTEGER NOT NULL,
+  workout_completed INTEGER NOT NULL,
+  climbs TEXT NOT NULL
+);
 """
 
 
@@ -105,7 +116,7 @@ class Database:
         rows = self._all("SELECT data, created_at, updated_at FROM profile WHERE id = 1")
         if not rows:
             return None
-        return {**json.loads(rows[0]["data"]), "created_at": rows[0]["created_at"], "updated_at": rows[0]["updated_at"]}
+        return {"gamification": False, **json.loads(rows[0]["data"]), "created_at": rows[0]["created_at"], "updated_at": rows[0]["updated_at"]}
 
     def save_profile(self, data: dict) -> dict:
         stamp = now_iso()
@@ -238,3 +249,17 @@ class Database:
     def update_sync(self, activity_id: str, **changes: Any) -> None:
         columns = ", ".join(f"{key} = ?" for key in changes)
         self._write(f"UPDATE garmin_sync SET {columns} WHERE activity_id = ?", *changes.values(), activity_id)
+
+    def progress_rides(self) -> list[dict]:
+        rows = self._all("SELECT * FROM progress_rides ORDER BY ended_at, activity_id")
+        return [
+            {**dict(r), "route_completed": bool(r["route_completed"]), "workout_completed": bool(r["workout_completed"]), "climbs": json.loads(r["climbs"])}
+            for r in rows
+        ]
+
+    def add_progress_ride(self, ride: dict) -> None:
+        self._write(
+            "INSERT OR IGNORE INTO progress_rides VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ride["activity_id"], ride["ended_at"], ride["distance_m"], ride["ascent_m"], ride["seconds"], ride["route_id"],
+            int(ride["route_completed"]), int(ride["workout_completed"]), json.dumps(ride["climbs"]),
+        )
