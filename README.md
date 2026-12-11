@@ -25,7 +25,7 @@ All pictures come from the running app with **simulated sensors** and are regene
 
 Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
 
-> **Not yet tried with real hardware.** Everything below was verified with simulated sensors. The Bluetooth code follows the FTMS, Cycling Power and Heart Rate profiles and is tested at packet level only. Older Wahoo KICKR SNAP firmware may not offer FTMS; run the probe first.
+> **Trainer control does not work on a KICKR SNAP without FTMS yet.** Such a trainer only speaks Wahoo's own protocol, which `leocycle probe --control` tests; the app does not use it so far. Everything else was verified with simulated sensors. See [hardware proof of concept](docs/hardware-poc.md).
 
 ## Features
 

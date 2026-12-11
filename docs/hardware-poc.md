@@ -1,6 +1,6 @@
 # Hardware proof of concept (spec phase 0)
 
-**Status: not run.** No result below comes from a real device.
+**Status: discovery run, trainer control open.** The KICKR SNAP has no FTMS. Wahoo control commands have not been sent to it yet.
 
 ## How to run
 
@@ -11,13 +11,20 @@ uv run leocycle probe --control --seconds 120  # also steps the gradient 0 → 3
 
 Close the Wahoo app, Zwift and head units first; most sensors accept one connection.
 
-## The open risk: KICKR SNAP and FTMS
+## Trainer control: Wahoo's own protocol
 
-leocycle controls trainers only through FTMS (`0x1826`, control point `0x2AD9`). Reports differ on whether a KICKR SNAP offers it: current firmware may, older units seem to expose only Cycling Power plus Wahoo's undocumented characteristic `a026e005-0a7d-4ab3-97fa-f1500f9feb8b`. The only source found for its commands says it was never tried on real hardware, so leocycle does not send them. The probe reports which of the two your trainer has.
+The KICKR SNAP offers no FTMS (`0x1826`). It has Wahoo's characteristic `a026e005-0a7d-4ab3-97fa-f1500f9feb8b` inside the Cycling Power service. Wahoo does not publish its commands. The encoding below comes from [qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift/blob/master/src/devices/wahookickrsnapbike/wahookickrsnapbike.cpp), [GoldenCheetah](https://github.com/GoldenCheetah/GoldenCheetah/blob/master/src/Train/BT40Device.cpp) and [Rullo](https://github.com/rsorrentino/rullo/blob/main/src/rullo/devices/wahoo.py), which follows the other two.
 
-1. Update the firmware in the Wahoo app.
-2. Run the probe.
-3. If it reports no FTMS, paste the dump here before any code is written.
+| Command | Bytes (little endian) |
+|---|---|
+| Unlock | `20 ee fc` |
+| Simulation mode | `43`, mass ×100, rolling resistance ×10000, wind resistance ×1000 |
+| Gradient | `46`, (fraction + 1) × 65535 / 2 |
+| Target power | `42`, watts |
+
+qdomyos-zwift scales rolling resistance by 1000, the others by 10000. leocycle uses 10000. A response starting `01 <command> 01` is read as accepted.
+
+These commands are sent **only by `leocycle probe --control`**. The app does not use them until the result below shows the trainer obeys them.
 
 ## Implemented from the Bluetooth specifications
 
@@ -34,4 +41,7 @@ leocycle controls trainers only through FTMS (`0x1826`, control point `0x2AD9`).
 
 | Date | Platform | Device and firmware | Finding |
 |---|---|---|---|
-| | | | |
+| 2026-12-11 | Fedora | KICKR SNAP | no FTMS; Cycling Power with `a026e005`; other Wahoo services `a026ee01`, `ee03`, `ee06`, `ee0b` |
+| 2026-12-11 | Fedora | KICKR SNAP | its Cycling Power notifications connect; the probe wrongly used them as rider power while the power meter was asleep (fixed) |
+| 2026-12-11 | Fedora | Quarq (SRAM) power meter | Cycling Power service, connects and notifies; only 0 W seen, so watts are not yet confirmed |
+| 2026-12-11 | Fedora | Heart rate strap | not found |

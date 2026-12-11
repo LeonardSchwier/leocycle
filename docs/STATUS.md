@@ -10,11 +10,11 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 |---|---|---|---|
 | MVP-01 | Starts on Fedora | Unverified | CI runs build and tests in a `fedora:43` container; not started on a real Fedora desktop |
 | MVP-02 | Starts on macOS | Unverified | CI runs build and tests on `macos-latest`; not started on a real Mac |
-| MVP-03 | KICKR SNAP connected | Unverified | FTMS adapter; see [hardware-poc.md](hardware-poc.md) |
-| MVP-04 | SRAM power meter delivers watts | Unverified | packet tests only |
+| MVP-03 | KICKR SNAP connected | Unverified | the app cannot use it: it has no FTMS; see [hardware-poc.md](hardware-poc.md) |
+| MVP-04 | SRAM power meter delivers watts | Unverified | connects on real hardware; only 0 W seen so far |
 | MVP-05 | Garmin HRM delivers heart rate | Unverified | packet tests only |
 | MVP-06 | All three at once | Unverified | simulated only |
-| MVP-07 | Trainer resistance controlled | Unverified | command bytes and control logic tested |
+| MVP-07 | Trainer resistance controlled | Open | needs Wahoo's protocol; only the probe sends it, untried on the trainer |
 | MVP-08 | Virtual speed computed | Done | `tests/unit/test_engine.py` |
 | MVP-09 | Free ride | Done | `e2e/journey.spec.ts` |
 | MVP-10 | First person | Done | `e2e/journey.spec.ts`, screenshot |
@@ -35,13 +35,13 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | MVP-25 | Framework performance | Open | not measured |
 | MVP-26 | MacBook performance | Open | not measured |
 
-**15 Done, 9 Unverified (hardware, account, platform), 2 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
+**15 Done, 8 Unverified (hardware, account, platform), 3 Open.** By the spec's own definition (20) the MVP is not complete until the hardware works.
 
 ## Phases (spec 19)
 
 | Phase | State |
 |---|---|
-| 0 Hardware proof of concept | Tool built (`leocycle probe`), **not run** |
+| 0 Hardware proof of concept | Discovery run: SNAP has no FTMS, power meter connects. **Trainer control and heart rate not shown** |
 | 1 Cycling engine | Done |
 | 2 Live dashboard | Done |
 | 3 First 3D world | Done in simulation; acceptance needs the real trainer |

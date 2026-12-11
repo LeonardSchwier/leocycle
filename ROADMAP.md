@@ -4,8 +4,9 @@ Progress against the specification is in [docs/STATUS.md](docs/STATUS.md). This 
 
 ## Open
 
-- [ ] **Run the hardware proof of concept.** `uv run leocycle probe --control` on Fedora and macOS; record the GATT dump in `docs/hardware-poc.md` (spec phase 0).
-- [ ] **Decide trainer control if the KICKR SNAP has no FTMS.** Verify Wahoo's proprietary control characteristic on the device before implementing anything.
+- [ ] **Run the Wahoo control test on the KICKR SNAP.** `uv run leocycle probe --control --seconds 120` while pedalling; record responses and watts in `docs/hardware-poc.md`.
+- [ ] **Add a Wahoo trainer adapter** once the test shows which commands the trainer obeys.
+- [ ] **Confirm power and heart rate on real sensors, and run the probe on macOS.**
 - [ ] **Work through `tests/hardware/README.md`.** Tune gradient smoothing and the ERG controller on the real trainer.
 - [ ] **Measure performance on the Framework Laptop 12 and the MacBook M3.** Frame rate and memory over 30, 60 and 90 minutes (MVP-25, MVP-26).
 - [ ] **Try Garmin login and upload with a real account** (MVP-23).

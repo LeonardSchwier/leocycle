@@ -47,6 +47,8 @@ async def scan(seconds: float = 6.0) -> list[DiscoveredDevice]:
         name = advertisement.local_name or ble_device.name or ""
         if "KICKR" in name.upper() and DeviceKind.TRAINER not in kinds:
             kinds = (DeviceKind.TRAINER, *kinds)
+        if DeviceKind.TRAINER in kinds:
+            kinds = tuple(kind for kind in kinds if kind != DeviceKind.POWER_METER)
         if kinds:
             devices.append(
                 DiscoveredDevice(ble_device.address, name or ble_device.address, kinds, services, advertisement.rssi)
@@ -170,7 +172,7 @@ class FtmsTrainer(TrainerAdapter):
             client,
             uuids.FTMS_CONTROL_POINT,
             "Der Trainer bietet kein FTMS (Fitness Machine Service). Firmware in der Wahoo-App "
-            "aktualisieren und `leocycle probe` ausführen (siehe docs/hardware-poc.md).",
+            "aktualisieren. Das Wahoo-eigene Protokoll wird noch nicht unterstützt (siehe docs/hardware-poc.md).",
         )
         simulation, target_power, resistance = parsers.parse_target_features(
             bytes(await client.read_gatt_char(uuids.FTMS_FEATURE))
