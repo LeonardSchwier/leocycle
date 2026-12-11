@@ -4,6 +4,8 @@
 
 A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer, no gamification.
 
+<p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides through the valley, along the coast and up to the glacier, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
+
 <p align="center"><img src="assets/screenshots/ride-third.png" alt="Third-person ride on a country road with live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 
 <table>
@@ -21,7 +23,7 @@ A local, offline-first 3D indoor cycling simulator for Linux and macOS: your pow
 </tr>
 </table>
 
-All pictures come from the running app with **simulated sensors** and are regenerated with `npm run screenshots`. The interface is in English by default and can be switched to German in the settings.
+Video and pictures come from the running app with **simulated sensors** and are regenerated with `npm run demo` and `npm run screenshots`. The interface is in English by default and can be switched to German in the settings.
 
 Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
 
