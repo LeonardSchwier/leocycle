@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS progress_rides (
   workout_completed INTEGER NOT NULL,
   climbs TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ftp_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  changed_at TEXT NOT NULL,
+  ftp_watts INTEGER NOT NULL,
+  previous_watts INTEGER,
+  source TEXT NOT NULL,
+  activity_id TEXT
+);
 """
 
 
@@ -265,3 +273,24 @@ class Database:
             ride["activity_id"], ride["ended_at"], ride["distance_m"], ride["ascent_m"], ride["seconds"], ride["route_id"],
             int(ride["route_completed"]), int(ride["workout_completed"]), json.dumps(ride["climbs"]),
         )
+
+    def add_ftp_change(self, watts: int, previous: int | None, activity_id: str | None) -> None:
+        self._write(
+            "INSERT INTO ftp_history (changed_at, ftp_watts, previous_watts, source, activity_id) VALUES (?, ?, ?, ?, ?)",
+            now_iso(), watts, previous, "activity" if activity_id else "manual", activity_id,
+        )
+
+    def ftp_history(self, limit: int = 5) -> list[dict]:
+        rows = self._all(
+            "SELECT h.changed_at, h.ftp_watts, h.previous_watts, h.source, h.activity_id, a.id IS NOT NULL AS ride_exists "
+            "FROM ftp_history h LEFT JOIN activities a ON a.id = h.activity_id ORDER BY h.id DESC LIMIT ?",
+            limit,
+        )
+        return [
+            {
+                "changed_at": r["changed_at"], "ftp_watts": r["ftp_watts"], "previous_watts": r["previous_watts"],
+                "source": r["source"], "activity_id": r["activity_id"] if r["ride_exists"] else None,
+                "ride_deleted": r["source"] == "activity" and not r["ride_exists"],
+            }
+            for r in rows
+        ]

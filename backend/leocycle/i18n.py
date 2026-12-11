@@ -132,6 +132,7 @@ GERMAN: dict[str, str] = {
     'Only your own workouts can be edited.': 'Nur eigene Workouts können bearbeitet werden.',
     'Origin not allowed.': 'Unzulässiger Ursprung.',
     'Panorama Pass': 'Panoramapass',
+    'This ride gives no FTP estimate.': 'Diese Fahrt liefert keine FTP-Schätzung.',
     'Please save your body weight and bike weight in the settings first.': 'Bitte zuerst Körpergewicht und Fahrradgewicht in den Einstellungen speichern.',
     'Power meter': 'Powermeter',
     'Random loop {seed} ({km} km)': 'Zufallsrunde {seed} ({km} km)',

@@ -188,14 +188,18 @@ def create_app(config: Config, services: Services | None = None, background: boo
     async def get_profile() -> dict:
         profile = db.profile()
         workout_ftp = (profile.get("ftp_watts") or assumed_ftp(profile["weight_kg"])) if profile else None
-        return {"profile": profile, "workout_ftp_watts": workout_ftp}
+        return {"profile": profile, "workout_ftp_watts": workout_ftp, "ftp_history": db.ftp_history()}
 
     @app.put("/api/profile")
     async def put_profile(profile: schemas.Profile) -> dict:
+        previous = db.profile()
         saved = db.save_profile(profile.model_dump())
+        before = previous.get("ftp_watts") if previous else None
+        if saved["ftp_watts"] is not None and saved["ftp_watts"] != before:
+            db.add_ftp_change(saved["ftp_watts"], before, None)
         if saved["gamification"]:
             progress.sync()
-        return {"profile": saved}
+        return {"profile": saved, "ftp_history": db.ftp_history()}
 
     @app.put("/api/profile/camera")
     async def put_camera(body: schemas.Camera) -> dict:
@@ -371,10 +375,26 @@ def create_app(config: Config, services: Services | None = None, background: boo
 
     @app.get("/api/activities/{activity_id}")
     async def activity(activity_id: str) -> dict:
-        found = activity_or_404(activity_id)
+        found = ride.with_ftp_estimate(activity_or_404(activity_id))
         records = db.records(activity_id)
         stride = max(len(records) // 600, 1)
         return {"activity": found, "records": records[::stride], "events": db.events(activity_id)}
+
+    @app.post("/api/activities/{activity_id}/ftp-estimate/accept")
+    async def accept_ftp(activity_id: str) -> dict:
+        found = ride.with_ftp_estimate(activity_or_404(activity_id))
+        estimate = found.get("ftp_estimate")
+        if not estimate or estimate["watts"] is None:
+            raise RideError(tr("This ride gives no FTP estimate."))
+        profile = db.profile()
+        if not profile:
+            raise RideError(tr("Please save your body weight and bike weight in the settings first."))
+        previous = profile.get("ftp_watts")
+        data = {k: v for k, v in profile.items() if k not in ("created_at", "updated_at")}
+        saved = db.save_profile({**data, "ftp_watts": estimate["watts"]})
+        if previous != estimate["watts"]:
+            db.add_ftp_change(estimate["watts"], previous, activity_id)
+        return {"profile": saved, "previous_ftp_watts": previous, "ftp_history": db.ftp_history()}
 
     @app.post("/api/activities/{activity_id}/export")
     async def export(activity_id: str) -> dict:

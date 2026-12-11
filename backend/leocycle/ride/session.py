@@ -9,6 +9,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from ..activities.ftp import estimate_ftp
 from ..config import Config
 from ..cycling_engine.erg import ErgController, ResistanceErgController
 from ..cycling_engine.physics import AERO_PROFILES, AIR_DENSITY, ROLLING_PROFILES, RiderParams, step_speed
@@ -274,6 +275,8 @@ class RideService:
         self.ride = None
         activity = self.database.activity(activity_id)
         assert activity is not None
+        self.database.update_activity(activity_id, ftp_estimate=estimate_ftp(activity, self.database.records(activity_id)))
+        activity = self.database.activity(activity_id) or activity
         try:
             activity = self.export_fit(activity_id)
         except Exception:
@@ -286,6 +289,13 @@ class RideService:
             if messages:
                 return {**activity, "progress": {"messages": messages}}
         return activity
+
+    def with_ftp_estimate(self, activity: dict) -> dict:
+        if "ftp_estimate" in activity or activity["status"] not in ("completed", "incomplete"):
+            return activity
+        estimate = estimate_ftp(activity, self.database.records(activity["id"]))
+        self.database.update_activity(activity["id"], ftp_estimate=estimate)
+        return self.database.activity(activity["id"]) or activity
 
     def discard(self) -> None:
         ride = self._current()
