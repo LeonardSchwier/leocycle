@@ -2,7 +2,7 @@
 
 # leocycle
 
-A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer, no gamification.
+A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer. Levels, achievements and climb bests are optional and off by default.
 
 <p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
@@ -41,6 +41,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
 - Optional, unofficial Garmin Connect upload; session kept in the system keyring
+- Optional levels, achievements and personal bests on real climbs, switched on in the settings (off by default, local only, simulated rides earn nothing)
 
 ## Run it
 

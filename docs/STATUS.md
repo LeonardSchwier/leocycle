@@ -60,6 +60,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 12.3 | No IndexedDB |
 | 9.x | Sa Calobra follows OpenStreetMap roads and the IGN 5 m height model. Gradients are smoothed and capped near 12 %; the model puts the top at 723 m, OpenStreetMap tags the pass 682 m. Not ridden on a trainer |
 | 9.x | The other real routes follow OpenStreetMap roads, with heights from MDT05 (Mallorca) or Terrain Tiles (Germany). Tree positions, house looks and colours are invented. The Erkner lap is rebuilt from a published course description and is not the official course. None ridden on a trainer |
+| 3.2, 3.2a | Optional gamification added to the specification: XP and levels, eight achievements and best times on four real climbs, off by default. Derived from recorded rides with real sensors; rides with simulated sensors earn nothing. Done: `tests/unit/test_gamification_rules.py`, `tests/integration/test_gamification_ride.py`, `tests/web/progress.test.ts`, toggle in `e2e/journey.spec.ts` |
 | 17.2 | A hard-killed backend cannot unload the trainer; it is set flat as soon as it connects again |
 | 18.3 | Hardware checklist written, not executed |
 | 18.5 | 90-minute workout covered in virtual time for the backend. Browser: `npm run measure -- --minutes 90` (2026-12-11, headless desktop PC, not a target laptop, simulated ride) held 60 fps, JS heap at most 34 MB, backend 72 MB |

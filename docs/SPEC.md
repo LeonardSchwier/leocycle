@@ -6,7 +6,7 @@ Entwicklung einer lokal ausführbaren, browserbasierten Indoor-Cycling-Anwendung
 
 Der Nutzer fährt mit seinem eigenen Rennrad auf einem Smart Trainer durch eine virtuelle Landschaft. Die tatsächliche Fahrerleistung bestimmt die virtuelle Geschwindigkeit. Das Höhenprofil der Straße beeinflusst den Widerstand des Smart Trainers.
 
-Die Anwendung soll die grundlegenden Funktionen eines modernen Indoor-Cycling-Simulators bieten, dabei aber bewusst auf Multiplayer, soziale Funktionen, Cloud-Zwang und Gamification verzichten.
+Die Anwendung soll die grundlegenden Funktionen eines modernen Indoor-Cycling-Simulators bieten, dabei aber bewusst auf Multiplayer, soziale Funktionen und Cloud-Zwang verzichten. Gamification ist nur als abschaltbare Ergänzung vorgesehen (siehe 3.2a) und standardmäßig aus.
 
 Die Anwendung soll eine eigenständige, private Alternative zu kommerziellen Indoor-Cycling-Plattformen sein.
 
@@ -30,8 +30,8 @@ Folgende Funktionen sind ausdrücklich nicht Bestandteil des MVP:
 - Rennen gegen andere Nutzer
 - Online-Leaderboards
 - Soziale Netzwerke
-- Gamification
-- Erfahrungspunkte und Level
+- Gamification als Standardverhalten (nur als optionale, standardmäßig ausgeschaltete Ergänzung, siehe 3.2a)
+- Erfahrungspunkte und Level als Standardverhalten (siehe 3.2a)
 - Freischaltbare Gegenstände
 - Integrierter Zahlungsverkehr
 - Zwangsregistrierung
@@ -155,7 +155,20 @@ Das Dashboard zeigt:
 - Verbindungsstatus des Trainers
 - Zuletzt verwendete Workouts
 
-Es gibt keine Gamification und keine künstlichen Belohnungssysteme.
+Standardmäßig gibt es keine Gamification und keine künstlichen Belohnungssysteme. Eine optionale Gamification lässt sich in den Einstellungen einschalten (3.2a).
+
+## 3.2a Optionale Gamification (Ergänzung, nicht Teil der ursprünglichen Spezifikation)
+
+Diese Ergänzung ist standardmäßig ausgeschaltet. Solange sie aus ist, zeigt die Anwendung nichts davon an und verhält sich wie ohne sie. Sie bleibt vollständig lokal: kein Konto, kein Netzwerk, kein Multiplayer, keine Ranglisten.
+
+Der Schalter steht im Profil (Einstellungen) und gilt für alle folgenden Punkte. Beim Einschalten werden Punkte, Erfolge und Bestzeiten aus den bereits gespeicherten Aktivitäten berechnet.
+
+- Erfahrungspunkte: 10 XP je gefahrenem Kilometer, 0,5 XP je Höhenmeter Anstieg, 50 XP für ein vollständig absolviertes Workout. Fahrten unter 500 m zählen nicht.
+- Level: Level 1 beginnt bei 0 XP. Der Weg von Level L zu Level L+1 kostet 100 + 50 × (L − 1) XP. Das Dashboard zeigt Level und Fortschritt zum nächsten Level.
+- Erfolge: erste Fahrt, 100 km und 500 km insgesamt, 1000 Höhenmeter in einer Fahrt, eine Fahrt von mindestens einer Stunde, ein absolviertes Workout, jede echte Strecke einmal vollständig gefahren, Level 5. Zu jedem Erfolg wird gespeichert, wann er erreicht wurde.
+- Bestzeiten an Anstiegen: Auf den echten Strecken sind Anstiege als Distanzbereiche festgelegt (zum Beispiel der Hauptanstieg von Sa Calobra). Die beste Zeit je Anstieg wird aus den aufgezeichneten Sekundenwerten bestimmt und in der Streckenansicht der Welt gezeigt. Ein Anstieg zählt nur, wenn er vom Anfang bis zum Ende mit durchgehend gemessener Leistung gefahren wurde.
+- Hinweise: Während der Fahrt erscheinen kurze Hinweise für ein neues Level, einen Erfolg oder eine Bestzeit, am Ende der Fahrt die noch nicht gezeigten.
+- Fahrten mit simulierten Sensoren bringen keine Punkte, Erfolge oder Bestzeiten. Simulierte oder geschätzte Werte werden nie als gemessen gewertet.
 
 ## 3.3 Free Ride
 
@@ -1920,7 +1933,7 @@ Er verbindet einen Wahoo KICKR SNAP, einen SRAM Powermeter und einen Garmin-Herz
 
 Die tatsächliche Fahrerleistung wird zur Berechnung der virtuellen Geschwindigkeit verwendet. Das Höhenprofil der virtuellen Welt steuert den Widerstand des Smart Trainers.
 
-Der Nutzer kann ohne Multiplayer und ohne Gamification durch eine virtuelle ländliche Welt fahren oder strukturierte Workouts absolvieren.
+Der Nutzer kann ohne Multiplayer und ohne die (optionale, standardmäßig ausgeschaltete) Gamification durch eine virtuelle ländliche Welt fahren oder strukturierte Workouts absolvieren.
 
 Alle Trainingsdaten werden lokal aufgezeichnet. Aktivitäten können jederzeit als FIT-Dateien exportiert werden.
 
