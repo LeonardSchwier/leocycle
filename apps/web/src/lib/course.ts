@@ -16,14 +16,24 @@ const SHORTEST = 400;
 const LOWEST_RISE = 25;
 const LOOK_AHEAD = 2000;
 
-type Shape = Pick<RouteDetail, "x" | "y" | "z" | "spacing_m" | "length_m">;
+type Shape = Pick<RouteDetail, "x" | "y" | "z" | "spacing_m" | "length_m" | "kind">;
+
+export function fitDistance(route: Pick<RouteDetail, "length_m" | "kind">, distance: number): number {
+  if (route.kind === "one_way") return Math.min(Math.max(distance, 0), route.length_m);
+  return ((distance % route.length_m) + route.length_m) % route.length_m;
+}
+
+export function indexes(route: Pick<RouteDetail, "length_m" | "kind" | "spacing_m">, count: number, distance: number): [number, number, number] {
+  const position = fitDistance(route, distance) / route.spacing_m;
+  const index = route.kind === "one_way" ? Math.min(Math.floor(position), count - 1) : Math.floor(position) % count;
+  const next = route.kind === "one_way" ? Math.min(index + 1, count - 1) : (index + 1) % count;
+  return [index, next, position - Math.floor(position)];
+}
 
 export function elevation(route: Shape, distance: number): number {
-  const { y, spacing_m } = route;
-  const position = (((distance % route.length_m) + route.length_m) % route.length_m) / spacing_m;
-  const index = Math.floor(position) % y.length;
-  const next = (index + 1) % y.length;
-  return y[index] + (y[next] - y[index]) * (position - Math.floor(position));
+  const { y } = route;
+  const [index, next, share] = indexes(route, y.length, distance);
+  return y[index] + (y[next] - y[index]) * share;
 }
 
 export function findClimbs(route: Shape): Climb[] {
@@ -54,7 +64,8 @@ export function findClimbs(route: Shape): Climb[] {
 }
 
 export function climbView(route: Shape, climbs: Climb[], position: number): ClimbView | null {
-  const here = ((position % route.length_m) + route.length_m) % route.length_m;
+  const here = fitDistance(route, position);
+  const oneWay = route.kind === "one_way";
   const current = climbs.find((climb) => climb.start <= here && here < climb.end);
   if (current) {
     const remaining = current.end - here;
@@ -62,8 +73,8 @@ export function climbView(route: Shape, climbs: Climb[], position: number): Clim
     return { state: "on", remaining, rise, gradient: (rise / remaining) * 100, done: (here - current.start) / (current.end - current.start) };
   }
   const ahead = climbs
-    .map((climb) => ({ climb, until: (climb.start - here + route.length_m) % route.length_m }))
-    .filter(({ until }) => until <= LOOK_AHEAD)
+    .map((climb) => ({ climb, until: oneWay ? climb.start - here : (climb.start - here + route.length_m) % route.length_m }))
+    .filter(({ until }) => until >= 0 && until <= LOOK_AHEAD)
     .sort((a, b) => a.until - b.until)[0];
   if (!ahead) return null;
   const length = ahead.climb.end - ahead.climb.start;
@@ -72,7 +83,10 @@ export function climbView(route: Shape, climbs: Climb[], position: number): Clim
 
 export function profileAhead(route: Shape, position: number, behind = 200, ahead = 3000, step = 25): { distance: number; height: number }[] {
   const points: { distance: number; height: number }[] = [];
-  for (let d = -behind; d <= ahead; d += step) points.push({ distance: d, height: elevation(route, position + d) });
+  for (let d = -behind; d <= ahead; d += step) {
+    if (route.kind === "one_way" && (position + d < 0 || position + d > route.length_m)) continue;
+    points.push({ distance: d, height: elevation(route, position + d) });
+  }
   return points;
 }
 

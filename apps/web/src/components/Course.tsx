@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { RouteDetail } from "../api/types";
 import { distance, distanceUnit, number } from "../lib/format";
-import { climbView, findClimbs, gradeBand, profileAhead } from "../lib/course";
+import { climbView, findClimbs, gradeBand, indexes, profileAhead } from "../lib/course";
 import { t } from "../i18n";
 
 const RADIUS = 650;
@@ -10,11 +10,8 @@ const AHEAD = 3000;
 const STEP = 25;
 
 function point(route: RouteDetail, at: number): [number, number] {
-  const { x, z, spacing_m, length_m } = route;
-  const position = (((at % length_m) + length_m) % length_m) / spacing_m;
-  const index = Math.floor(position) % x.length;
-  const next = (index + 1) % x.length;
-  const share = position - Math.floor(position);
+  const { x, z } = route;
+  const [index, next, share] = indexes(route, x.length, at);
   return [x[index] + (x[next] - x[index]) * share, z[index] + (z[next] - z[index]) * share];
 }
 
