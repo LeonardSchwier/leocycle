@@ -12,13 +12,13 @@ export interface Theme {
   flowers: number | null;
   shutter: number | null;
   trees: { forest: [TreeKind, number][]; single: TreeKind; treeScale: number };
-  alps: boolean;
+  peaks: { height: number; snow: number; rock: number } | null;
   treeline: number | null;
   gardens: number;
   avenue: number | null;
 }
 
-export type TreeKind = "pine" | "spruce" | "leafy" | "olive" | "scots";
+export type TreeKind = "pine" | "spruce" | "leafy" | "olive" | "scots" | "cypress";
 
 export const THEMES: Record<string, Theme> = {
   mallorca: {
@@ -35,7 +35,7 @@ export const THEMES: Record<string, Theme> = {
     flowers: 0xc8402f,
     shutter: 0x2f5a46,
     trees: { forest: [["pine", 0.65], ["olive", 0.35]], single: "olive", treeScale: 0.85 },
-    alps: false,
+    peaks: null,
     treeline: null,
     gardens: 1.6,
     avenue: null,
@@ -54,7 +54,7 @@ export const THEMES: Record<string, Theme> = {
     flowers: null,
     shutter: null,
     trees: { forest: [["leafy", 0.9], ["scots", 0.1]], single: "leafy", treeScale: 1 },
-    alps: false,
+    peaks: null,
     treeline: 0x5d7a68,
     gardens: 1,
     avenue: 13,
@@ -73,7 +73,7 @@ export const THEMES: Record<string, Theme> = {
     flowers: 0xf2d64b,
     shutter: null,
     trees: { forest: [["scots", 0.85], ["leafy", 0.15]], single: "leafy", treeScale: 1.1 },
-    alps: false,
+    peaks: null,
     treeline: 0x4e6b57,
     gardens: 1.6,
     avenue: null,
@@ -92,9 +92,66 @@ export const THEMES: Record<string, Theme> = {
     flowers: 0xfafaf2,
     shutter: 0x2f5a3a,
     trees: { forest: [["spruce", 0.75], ["leafy", 0.25]], single: "leafy", treeScale: 1.15 },
-    alps: true,
+    peaks: { height: 1, snow: 0xe3ebf3, rock: 0x7d99b8 },
     treeline: null,
     gardens: 1.4,
+    avenue: null,
+  },
+  hamburg: {
+    ground: [0x6f9150, 0x3f6440, 0xa9a868, 0x9a9b96, 0x9b968d, 0xd2c29a, 0x45708a, 0x7d8a5c],
+    rock: 0x9b968d,
+    walls: [0x9c4a36, 0xa8573f, 0x8a4433, 0xf1eee6, 0xe9e4d8, 0xb35f45],
+    roofs: [0x4a4d53, 0x8e3f2f, 0x5b5e63],
+    gabled: true,
+    window: { width: 0.95, height: 1.5, gap: 2.6, colour: 0x2f3a46 },
+    balcony: null,
+    stone: 0x8d7a6c,
+    verge: 0xb6b2a8,
+    tufts: 0.8,
+    flowers: 0xf4e04d,
+    shutter: null,
+    trees: { forest: [["leafy", 0.75], ["scots", 0.25]], single: "leafy", treeScale: 1.1 },
+    peaks: null,
+    treeline: 0x587463,
+    gardens: 1.4,
+    avenue: 16,
+  },
+  tyrol: {
+    ground: [0x6c9a48, 0x2c4f33, 0xa9ae5e, 0x8fa060, 0x9a958d, 0xcbbf98, 0x3d8aa6, 0x6f9445],
+    rock: 0x9a958d,
+    walls: [0xf5efe2, 0xefe6d0, 0xfaf7ef, 0x8a5a3a],
+    roofs: [0x5c4a3f, 0x6e3a2c, 0x4f5258],
+    gabled: true,
+    window: { width: 0.8, height: 1.05, gap: 2.4, colour: 0x3c2c20 },
+    balcony: 0x6a4325,
+    stone: 0x9a958d,
+    verge: 0xb4aa92,
+    tufts: 1.3,
+    flowers: 0xd8443a,
+    shutter: 0x6a4325,
+    trees: { forest: [["spruce", 0.85], ["leafy", 0.15]], single: "spruce", treeScale: 1.2 },
+    peaks: { height: 1.7, snow: 0xeef3f8, rock: 0x6f86a3 },
+    treeline: null,
+    gardens: 1.2,
+    avenue: null,
+  },
+  garda: {
+    ground: [0x8d9a55, 0x48633a, 0xb8a868, 0x9c9a74, 0xb9b1a2, 0xe0cfa0, 0x2c86a0, 0x8a8c56],
+    rock: 0xc9c0b0,
+    walls: [0xe2b878, 0xd9a066, 0xedd3a4, 0xc98a5c, 0xf0e2c4],
+    roofs: [0xb4603c, 0xa8553a, 0xc2714a],
+    gabled: true,
+    window: { width: 0.75, height: 1.3, gap: 2.8, colour: 0x2b3640 },
+    balcony: null,
+    stone: 0xc2b39a,
+    verge: 0xc8b88e,
+    tufts: 0.9,
+    flowers: 0xe8b23a,
+    shutter: 0x3f6a48,
+    trees: { forest: [["cypress", 0.35], ["olive", 0.4], ["leafy", 0.25]], single: "cypress", treeScale: 1 },
+    peaks: { height: 1.4, snow: 0xd9d4cc, rock: 0x8a8f9a },
+    treeline: null,
+    gardens: 1.6,
     avenue: null,
   },
 };

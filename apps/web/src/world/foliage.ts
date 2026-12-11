@@ -99,7 +99,7 @@ function skirt(y: number, radius: number, height: number, hex: number, seed: num
   return coloured(positions, normals, colours);
 }
 
-export type Foliage = "pine" | "spruce" | "oak" | "olive" | "scots" | "bush";
+export type Foliage = "pine" | "spruce" | "oak" | "olive" | "scots" | "bush" | "cypress";
 
 export function tree(kind: Foliage, near: boolean): THREE.BufferGeometry {
   const detail = near ? 1 : 0;
@@ -123,6 +123,10 @@ export function tree(kind: Foliage, near: boolean): THREE.BufferGeometry {
     crown([0.2, 7.9, 0], [1.9, 1.2, 1.8], 0x31573b, 13);
     crown([-0.6, 6.6, 0.4], [1.2, 0.75, 1.2], 0x2c5036, 17);
     if (near) crown([0.7, 6.9, -0.5], [1.1, 0.7, 1.1], 0x39603f, 19);
+  } else if (kind === "cypress") {
+    parts.push(wood(0.2, 0.12, [0, 0, 0], [0, 1.2, 0], 0x5a4632));
+    crown([0, 4.4, 0], [0.85, 3.7, 0.85], 0x2e4a32, 59);
+    if (near) crown([0.1, 6.9, 0.05], [0.5, 1.4, 0.5], 0x35553a, 61);
   } else if (kind === "olive") {
     parts.push(wood(0.4, 0.24, [0, 0, 0], [0.2, 1.2, 0.1], 0x74634e), wood(0.2, 0.1, [0.2, 1.2, 0.1], [-0.7, 2.1, 0], 0x74634e), wood(0.18, 0.08, [0.2, 1.2, 0.1], [0.9, 2.2, 0.2], 0x74634e));
     crown([-0.8, 2.5, 0], [1.2, 0.9, 1.2], 0x7d946c, 23);

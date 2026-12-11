@@ -132,8 +132,8 @@ export class World {
     this.backdrop.add(sky());
     if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x92b0cd), mountains(route.seed + 2, 1500, 140, 0x6f92a8));
     else {
-      const { alps, treeline } = themeFor(options.scenery.theme);
-      if (alps) this.backdrop.add(mountains(route.seed + 1, 1900, 260, 0xe3ebf3), mountains(route.seed + 2, 1750, 150, 0x7d99b8));
+      const { peaks, treeline } = themeFor(options.scenery.theme);
+      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.snow), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock));
       if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline));
     }
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5f8a42 }));

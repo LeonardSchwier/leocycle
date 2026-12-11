@@ -542,6 +542,7 @@ export class RealScenery {
       spruce: [k.spruce, k.spruceFar],
       leafy: [k.oak, k.oakFar],
       olive: [k.olive, k.oliveFar],
+      cypress: [k.cypress, k.cypressFar],
       scots: [k.scots, k.scotsFar],
       bush: [k.bush, k.bushFar],
       rock: [k.rock, k.rock],

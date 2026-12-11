@@ -46,6 +46,8 @@ export class SceneryKit {
   readonly oakFar = tree("oak", false);
   readonly olive = tree("olive", true);
   readonly oliveFar = tree("olive", false);
+  readonly cypress = tree("cypress", true);
+  readonly cypressFar = tree("cypress", false);
   readonly scots = tree("scots", true);
   readonly scotsFar = tree("scots", false);
   readonly bush = tree("bush", true);
