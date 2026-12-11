@@ -178,6 +178,11 @@ REAL = (
     _real("genova", N_("Génova Loop"), "mallorca", N_("From Génova above Palma past Son Vida and along the bay."), 63, False, (("Génova", 0.0),)),
     _real("berlin-mitte", N_("Berlin Mitte"), "berlin", N_("Through the Brandenburg Gate, past the Tiergarten and the Victory Column."), 64, False, ((N_("Victory Column"), 0.0),)),
     _real("erkner", N_("Erkner Middle Distance"), "brandenburg", N_("The flat lap of a middle-distance triathlon bike course along the Spree. Two laps make 90 km."), 65, False, (("Erkner", 0.0),)),
+    _real(
+        "kesselberg", N_("Kesselberg Loop"), "bavaria",
+        N_("From Kochel up the Kesselberg hairpins, along Lake Walchensee and through the Jachenau, back over Lenggries and Bad Tölz."),
+        67, False, (("Kochel", 0.0), (N_("Kesselberg"), 0.058), (N_("Lake Walchensee"), 0.14)),
+    ),
     _real("muenchen-starnberg", N_("Munich to Lake Starnberg"), "bavaria", N_("From Munich through the forests to Lake Starnberg, and back."), 66, True, ((N_("Munich"), 0.0), (N_("Starnberg"), 0.5))),
 )
 

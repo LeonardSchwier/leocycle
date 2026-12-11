@@ -101,6 +101,18 @@ ROUTES = {
         "feature_reach": 180,
         "landmarks": [],
     },
+    "kesselberg": {
+        "waypoints": [
+            (47.6590, 11.3680), (47.6361, 11.3541), (47.5857, 11.3076), (47.5782, 11.3644), (47.5987, 11.4178),
+            (47.6800, 11.5790), (47.7516, 11.5258), (47.7090, 11.4126), (47.6590, 11.3680),
+        ],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "primary_link", "secondary_link", "tertiary_link"},
+        "out_and_back": False,
+        "elevation": "terrarium",
+        "building_reach": 60,
+        "feature_reach": 120,
+        "landmarks": [],
+    },
     "muenchen-starnberg": {
         "waypoints": [(48.10270, 11.55480), (48.07680, 11.53660), (48.03100, 11.45000), (47.99960, 11.34640)],
         "out_and_back": True,
