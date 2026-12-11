@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
+from ..i18n import N_, tr
 from ..models import NotFound
 
 SPACING_M = 5.0
@@ -24,27 +25,31 @@ class RouteSpec:
     elevation: tuple[tuple[float, float], ...]
     biomes: tuple[tuple[float, str], ...]
     seed: int
-    start_points: tuple[tuple[str, float], ...] = (("Dorfplatz", 0.0),)
+    start_points: tuple[tuple[str, float], ...] = ((N_("Village square"), 0.0),)
+    name_values: tuple[tuple[str, int], ...] = ()
+
+    def title(self) -> str:
+        return tr(self.name, **dict(self.name_values))
 
 
 HANDBUILT = (
     RouteSpec(
         id="talrunde",
-        name="Talrunde",
+        name=N_("Valley Loop"),
         region="landtal",
-        description="Flache Runde durch Felder und Wiesen.",
+        description=N_("A flat loop through fields and meadows."),
         length_m=8000,
         harmonics=((2, 0.14, 0.3), (3, 0.07, 2.1), (5, 0.025, 4.0)),
         elevation=((0.0, 120), (0.2, 126), (0.35, 122), (0.55, 135), (0.7, 121), (0.85, 118), (1.0, 120)),
         biomes=((0.0, "village"), (0.08, "field"), (0.45, "meadow"), (0.65, "forest"), (0.8, "field")),
         seed=11,
-        start_points=(("Dorfplatz", 0.0), ("Waldrand", 0.62)),
+        start_points=((N_("Village square"), 0.0), (N_("Forest edge"), 0.62)),
     ),
     RouteSpec(
         id="waldhuegel",
-        name="Waldhügel",
+        name=N_("Forest Hills"),
         region="landtal",
-        description="Wellige Waldrunde mit kurzen, knackigen Rampen.",
+        description=N_("A rolling forest loop with short, sharp ramps."),
         length_m=12000,
         harmonics=((2, 0.10, 1.2), (3, 0.11, 0.4), (4, 0.05, 3.3), (6, 0.02, 1.0)),
         elevation=(
@@ -56,9 +61,9 @@ HANDBUILT = (
     ),
     RouteSpec(
         id="panoramapass",
-        name="Panoramapass",
+        name=N_("Panorama Pass"),
         region="landtal",
-        description="Ein langer Anstieg, Aussicht oben, schnelle Abfahrt.",
+        description=N_("One long climb, a view at the top, a fast descent."),
         length_m=16000,
         harmonics=((2, 0.16, 5.0), (3, 0.05, 0.9), (7, 0.022, 2.4)),
         elevation=(
@@ -67,11 +72,11 @@ HANDBUILT = (
         ),
         biomes=((0.0, "village"), (0.06, "field"), (0.2, "forest"), (0.45, "meadow"), (0.72, "forest"), (0.9, "field")),
         seed=37,
-        start_points=(("Dorfplatz", 0.0), ("Passfuß", 0.12)),
+        start_points=((N_("Village square"), 0.0), (N_("Foot of the pass"), 0.12)),
     ),
 )
 
-REGIONS = ({"id": "landtal", "name": "Landtal", "description": "Ländliche Region mit Wäldern, Feldern und Hügeln."},)
+REGIONS = ({"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},)
 
 GENERATED_ID = re.compile(r"^gen-(\d{1,9})-(\d{1,2})-([012])$")
 HILL_METRES = (12.0, 55.0, 140.0)
@@ -80,7 +85,7 @@ MAX_PROCEDURAL_GRADE = 0.09
 
 def generated_spec(seed: int, kilometres: int, hilliness: int) -> RouteSpec:
     if not 3 <= kilometres <= 60 or hilliness not in (0, 1, 2):
-        raise NotFound("Prozedurale Strecken: 3–60 km, Profil 0–2.")
+        raise NotFound(tr("Generated routes: 3-60 km, profile 0-2."))
     rng = random.Random(seed * 1009 + kilometres * 31 + hilliness)
     harmonics = tuple(
         (k, rng.uniform(0.02, 0.2 / k), rng.uniform(0, math.tau)) for k in (2, 3, 4, 6)
@@ -105,9 +110,10 @@ def generated_spec(seed: int, kilometres: int, hilliness: int) -> RouteSpec:
         position += rng.uniform(0.1, 0.25)
     return RouteSpec(
         id=f"gen-{seed}-{kilometres}-{hilliness}",
-        name=f"Zufallsrunde {seed} ({kilometres} km)",
+        name=N_("Random loop {seed} ({km} km)"),
+        name_values=(("seed", seed), ("km", kilometres)),
         region="landtal",
-        description="Reproduzierbar aus Seed, Länge und Profil erzeugt.",
+        description=N_("Generated reproducibly from seed, length and profile."),
         length_m=length,
         harmonics=harmonics,
         elevation=tuple(points),
@@ -123,7 +129,7 @@ def spec_for(route_id: str) -> RouteSpec:
     match = GENERATED_ID.match(route_id)
     if match:
         return generated_spec(*(int(part) for part in match.groups()))
-    raise NotFound(f"Unbekannte Strecke: {route_id}")
+    raise NotFound(tr("Unknown route: {route}", route=route_id))
 
 
 def _geometry(spec: RouteSpec) -> tuple[list[float], list[float]]:
@@ -191,13 +197,13 @@ class Route:
         spec = self.spec
         return {
             "id": spec.id,
-            "name": spec.name,
+            "name": spec.title(),
             "region": spec.region,
-            "description": spec.description,
+            "description": tr(spec.description),
             "length_m": spec.length_m,
             "ascent_m": round(self.ascent_per_lap),
             "max_grade": round(max(self.grades), 1),
-            "start_points": [{"name": n, "distance_m": f * spec.length_m} for n, f in spec.start_points],
+            "start_points": [{"name": tr(n), "distance_m": f * spec.length_m} for n, f in spec.start_points],
             "profile": [round(self.elevation_at(spec.length_m * i / 100), 1) for i in range(101)],
         }
 
@@ -216,6 +222,10 @@ class Route:
 @lru_cache(maxsize=8)
 def load_route(route_id: str) -> Route:
     return Route(spec_for(route_id))
+
+
+def regions() -> list[dict]:
+    return [{**r, "name": tr(r["name"]), "description": tr(r["description"])} for r in REGIONS]
 
 
 def list_routes() -> list[dict]:

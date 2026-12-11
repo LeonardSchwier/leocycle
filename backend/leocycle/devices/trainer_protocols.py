@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..i18n import tr
 from ..models import TrainerCapabilities, UnsupportedFeature
 from . import parsers, uuids, wahoo
 
@@ -88,7 +89,7 @@ class WahooProtocol:
         return [wahoo.target_power(watts)]
 
     def resistance(self, level: float) -> list[bytes]:
-        raise UnsupportedFeature("Direkter Widerstand ist für das Wahoo-Protokoll nicht geprüft.")
+        raise UnsupportedFeature(tr("Direct resistance is not verified for the Wahoo protocol."))
 
     def forget(self) -> None:
         self._simulation = None

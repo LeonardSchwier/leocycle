@@ -6,6 +6,7 @@ import { useResource } from "../hooks/effects";
 import { km, number } from "../lib/format";
 import { router } from "../lib/router";
 import { report } from "../lib/store";
+import { t } from "../i18n";
 
 interface Listing {
   regions: { id: string; name: string; description: string }[];
@@ -27,7 +28,7 @@ function MapView({ route }: { route: RouteDetail }) {
   const size = Math.max(Math.max(...route.x) - minX, Math.max(...route.z) - minZ);
   const points = route.x.map((x, i) => `${x - minX},${route.z[i] - minZ}`).filter((_, i) => i % 4 === 0);
   return (
-    <svg className="map" viewBox={`${-size * 0.05} ${-size * 0.05} ${size * 1.1} ${size * 1.1}`} role="img" aria-label={`Karte ${route.name}`}>
+    <svg className="map" viewBox={`${-size * 0.05} ${-size * 0.05} ${size * 1.1} ${size * 1.1}`} role="img" aria-label={t.routes.map(route.name)}>
       <polygon points={points.join(" ")} />
       <circle cx={route.x[0] - minX} cy={route.z[0] - minZ} r={size * 0.018} />
     </svg>
@@ -42,19 +43,19 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       <h2>{route.name}</h2>
       <p className="muted">{route.description}</p>
       <p>
-        <strong>{km(route.length_m)} km</strong> · {number(route.ascent_m)} Höhenmeter · max. {number(route.max_grade, 1)} %
+        <strong>{km(route.length_m)} km</strong> · {number(route.ascent_m)} {t.routes.ascent} · {t.routes.max} {number(route.max_grade, 1)} %
       </p>
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
       <div className="row">
         <label>
-          Startpunkt
+          {t.routes.start}
           <select value={start} onChange={(e) => setStart(Number(e.target.value))}>
             {route.start_points.map((p) => <option key={p.name} value={p.distance_m}>{p.name}</option>)}
           </select>
         </label>
         <button className="primary" onClick={() => startRide({ route_id: route.id, start_m: start })}>
-          Free Ride starten
+          {t.routes.startFreeRide}
         </button>
       </div>
     </section>
@@ -74,18 +75,18 @@ function Generator({ onGenerate }: { onGenerate: (route: RouteSummary) => void }
   }
   return (
     <div className="card form">
-      <h2>Zufallsstrecke</h2>
+      <h2>{t.routes.random}</h2>
       <label>Seed<input type="number" min={0} max={999999999} value={seed} onChange={(e) => setSeed(Math.max(0, Math.floor(Number(e.target.value))))} /></label>
-      <label>Länge (km)<input type="number" min={3} max={60} value={length} onChange={(e) => setLength(Math.floor(Number(e.target.value)))} /></label>
+      <label>{t.routes.length}<input type="number" min={3} max={60} value={length} onChange={(e) => setLength(Math.floor(Number(e.target.value)))} /></label>
       <label>
-        Profil
+        {t.routes.hills}
         <select value={hills} onChange={(e) => setHills(Number(e.target.value))}>
-          <option value={0}>Flach</option>
-          <option value={1}>Hügelig</option>
-          <option value={2}>Bergig</option>
+          <option value={0}>{t.routes.flat}</option>
+          <option value={1}>{t.routes.hilly}</option>
+          <option value={2}>{t.routes.mountains}</option>
         </select>
       </label>
-      <button onClick={generate}>Erzeugen</button>
+      <button onClick={generate}>{t.routes.generate}</button>
     </div>
   );
 }
@@ -100,14 +101,14 @@ export function RoutesPage({ title }: { title: string }) {
   return (
     <Page title={title}>
       <p className="muted">
-        Region <strong>{data.regions[0].name}</strong>: {data.regions[0].description}
+        {t.routes.region} <strong>{data.regions[0].name}</strong>: {data.regions[0].description}
       </p>
       <div className="columns">
         <div className="side">
           {routes.map((r) => (
             <button key={r.id} className={`card pick${r.id === route.id ? " selected" : ""}`} onClick={() => setSelected(r.id)}>
               <strong>{r.name}</strong>
-              <span className="muted">{km(r.length_m)} km · {number(r.ascent_m)} hm</span>
+              <span className="muted">{km(r.length_m)} km · {number(r.ascent_m)} {t.routes.ascent}</span>
               <ProfileLine values={r.profile} height={28} />
             </button>
           ))}

@@ -17,13 +17,14 @@ from ..database.db import Database
 from ..devices import sim
 from ..devices.manager import DeviceManager
 from ..garmin.service import GarminService
+from ..i18n import DEFAULT_LANGUAGE, language, set_language, tr
 from ..models import DeviceError, DeviceKind, GarminError, InvalidWorkout, LeocycleError, NotFound, RideError
 from ..ride.session import RideService
 from ..security.auth import PUBLIC_PATHS, TOKEN_HEADER, Guard
 from ..workouts.importers import MAX_BYTES, import_workout
 from ..workouts.library import builtin_workouts
 from ..workouts.model import assumed_ftp, flatten, present
-from ..world.routes import REGIONS, list_routes, load_route
+from ..world.routes import list_routes, load_route, regions
 from . import schemas
 from .hub import Hub
 
@@ -44,6 +45,7 @@ class Services:
         self.config = config
         config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.database = Database(config.database_path)
+        set_language(self.database.setting("language", DEFAULT_LANGUAGE))
         self.hub = Hub()
         self.devices = DeviceManager(self.database, config.simulate)
         self.ride = RideService(config, self.database, self.devices, self.hub.publish)
@@ -139,13 +141,13 @@ def create_app(config: Config, services: Services | None = None, background: boo
     @app.middleware("http")
     async def protect(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         if not guard.host_allowed(request.headers.get("host")):
-            return _error(403, "forbidden_host", "Unzulässiger Host.")
+            return _error(403, "forbidden_host", tr("Host not allowed."))
         path = request.url.path
         if path.startswith("/api"):
             if not guard.origin_allowed(request.headers.get("origin"), request.headers.get("sec-fetch-site")):
-                return _error(403, "forbidden_origin", "Unzulässiger Ursprung.")
+                return _error(403, "forbidden_origin", tr("Origin not allowed."))
             if path not in PUBLIC_PATHS and not guard.token_valid(request.headers.get(TOKEN_HEADER)):
-                return _error(401, "unauthorized", "Sitzungstoken fehlt oder ist ungültig.")
+                return _error(401, "unauthorized", tr("Session token missing or invalid."))
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -161,7 +163,7 @@ def create_app(config: Config, services: Services | None = None, background: boo
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         fields = ", ".join(".".join(str(p) for p in e["loc"][1:]) or "body" for e in exc.errors())
-        return _error(422, "invalid_input", f"Ungültige Eingabe: {fields}")
+        return _error(422, "invalid_input", tr("Invalid input: {fields}", fields=fields))
 
     @app.get("/api/health")
     async def health() -> dict:
@@ -170,6 +172,16 @@ def create_app(config: Config, services: Services | None = None, background: boo
     @app.get("/api/session")
     async def session() -> dict:
         return {"token": guard.token, "simulate": config.simulate}
+
+    @app.get("/api/language")
+    async def get_language() -> dict:
+        return {"language": language()}
+
+    @app.put("/api/language")
+    async def put_language(body: schemas.Language) -> dict:
+        db.set_setting("language", body.language)
+        set_language(body.language)
+        return {"language": language()}
 
     @app.get("/api/profile")
     async def get_profile() -> dict:
@@ -223,7 +235,7 @@ def create_app(config: Config, services: Services | None = None, background: boo
     def find_workout(workout_id: str) -> dict:
         found = next((w for w in builtin_workouts() if w["id"] == workout_id), None) or db.workout(workout_id)
         if not found:
-            raise NotFound("Workout nicht gefunden.")
+            raise NotFound(tr("Workout not found."))
         return found
 
     @app.get("/api/workouts")
@@ -239,27 +251,27 @@ def create_app(config: Config, services: Services | None = None, background: boo
     async def update_workout(workout_id: str, body: schemas.WorkoutIn) -> dict:
         existing = db.workout(workout_id)
         if not existing:
-            raise NotFound("Nur eigene Workouts können bearbeitet werden.")
+            raise NotFound(tr("Only your own workouts can be edited."))
         flatten(body.steps)
         return present(db.save_workout(body.name, body.description, existing["source_format"], body.steps, workout_id))
 
     @app.delete("/api/workouts/{workout_id}")
     async def delete_workout(workout_id: str) -> dict:
         if not db.delete_workout(workout_id):
-            raise NotFound("Nur eigene Workouts können gelöscht werden.")
+            raise NotFound(tr("Only your own workouts can be deleted."))
         return {"deleted": workout_id}
 
     @app.post("/api/workouts/import")
     async def upload_workout(file: UploadFile) -> dict:
         data = await file.read(MAX_BYTES + 1)
         if not file.filename:
-            raise InvalidWorkout("Dateiname fehlt.")
+            raise InvalidWorkout(tr("File name missing."))
         imported = import_workout(data, file.filename)
         return present(db.save_workout(imported.name[:120], imported.description[:2000], imported.source_format, imported.steps))
 
     @app.get("/api/routes")
     async def routes() -> dict:
-        return {"regions": REGIONS, "routes": list_routes()}
+        return {"regions": regions(), "routes": list_routes()}
 
     @app.get("/api/routes/{route_id}")
     async def route(route_id: str) -> dict:
@@ -330,7 +342,7 @@ def create_app(config: Config, services: Services | None = None, background: boo
     def activity_or_404(activity_id: str) -> dict:
         activity = db.activity(activity_id)
         if not activity:
-            raise NotFound("Aktivität nicht gefunden.")
+            raise NotFound(tr("Activity not found."))
         return activity
 
     @app.get("/api/activities")
@@ -352,16 +364,16 @@ def create_app(config: Config, services: Services | None = None, background: boo
     async def download(activity_id: str) -> FileResponse:
         path = activity_or_404(activity_id).get("fit_file_path")
         if not path:
-            raise NotFound("Noch keine FIT-Datei erzeugt.")
+            raise NotFound(tr("No FIT file generated yet."))
         file = config.fit_dir / path.rsplit("/", 1)[-1]
         if not file.is_file():
-            raise NotFound("FIT-Datei fehlt auf der Festplatte. Bitte neu erzeugen.")
+            raise NotFound(tr("The FIT file is missing on disk. Please generate it again."))
         return FileResponse(file, media_type="application/vnd.ant.fit", filename=file.name)
 
     @app.delete("/api/activities/{activity_id}")
     async def delete_activity(activity_id: str, confirm: bool = False) -> dict:
         if not confirm:
-            raise RideError("Löschen muss ausdrücklich bestätigt werden (confirm=true).")
+            raise RideError(tr("Deleting has to be confirmed explicitly (confirm=true)."))
         ride.delete_activity(activity_id)
         return {"deleted": activity_id}
 
@@ -401,7 +413,7 @@ def create_app(config: Config, services: Services | None = None, background: boo
 
     def require_simulation() -> None:
         if not config.simulate:
-            raise DeviceError("Nur im Simulationsmodus verfügbar.")
+            raise DeviceError(tr("Only available in simulation mode."))
 
     @app.post("/api/sim/rider")
     async def sim_rider(body: schemas.SimRider) -> dict:

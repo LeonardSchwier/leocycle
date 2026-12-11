@@ -69,7 +69,7 @@ def test_a_rejected_command_is_reported_and_simulation_mode_is_sent_again(snap):
         trainer = ble.BleTrainer()
         await trainer.connect(SNAP)
         snap.reject = {wahoo.OP_GRADE}
-        with pytest.raises(DeviceError, match="abgelehnt"):
+        with pytest.raises(DeviceError, match="rejected"):
             await trainer.set_simulation_grade(5.0)
         snap.reject = set()
         snap.written.clear()

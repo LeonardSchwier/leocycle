@@ -17,7 +17,7 @@ def unavailable(*args, **kwargs):
 
 def test_a_missing_bluetooth_stack_is_reported_as_a_readable_error(monkeypatch):
     monkeypatch.setattr(ble.BleakScanner, "discover", unavailable)
-    with pytest.raises(DeviceError, match="Bluetooth-Suche fehlgeschlagen"):
+    with pytest.raises(DeviceError, match="Bluetooth scan failed"):
         asyncio.run(ble.scan(1))
 
 

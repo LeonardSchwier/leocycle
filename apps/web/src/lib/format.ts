@@ -1,7 +1,9 @@
+import { t } from "../i18n";
+
 export const dash = "–";
 
 export function number(value: number | null | undefined, digits = 0): string {
-  return value === null || value === undefined ? dash : value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return value === null || value === undefined ? dash : value.toLocaleString(t.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function clock(seconds: number | null | undefined): string {
@@ -19,7 +21,7 @@ export function short(seconds: number): string {
 export const km = (meters: number | null | undefined, digits = 1) => number(meters === null || meters === undefined ? meters : meters / 1000, digits);
 
 export const date = (timestamp: number) =>
-  new Date(timestamp * 1000).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+  new Date(timestamp * 1000).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
 export function parseDuration(text: string): number | null {
   const match = /^(\d+)(?::([0-5]?\d))?$/.exec(text.trim());

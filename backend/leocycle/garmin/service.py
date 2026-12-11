@@ -16,6 +16,7 @@ from garminconnect import (
 )
 
 from ..database.db import Database
+from ..i18n import tr
 from ..models import GarminError
 from ..security.secrets import SecretStore
 
@@ -80,11 +81,11 @@ class GarminService:
         try:
             outcome, state = await asyncio.to_thread(client.login)
         except GarminConnectAuthenticationError as exc:
-            raise GarminError("Anmeldung fehlgeschlagen: E-Mail oder Passwort ungültig.") from exc
+            raise GarminError(tr("Sign-in failed: wrong email or password.")) from exc
         except GarminConnectTooManyRequestsError as exc:
-            raise GarminError("Garmin begrenzt die Anmeldeversuche. Bitte später erneut versuchen.") from exc
+            raise GarminError(tr("Garmin is limiting sign-in attempts. Please try again later.")) from exc
         except GarminConnectConnectionError as exc:
-            raise GarminError("Garmin Connect ist nicht erreichbar.") from exc
+            raise GarminError(tr("Garmin Connect cannot be reached.")) from exc
         if outcome == "needs_mfa":
             self._mfa = (client, state)
             self._update(enabled=True)
@@ -94,12 +95,12 @@ class GarminService:
 
     async def submit_mfa(self, code: str) -> dict:
         if self._mfa is None:
-            raise GarminError("Es wird kein Bestätigungscode erwartet.")
+            raise GarminError(tr("No verification code is expected."))
         client, state = self._mfa
         try:
             await asyncio.to_thread(client.resume_login, state, code)
         except (GarminConnectAuthenticationError, GarminConnectConnectionError, GarminConnectTooManyRequestsError) as exc:
-            raise GarminError("Der Bestätigungscode wurde nicht akzeptiert.") from exc
+            raise GarminError(tr("The verification code was not accepted.")) from exc
         self._mfa = None
         self._remember(client)
         return self.status()
@@ -110,7 +111,7 @@ class GarminService:
 
     def set_auto_upload(self, value: bool) -> dict:
         if value and not self.settings["connected"]:
-            raise GarminError("Zuerst mit Garmin Connect verbinden.")
+            raise GarminError(tr("Connect to Garmin Connect first."))
         self._update(auto_upload=value)
         return self.status()
 
@@ -132,18 +133,18 @@ class GarminService:
 
     def queue_missing(self, activities: list[dict]) -> None:
         if not self.settings["connected"]:
-            raise GarminError("Garmin ist nicht verbunden.")
+            raise GarminError(tr("Garmin is not connected."))
         for activity in activities:
             if _uploadable(activity):
                 self.database.queue_sync(activity["id"])
 
     def queue(self, activity: dict) -> None:
         if not self.settings["connected"]:
-            raise GarminError("Garmin ist nicht verbunden.")
+            raise GarminError(tr("Garmin is not connected."))
         if activity.get("simulated"):
-            raise GarminError("Simulierte Fahrten werden nicht an Garmin übertragen.")
+            raise GarminError(tr("Simulated rides are never sent to Garmin."))
         if not activity.get("fit_file_path"):
-            raise GarminError("Zu dieser Aktivität gibt es noch keine FIT-Datei.")
+            raise GarminError(tr("This activity has no FIT file yet."))
         self.database.queue_sync(activity["id"])
 
     def _due(self, entry: dict, force: bool) -> bool:
@@ -191,26 +192,26 @@ class GarminService:
         path = activity and activity.get("fit_file_path")
         attempts = entry["attempts"] + 1
         if not path or not Path(path).is_file():
-            self.database.update_sync(entry["activity_id"], status="invalid", attempts=attempts, last_error="FIT-Datei fehlt.")
+            self.database.update_sync(entry["activity_id"], status="invalid", attempts=attempts, last_error=tr("FIT file is missing."))
             return True
         self.database.update_sync(entry["activity_id"], status="uploading", attempts=attempts, last_attempt_at=self.clock())
         try:
             result = await asyncio.to_thread(client.upload_activity, path)
         except GarminConnectAuthenticationError:
             self._update(connected=False)
-            self._failed(entry, "pending", "Sitzung abgelaufen. Bitte erneut anmelden.")
+            self._failed(entry, "pending", tr("Session expired. Please sign in again."))
             return False
         except GarminConnectTooManyRequestsError:
-            self._failed(entry, "pending", "Upload-Limit erreicht. Neuer Versuch später.")
+            self._failed(entry, "pending", tr("Upload limit reached. Will retry later."))
             return False
         except GarminConnectInvalidFileFormatError:
-            self._failed(entry, "invalid", "Garmin lehnt die FIT-Datei ab.")
+            self._failed(entry, "invalid", tr("Garmin rejects the FIT file."))
             return True
         except GarminConnectConnectionError as exc:
             if _status_code(exc) == 409:
                 self.database.update_sync(entry["activity_id"], status="duplicate", uploaded_at=self.clock(), last_error=None)
                 return True
-            self._failed(entry, "failed", f"Upload fehlgeschlagen (HTTP {_status_code(exc) or 'keine Antwort'}).")
+            self._failed(entry, "failed", tr("Upload failed (HTTP {status}).", status=_status_code(exc) or "-"))
             return True
         detail = (result or {}).get("detailedImportResult", {}) if isinstance(result, dict) else {}
         successes = detail.get("successes") or [{}]
@@ -227,4 +228,4 @@ class GarminService:
     def recover_stuck(self) -> None:
         for entry in self.database.sync_entries():
             if entry["status"] == "uploading":
-                self._failed(entry, "failed", "Upload wurde unterbrochen. Garmin erkennt Duplikate beim erneuten Versuch.")
+                self._failed(entry, "failed", tr("The upload was interrupted. Garmin detects duplicates on retry."))

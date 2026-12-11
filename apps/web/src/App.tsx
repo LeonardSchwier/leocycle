@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { api } from "./api/client";
-import type { Activity, Camera, Profile } from "./api/types";
+import type { Activity, Camera, DeviceKind, Profile } from "./api/types";
 import { ProfileForm } from "./components/ProfileForm";
-import { DEVICE_NAMES, Dot, Loading } from "./components/ui";
+import { LanguagePicker } from "./components/LanguagePicker";
+import { Dot, Loading } from "./components/ui";
+import { t } from "./i18n";
 import { useLive, usePath, useResource } from "./hooks/effects";
 import { date, km } from "./lib/format";
 import { router } from "./lib/router";
@@ -15,14 +17,14 @@ import { RoutesPage } from "./pages/Routes";
 import { Settings } from "./pages/Settings";
 import { Workouts } from "./pages/Workouts";
 
-const NAVIGATION: [string, string][] = [
-  ["/", "Dashboard"],
-  ["/free-ride", "Free Ride"],
-  ["/workouts", "Workouts"],
-  ["/activities", "Aktivitäten"],
-  ["/world", "Welt"],
-  ["/devices", "Geräte"],
-  ["/settings", "Einstellungen"],
+const navigation = (): [string, string][] => [
+  ["/", t.nav.dashboard],
+  ["/free-ride", t.nav.freeRide],
+  ["/workouts", t.nav.workouts],
+  ["/activities", t.nav.activities],
+  ["/world", t.nav.world],
+  ["/devices", t.nav.devices],
+  ["/settings", t.nav.settings],
 ];
 
 function Notices() {
@@ -41,7 +43,7 @@ function Recovery({ state }: { state: string }) {
   const activity = data?.activities[0];
   if (!activity) return null;
   async function recover(action: "resume" | "save" | "discard") {
-    if (action === "discard" && !window.confirm("Unterbrochene Aufzeichnung wirklich löschen?")) return;
+    if (action === "discard" && !window.confirm(t.recovery.confirmDiscard)) return;
     try {
       await api(`/api/recovery/${activity!.id}`, "POST", { action });
       if (action === "resume") router.go("/ride");
@@ -53,12 +55,12 @@ function Recovery({ state }: { state: string }) {
   return (
     <div className="overlay">
       <div className="card dialog">
-        <h2>Unterbrochene Fahrt gefunden</h2>
+        <h2>{t.recovery.title}</h2>
         <p>{activity.name} · {date(activity.started_at)} · {km(activity.distance_meters, 2)} km</p>
         <div className="row">
-          <button className="primary" onClick={() => recover("resume")}>Fortsetzen</button>
-          <button onClick={() => recover("save")}>Als unvollständig speichern</button>
-          <button className="danger" onClick={() => recover("discard")}>Verwerfen</button>
+          <button className="primary" onClick={() => recover("resume")}>{t.resume}</button>
+          <button onClick={() => recover("save")}>{t.recovery.keep}</button>
+          <button className="danger" onClick={() => recover("discard")}>{t.discard}</button>
         </div>
       </div>
     </div>
@@ -75,7 +77,7 @@ export function App() {
     return (
       <div className="setup">
         <Loading error={profile.error} />
-        {profile.error && <button onClick={profile.reload}>Erneut versuchen</button>}
+        {profile.error && <button onClick={profile.reload}>{t.retry}</button>}
       </div>
     );
 
@@ -84,8 +86,9 @@ export function App() {
     return (
       <div className="setup">
         <img src="/favicon.svg" alt="" width={96} height={96} />
-        <h1>Willkommen bei leocycle</h1>
-        <p>Für eine realistische Fahrphysik braucht die App ein paar Werte. Sie bleiben auf diesem Rechner.</p>
+        <h1>{t.setup.welcome}</h1>
+        <p>{t.setup.intro}</p>
+        <LanguagePicker />
         <ProfileForm profile={null} onSaved={profile.reload} />
         <Notices />
       </div>
@@ -117,21 +120,21 @@ export function App() {
         <button className="brand" onClick={() => router.go("/")}>
           <img src="/favicon.svg" alt="" width={36} height={36} /> leocycle
         </button>
-        {NAVIGATION.map(([to, text]) => (
+        {navigation().map(([to, text]) => (
           <button key={to} className={path === to || (to !== "/" && path.startsWith(to)) ? "active" : ""} onClick={() => router.go(to)}>
             {text}
           </button>
         ))}
-        {riding && <button className="primary" onClick={() => router.go("/ride")}>Zur laufenden Fahrt</button>}
+        {riding && <button className="primary" onClick={() => router.go("/ride")}>{t.nav.toRide}</button>}
         <div className="nav-status">
           {devices && Object.entries(devices).map(([kind, s]) => (
-            <span key={kind}><Dot state={s.state} /> {DEVICE_NAMES[kind as keyof typeof DEVICE_NAMES]}</span>
+            <span key={kind}><Dot state={s.state} /> {t.devices[kind as DeviceKind]}</span>
           ))}
-          {!online && <span className="error-text">Backend nicht verbunden</span>}
+          {!online && <span className="error-text">{t.nav.offline}</span>}
         </div>
       </nav>
-      {path === "/free-ride" ? <RoutesPage key="free" title="Free Ride" />
-        : path === "/world" ? <RoutesPage key="world" title="Welt & Strecken" />
+      {path === "/free-ride" ? <RoutesPage key="free" title={t.nav.freeRide} />
+        : path === "/world" ? <RoutesPage key="world" title={t.routes.world} />
         : path === "/workouts" ? <Workouts ftp={current.ftp_watts} assumedFtp={profile.data.workout_ftp_watts} />
         : detail ? <ActivityDetail id={detail[1]} />
         : path === "/activities" ? <Activities />

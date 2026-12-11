@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { live } from "../lib/store";
 import { router } from "../lib/router";
+import { i18n } from "../i18n";
 
 export const useLive = () => useSyncExternalStore(live.subscribe, live.get);
 export const usePath = () => useSyncExternalStore(router.subscribe, router.path);
+export const useLanguage = () => useSyncExternalStore(i18n.subscribe, i18n.language);
 
 export function useResource<T>(key: string, load: () => Promise<T>) {
   const [result, setResult] = useState<{ key: string; data?: T; error?: string }>({ key: "" });

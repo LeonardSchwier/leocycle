@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable
 
 from ..database.db import Database
+from ..i18n import tr
 from ..models import ConnectionState, DeviceError, DeviceKind, DiscoveredDevice, NotFound
 from . import ble, sim
 from .base import Adapter, HeartRateAdapter, PowerMeterAdapter, TrainerAdapter
@@ -64,17 +65,17 @@ class DeviceManager:
     def _lookup(self, device_id: str, kind: DeviceKind) -> DiscoveredDevice:
         if device_id.startswith("sim:"):
             if not self.simulate:
-                raise DeviceError("Simulierte Geräte sind nur mit `--simulate` verfügbar.")
+                raise DeviceError(tr("Simulated devices are only available with `--simulate`."))
             for device in sim.SIMULATED_DEVICES:
                 if device.id == device_id and kind in device.kinds:
                     return device
-            raise NotFound("Unbekanntes simuliertes Gerät.")
+            raise NotFound(tr("Unknown simulated device."))
         if device_id in self.known:
             return self.known[device_id]
         for row in self.database.devices():
             if row["bluetooth_identifier"] == device_id:
                 return DiscoveredDevice(device_id, row["name"], (kind,), tuple(row["service_uuids"]))
-        raise NotFound("Gerät unbekannt. Bitte zuerst suchen.")
+        raise NotFound(tr("Unknown device. Please scan first."))
 
     async def connect(self, device_id: str, kind: DeviceKind) -> None:
         self._cancel_reconnect(kind)

@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import deque
 
 POWER_ZONES = ((55, "Z1"), (75, "Z2"), (90, "Z3"), (105, "Z4"), (120, "Z5"), (150, "Z6"))
-HEART_ZONES = ((60, "HF1"), (70, "HF2"), (80, "HF3"), (90, "HF4"))
+HEART_ZONES = ((60, "HR1"), (70, "HR2"), (80, "HR3"), (90, "HR4"))
 
 
 def power_zone(power: float | None, ftp: float | None) -> str | None:
@@ -17,7 +17,7 @@ def heart_zone(bpm: float | None, max_hr: float | None) -> str | None:
     if bpm is None or not max_hr:
         return None
     percent = bpm / max_hr * 100
-    return next((name for upper, name in HEART_ZONES if percent < upper), "HF5")
+    return next((name for upper, name in HEART_ZONES if percent < upper), "HR5")
 
 
 class RollingAverage:

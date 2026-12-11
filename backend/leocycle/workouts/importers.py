@@ -8,6 +8,7 @@ from typing import Any, cast
 
 from garmin_fit_sdk import Decoder, Stream
 
+from ..i18n import tr
 from ..models import InvalidWorkout
 from .model import flatten, repeat, step
 
@@ -40,17 +41,17 @@ def _percent(element: ElementTree.Element, name: str) -> float:
 
 def parse_zwo(data: bytes, filename: str) -> ImportedWorkout:
     if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
-        raise InvalidWorkout("ZWO-Dateien mit DOCTYPE oder Entities werden abgelehnt.")
+        raise InvalidWorkout(tr("ZWO files with DOCTYPE or entities are rejected."))
     try:
         root = ElementTree.fromstring(data)
     except ElementTree.ParseError as exc:
-        raise InvalidWorkout(f"Keine gültige XML-Datei: {exc}") from exc
+        raise InvalidWorkout(tr("Not a valid XML file: {error}", error=exc)) from exc
     body = root.find("workout")
     if root.tag != "workout_file" or body is None:
-        raise InvalidWorkout("Keine ZWO-Datei: <workout_file><workout> fehlt.")
+        raise InvalidWorkout(tr("Not a ZWO file: <workout_file><workout> is missing."))
     sport = (root.findtext("sportType") or "bike").strip()
     if sport != "bike":
-        raise InvalidWorkout(f"Nur Rad-Workouts werden unterstützt (sportType={sport}).")
+        raise InvalidWorkout(tr("Only cycling workouts are supported (sportType={sport}).", sport=sport))
     steps: list[dict] = []
     for element in body:
         tag = element.tag
@@ -67,7 +68,7 @@ def parse_zwo(data: bytes, filename: str) -> ImportedWorkout:
         elif tag in ("FreeRide", "Freeride", "MaxEffort"):
             steps.append(step("steady", _attribute(element, "Duration"), "none"))
         elif tag.lower() != "textevent":
-            raise InvalidWorkout(f"Nicht unterstütztes ZWO-Element <{tag}>.")
+            raise InvalidWorkout(tr("Unsupported ZWO element <{tag}>.", tag=tag))
     name = (root.findtext("name") or "").strip() or PurePath(filename).stem
     return ImportedWorkout(name, (root.findtext("description") or "").strip(), "zwo", steps)
 
@@ -89,7 +90,7 @@ def parse_erg(data: bytes, filename: str) -> ImportedWorkout:
         if marker:
             section = None if marker.group(1) else marker.group(2).upper()
             if section not in (None, "COURSE HEADER", "COURSE DATA", "COURSE TEXT"):
-                raise InvalidWorkout(f"Nicht unterstützter Abschnitt [{marker.group(2)}] in Zeile {number}.")
+                raise InvalidWorkout(tr("Unsupported section [{section}] in line {line}.", section=marker.group(2), line=number))
             continue
         if section == "COURSE HEADER":
             if "=" in line:
@@ -101,18 +102,18 @@ def parse_erg(data: bytes, filename: str) -> ImportedWorkout:
             try:
                 minutes, watts = (float(part) for part in line.split()[:2])
             except ValueError:
-                raise InvalidWorkout(f"Zeile {number}: erwarte zwei Zahlen, gefunden {line!r}.") from None
+                raise InvalidWorkout(tr("Line {number}: expected two numbers, found {found}.", number=number, found=repr(line))) from None
             if points and minutes < points[-1][0]:
-                raise InvalidWorkout(f"Zeile {number}: Zeit läuft rückwärts.")
+                raise InvalidWorkout(tr("Line {number}: time runs backwards.", number=number))
             points.append((minutes, watts))
     if columns == ["MINUTES", "WATTS"]:
         target_type = "watts"
     elif columns == ["MINUTES", "PERCENT"]:
         target_type = "ftp_percent"
     else:
-        raise InvalidWorkout("Nur ERG/MRC mit den Spalten MINUTES WATTS oder MINUTES PERCENT wird unterstützt.")
+        raise InvalidWorkout(tr("Only ERG/MRC with the columns MINUTES WATTS or MINUTES PERCENT is supported."))
     if len(points) < 2:
-        raise InvalidWorkout("[COURSE DATA] enthält zu wenige Punkte.")
+        raise InvalidWorkout(tr("[COURSE DATA] has too few points."))
     steps = []
     for (t0, v0), (t1, v1) in zip(points, points[1:], strict=False):
         seconds = round((t1 - t0) * 60)
@@ -135,20 +136,20 @@ def _fit_target(message: dict, index: int) -> tuple[str, float | None, float | N
     if kind == "open":
         return "none", None, None
     if not str(kind).startswith("power"):
-        raise InvalidWorkout(f"FIT-Schritt {index + 1}: Zielart '{kind}' wird nicht unterstützt (nur Leistung).")
+        raise InvalidWorkout(tr("FIT step {step}: target type '{kind}' is not supported (power only).", step=index + 1, kind=kind))
     zone = message.get("target_power_zone", message.get("target_value", 0))
     if zone:
         if zone not in ZONE_MIDPOINTS:
-            raise InvalidWorkout(f"FIT-Schritt {index + 1}: unbekannte Leistungszone {zone}.")
+            raise InvalidWorkout(tr("FIT step {step}: unknown power zone {zone}.", step=index + 1, zone=zone))
         return "ftp_percent", float(ZONE_MIDPOINTS[zone]), None
     low = message.get("custom_target_power_low", message.get("custom_target_value_low"))
     high = message.get("custom_target_power_high", message.get("custom_target_value_high"))
     if low is None or high is None:
-        raise InvalidWorkout(f"FIT-Schritt {index + 1}: Leistungsziel fehlt.")
+        raise InvalidWorkout(tr("FIT step {step}: power target missing.", step=index + 1))
     low_type, low_value = _fit_power(low)
     high_type, high_value = _fit_power(high)
     if low_type != high_type:
-        raise InvalidWorkout(f"FIT-Schritt {index + 1}: gemischte Watt- und FTP-Ziele.")
+        raise InvalidWorkout(tr("FIT step {step}: mixed watt and FTP targets.", step=index + 1))
     return low_type, round((low_value + high_value) / 2, 1), None
 
 
@@ -157,22 +158,22 @@ def parse_fit_workout(data: bytes, filename: str) -> ImportedWorkout:
         return Decoder(Stream.from_byte_array(bytearray(data)))
 
     if not decoder().is_fit():
-        raise InvalidWorkout("Kein gültiger FIT-Header.")
+        raise InvalidWorkout(tr("Not a valid FIT header."))
     if not decoder().check_integrity():
-        raise InvalidWorkout("FIT-Datei ist beschädigt (Länge oder Prüfsumme falsch).")
+        raise InvalidWorkout(tr("The FIT file is damaged (wrong length or checksum)."))
     decoded, errors = decoder().read()
     messages = cast(dict[str, list[dict[str, Any]]], decoded)
     if errors:
-        raise InvalidWorkout(f"FIT-Datei kann nicht gelesen werden: {errors[0]}")
+        raise InvalidWorkout(tr("The FIT file cannot be read: {error}", error=errors[0]))
     file_type = (messages.get("file_id_mesgs") or [{}])[0].get("type")
     if file_type != "workout":
-        raise InvalidWorkout(f"FIT-Dateityp ist '{file_type}', erwartet wird 'workout'. Aktivitäten werden nicht als Workout importiert.")
+        raise InvalidWorkout(tr("FIT file type is '{kind}', expected 'workout'. Activities are not imported as workouts.", kind=file_type))
     workout = next(iter(messages.get("workout_mesgs", [])), None)
     raw_steps = messages.get("workout_step_mesgs")
     if workout is None or not raw_steps:
-        raise InvalidWorkout("FIT-Datei enthält keine Workout-Nachricht oder keine Schritte.")
+        raise InvalidWorkout(tr("The FIT file has no workout message or no steps."))
     if workout.get("sport", "cycling") not in ("cycling", "generic"):
-        raise InvalidWorkout(f"Nur Rad-Workouts werden unterstützt (sport={workout['sport']}).")
+        raise InvalidWorkout(tr("Only cycling workouts are supported (sport={sport}).", sport=workout['sport']))
     built: list[tuple[int, dict]] = []
     for index, message in enumerate(raw_steps):
         duration_type = message.get("duration_type")
@@ -180,10 +181,10 @@ def parse_fit_workout(data: bytes, filename: str) -> ImportedWorkout:
             first = message.get("duration_step", message.get("duration_value"))
             count = message.get("repeat_steps", message.get("target_value"))
             if first is None or count is None:
-                raise InvalidWorkout(f"FIT-Schritt {index + 1}: unvollständige Wiederholung.")
+                raise InvalidWorkout(tr("FIT step {step}: incomplete repeat.", step=index + 1))
             inner = [s for i, s in built if i >= first]
             if not inner or any(s["step_type"] == "repeat" for s in inner):
-                raise InvalidWorkout(f"FIT-Schritt {index + 1}: verschachtelte oder leere Wiederholung wird nicht unterstützt.")
+                raise InvalidWorkout(tr("FIT step {step}: nested or empty repeats are not supported.", step=index + 1))
             built = [(i, s) for i, s in built if i < first]
             built.append((first, repeat(int(count), inner)))
             continue
@@ -196,7 +197,7 @@ def parse_fit_workout(data: bytes, filename: str) -> ImportedWorkout:
             metres = message.get("duration_distance", message.get("duration_value", 0) / 100)
             built.append((index, step(kind, None, target_type, value, end, distance_meters=metres)))
         else:
-            raise InvalidWorkout(f"FIT-Schritt {index + 1}: Dauerart '{duration_type}' wird nicht unterstützt (nur Zeit, Distanz, Wiederholung).")
+            raise InvalidWorkout(tr("FIT step {step}: duration type '{kind}' is not supported (time, distance, repeat only).", step=index + 1, kind=duration_type))
     name = workout.get("wkt_name") or PurePath(filename).stem
     return ImportedWorkout(str(name), "", "fit", [s for _, s in built])
 
@@ -207,9 +208,9 @@ PARSERS = {".zwo": parse_zwo, ".erg": parse_erg, ".mrc": parse_erg, ".fit": pars
 def import_workout(data: bytes, filename: str) -> ImportedWorkout:
     parser = PARSERS.get(PurePath(filename).suffix.lower())
     if parser is None:
-        raise InvalidWorkout("Unterstützte Formate: ZWO, ERG, MRC und FIT-Workout (.zwo .erg .mrc .fit).")
+        raise InvalidWorkout(tr("Supported formats: ZWO, ERG, MRC and FIT workout (.zwo .erg .mrc .fit)."))
     if len(data) > MAX_BYTES:
-        raise InvalidWorkout("Datei ist größer als 2 MB.")
+        raise InvalidWorkout(tr("The file is larger than 2 MB."))
     workout = parser(data, filename)
     flatten(workout.steps)
     return workout

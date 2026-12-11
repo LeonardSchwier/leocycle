@@ -7,6 +7,7 @@ from leocycle.config import Config
 from leocycle.database.db import Database
 from leocycle.devices import sim
 from leocycle.devices.manager import DeviceManager
+from leocycle.i18n import set_language
 from leocycle.models import ConnectionState, DeviceKind
 from leocycle.ride.session import RideService
 
@@ -68,6 +69,13 @@ class Harness:
 
     def of_type(self, kind: str) -> list[dict]:
         return [m for m in self.messages if m["type"] == kind]
+
+
+@pytest.fixture(autouse=True)
+def english():
+    set_language("en")
+    yield
+    set_language("en")
 
 
 @pytest.fixture

@@ -101,6 +101,7 @@ export interface RouteDetail extends RouteSummary {
 }
 
 export interface WorkoutState {
+  workout_id: string;
   name: string;
   finished: boolean;
   index: number;

@@ -37,7 +37,7 @@ try {
       await page.screenshot({ path: path.join(OUT, `${name}-${colorScheme}.png`) });
     }
   };
-  await both("dashboard", "/", () => expect(page.getByText("Letzte Aktivitäten")).toBeVisible());
+  await both("dashboard", "/", () => expect(page.getByText("Recent activities")).toBeVisible());
   await both("workouts", "/workouts", () => expect(page.getByRole("heading", { name: "Sweet Spot 3×12" })).toBeVisible());
   await both("world", "/world", () => expect(page.locator(".map")).toBeVisible());
   const { activities } = await (await page.request.get("/api/activities", { headers: { "x-leocycle-token": token } })).json();
@@ -48,7 +48,7 @@ try {
     await post("/api/ride/start", body);
     await page.goto("/ride");
     await expect(page.locator(".scene")).toHaveAttribute("data-fps", /\d+/, { timeout: 60_000 });
-    const time = page.locator(".metric").filter({ has: page.getByText("Zeit", { exact: true }) }).locator(".metric-value");
+    const time = page.locator(".metric").filter({ has: page.getByText("Time", { exact: true }) }).locator(".metric-value");
     await expect(time).toHaveText(/00:00:(2\d|3\d|4\d)/, { timeout: 90_000 });
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     await post("/api/ride/discard", {});

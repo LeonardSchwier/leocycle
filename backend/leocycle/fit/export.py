@@ -5,6 +5,7 @@ from typing import Any, cast
 
 from garmin_fit_sdk import Decoder, Encoder, Profile, Stream
 
+from ..i18n import tr
 from ..models import LeocycleError
 
 MESG = Profile["mesg_num"]
@@ -149,16 +150,16 @@ def encode_activity(activity: dict, records: list[dict], events: list[dict], dev
 
 def validate_activity(data: bytes) -> dict:
     if not Decoder(Stream.from_byte_array(bytearray(data))).check_integrity():
-        raise FitError("Die erzeugte FIT-Datei ist nicht konsistent.")
+        raise FitError(tr("The generated FIT file is inconsistent."))
     decoded, errors = Decoder(Stream.from_byte_array(bytearray(data))).read()
     messages = cast(dict[str, list[dict[str, Any]]], decoded)
     if errors:
-        raise FitError(f"Das Garmin FIT SDK meldet Fehler: {errors[0]}")
+        raise FitError(tr("The Garmin FIT SDK reports an error: {error}", error=errors[0]))
     for required in ("file_id_mesgs", "session_mesgs", "lap_mesgs", "activity_mesgs"):
         if not messages.get(required):
-            raise FitError(f"FIT-Datei ohne {required}.")
+            raise FitError(tr("FIT file without {name}.", name=required))
     for group in messages.values():
         for message in group:
             if any(field in message for field in FORBIDDEN_FIELDS):
-                raise FitError("FIT-Datei enthält Positionsdaten.")
+                raise FitError(tr("The FIT file contains position data."))
     return messages

@@ -9,6 +9,7 @@ from typing import Any
 from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
+from ..i18n import tr
 from ..models import (
     ConnectionState,
     DeviceError,
@@ -37,8 +38,7 @@ async def scan(seconds: float = 6.0) -> list[DiscoveredDevice]:
         found = await BleakScanner.discover(timeout=seconds, return_adv=True)
     except Exception as exc:
         raise DeviceError(
-            "Bluetooth-Suche fehlgeschlagen. Ist Bluetooth eingeschaltet und der Dienst aktiv? "
-            f"({type(exc).__name__}: {exc})"
+            tr("Bluetooth scan failed. Is Bluetooth switched on and its service running? ({kind}: {error})", kind=type(exc).__name__, error=exc)
         ) from exc
     devices = []
     for ble_device, advertisement in found.values():
@@ -70,7 +70,7 @@ class BleConnection:
         try:
             found = await BleakScanner.find_device_by_address(device.id, timeout=10.0)
             if found is None:
-                raise DeviceError(f"{device.name} wurde nicht gefunden. Gerät aufwecken und erneut versuchen.")
+                raise DeviceError(tr("{device} was not found. Wake the device and try again.", device=device.name))
             self.client = BleakClient(found, disconnected_callback=self._lost)
             await self.client.connect()
             await setup(self.client)
@@ -79,7 +79,7 @@ class BleConnection:
             raise
         except Exception as exc:
             await self.close()
-            raise DeviceError(f"Verbindung zu {device.name} fehlgeschlagen: {exc}") from exc
+            raise DeviceError(tr("Connecting to {device} failed: {error}", device=device.name, error=exc)) from exc
         self.adapter._set_state(ConnectionState.CONNECTED)
 
     def _lost(self, client: BleakClient) -> None:
@@ -113,7 +113,7 @@ class BlePowerMeter(PowerMeterAdapter):
         await self._link.open(device, self._setup)
 
     async def _setup(self, client: BleakClient) -> None:
-        _require(client, uuids.POWER_MEASUREMENT, "Dieses Gerät bietet keinen Cycling Power Service.")
+        _require(client, uuids.POWER_MEASUREMENT, tr("This device has no Cycling Power Service."))
         await client.start_notify(uuids.POWER_MEASUREMENT, self._notified)
 
     def _notified(self, _: Any, data: bytearray) -> None:
@@ -141,7 +141,7 @@ class BleHeartRate(HeartRateAdapter):
         await self._link.open(device, self._setup)
 
     async def _setup(self, client: BleakClient) -> None:
-        _require(client, uuids.HEART_RATE_MEASUREMENT, "Dieses Gerät bietet keinen Heart Rate Service.")
+        _require(client, uuids.HEART_RATE_MEASUREMENT, tr("This device has no Heart Rate Service."))
         await client.start_notify(uuids.HEART_RATE_MEASUREMENT, self._notified)
 
     def _notified(self, _: Any, data: bytearray) -> None:
@@ -176,8 +176,7 @@ class BleTrainer(TrainerAdapter):
             self.protocol = WahooProtocol()
         else:
             raise UnsupportedFeature(
-                "Dieser Trainer bietet weder FTMS noch die Wahoo-Steuerung "
-                "(siehe docs/hardware-poc.md)."
+                tr("This trainer offers neither FTMS nor Wahoo control (see docs/hardware-poc.md).")
             )
         self.status.capabilities = await self.protocol.read_capabilities(client)
         await client.start_notify(self.protocol.control, self._response)
@@ -233,19 +232,19 @@ class BleTrainer(TrainerAdapter):
                 error = await asyncio.wait_for(future, self.RESPONSE_TIMEOUT)
             except BLE_ERRORS as exc:
                 self.status.last_error = str(exc) or type(exc).__name__
-                raise DeviceError(f"Trainerbefehl fehlgeschlagen: {self.status.last_error}") from exc
+                raise DeviceError(tr("Trainer command failed: {error}", error=self.status.last_error)) from exc
             finally:
                 self._pending = None
         self.status.last_error = error
         if error:
-            raise DeviceError(f"Trainer hat den Befehl abgelehnt: {error}")
+            raise DeviceError(tr("The trainer rejected the command: {error}", error=error))
 
     async def _command(self, supported: bool, build: Callable[[TrainerProtocol], list[bytes]]) -> None:
         if not supported:
-            raise UnsupportedFeature("Der Trainer meldet diese Steuerungsfunktion nicht als unterstützt.")
+            raise UnsupportedFeature(tr("The trainer does not report this control feature as supported."))
         client = self._link.client
         if client is None or self.protocol is None or self.state != ConnectionState.CONNECTED:
-            raise DeviceError("Trainer ist nicht verbunden.")
+            raise DeviceError(tr("The trainer is not connected."))
         try:
             for command in build(self.protocol):
                 await self._write(client, command)

@@ -21,36 +21,36 @@ const nav = (name: string) => page.locator("nav").getByRole("button", { name, ex
 
 test("first start asks for the rider values and then shows the dashboard", async () => {
   await page.goto("/");
-  await page.getByLabel("Körpergewicht (kg)").fill("75");
-  await page.getByLabel("Fahrradgewicht (kg)").fill("8");
-  await page.getByLabel("FTP (Watt, optional)").fill("250");
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByLabel("Body weight (kg)").fill("75");
+  await page.getByLabel("Bike weight (kg)").fill("8");
+  await page.getByLabel("FTP (watts, optional)").fill("250");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 test("all three sensors connect", async () => {
-  await nav("Geräte").click();
-  await page.getByRole("button", { name: "Alle simulierten verbinden" }).click();
-  await expect(page.getByText("Verbunden", { exact: true })).toHaveCount(3);
-  await page.getByRole("button", { name: "Geräte suchen" }).click();
-  await expect(page.getByText(/^✓ Als .+ verbunden$/)).toHaveCount(3);
-  await expect(page.getByRole("button", { name: /^Als .+ verbinden$/ })).toHaveCount(0);
+  await nav("Devices").click();
+  await page.getByRole("button", { name: "Connect all simulated" }).click();
+  await expect(page.getByText("Connected", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Search for devices" }).click();
+  await expect(page.getByText(/^✓ Connected as .+$/)).toHaveCount(3);
+  await expect(page.getByRole("button", { name: /^Connect as .+$/ })).toHaveCount(0);
 });
 
 test("a free ride shows live values, switches camera, pauses and ends as a FIT file", async () => {
   await nav("Free Ride").click();
-  await page.getByRole("button", { name: "Free Ride starten" }).click();
+  await page.getByRole("button", { name: "Start Free Ride" }).click();
   await expect(page.locator(".scene canvas")).toBeVisible();
-  await expect(metric("Leistung")).toHaveText(/^\d+$/);
-  await expect(metric("Puls")).toHaveText(/^\d+$/);
-  await expect(metric("Distanz")).not.toHaveText("0,00");
+  await expect(metric("Power")).toHaveText(/^\d+$/);
+  await expect(metric("Heart rate")).toHaveText(/^\d+$/);
+  await expect(metric("Distance")).not.toHaveText("0.00");
 
   const powerBox = page.locator(".metric.power");
   await page.getByRole("slider").fill("90");
-  await expect(metric("Leistung")).toHaveText(/^\d\d$/);
+  await expect(metric("Power")).toHaveText(/^\d\d$/);
   const narrow = (await powerBox.boundingBox())?.width;
   await page.getByRole("slider").fill("300");
-  await expect(metric("Leistung")).toHaveText(/^\d{3}$/);
+  await expect(metric("Power")).toHaveText(/^\d{3}$/);
   expect((await powerBox.boundingBox())?.width).toBeCloseTo(narrow ?? 0, 0);
   await expect(page.locator(".scene")).toHaveAttribute("data-fps", /\d+/);
 
@@ -59,55 +59,55 @@ test("a free ride shows live values, switches camera, pauses and ends as a FIT f
 
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pause" })).toBeVisible();
-  const frozen = await metric("Distanz").textContent();
-  await expect(metric("Tempo")).toHaveText("0,0");
-  await expect(metric("Distanz")).toHaveText(frozen!);
-  await page.locator(".dialog").getByRole("button", { name: "Fortsetzen" }).click();
+  const frozen = await metric("Distance").textContent();
+  await expect(metric("Speed")).toHaveText("0.0");
+  await expect(metric("Distance")).toHaveText(frozen!);
+  await page.locator(".dialog").getByRole("button", { name: "Resume" }).click();
 
-  await page.getByRole("button", { name: "Beenden", exact: true }).click();
-  await page.getByRole("button", { name: "Speichern & beenden" }).click();
-  await expect(page.getByRole("button", { name: "FIT exportieren" })).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "FIT exportieren" }).click()]);
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: "Save & finish" }).click();
+  await expect(page.getByRole("button", { name: "Export FIT" })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export FIT" }).click()]);
   const file = readFileSync(await download.path());
   expect(file.subarray(8, 12).toString()).toBe(".FIT");
 });
 
 test("a running ride survives a page reload", async () => {
   await nav("Free Ride").click();
-  await page.getByRole("button", { name: "Free Ride starten" }).click();
-  await expect(metric("Zeit")).not.toHaveText("00:00:00");
+  await page.getByRole("button", { name: "Start Free Ride" }).click();
+  await expect(metric("Time")).not.toHaveText("00:00:00");
   await page.reload();
-  await expect(metric("Zeit")).not.toHaveText("00:00:00");
-  await page.getByRole("button", { name: "Beenden", exact: true }).click();
-  await page.getByRole("button", { name: "Verwerfen" }).click();
+  await expect(metric("Time")).not.toHaveText("00:00:00");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
 test("a workout can be built, imported and ridden in ERG mode", async () => {
   await nav("Workouts").click();
-  await page.getByRole("button", { name: "Neues Workout" }).click();
-  await page.getByLabel("Name").fill("E2E Intervalle");
-  await page.getByRole("button", { name: "+ Intervallblock" }).click();
-  await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByRole("heading", { name: "E2E Intervalle" })).toBeVisible();
+  await page.getByRole("button", { name: "New workout" }).click();
+  await page.getByLabel("Name").fill("E2E intervals");
+  await page.getByRole("button", { name: "+ Interval block" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "E2E intervals" })).toBeVisible();
 
   await page.locator('input[type="file"]').setInputFiles({
     name: "import.zwo",
     mimeType: "application/xml",
-    buffer: Buffer.from('<workout_file><name>Importiert</name><workout><SteadyState Duration="600" Power="0.8"/></workout></workout_file>'),
+    buffer: Buffer.from('<workout_file><name>Imported</name><workout><SteadyState Duration="600" Power="0.8"/></workout></workout_file>'),
   });
-  const imported = page.locator("article").filter({ hasText: "Importiert" });
-  await imported.getByRole("button", { name: "Starten" }).click();
-  await expect(page.locator(".workout-panel")).toContainText("Schritt 1 von 1");
+  const imported = page.locator("article").filter({ hasText: "Imported" });
+  await imported.getByRole("button", { name: "Start" }).click();
+  await expect(page.locator(".workout-panel")).toContainText("Step 1 of 1");
   await expect(page.locator(".workout-panel")).toContainText("200");
-  await expect(page.locator(".workout-panel")).toContainText("Im Zielbereich");
-  await page.getByRole("button", { name: "Beenden", exact: true }).click();
-  await page.getByRole("button", { name: "Speichern & beenden" }).click();
-  await expect(page.getByRole("heading", { name: /Importiert/ })).toBeVisible();
+  await expect(page.locator(".workout-panel")).toContainText("On target");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: "Save & finish" }).click();
+  await expect(page.getByRole("heading", { name: /Imported/ })).toBeVisible();
 });
 
 test("every area opens without console errors", async () => {
-  for (const area of ["Dashboard", "Aktivitäten", "Welt", "Einstellungen"]) {
+  for (const area of ["Dashboard", "Activities", "World", "Settings"]) {
     await nav(area).click();
     await expect(page.locator(".page h1")).toBeVisible();
   }
@@ -115,10 +115,23 @@ test("every area opens without console errors", async () => {
   expect(errors).toEqual([]);
 });
 
+test("the language can be switched to German and back, and is remembered", async () => {
+  await nav("Settings").click();
+  await page.getByLabel("Language").selectOption("de");
+  await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
+  await page.reload();
+  await nav("Welt").click();
+  await expect(page.getByRole("button", { name: "Free Ride starten" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Talrunde" })).toBeVisible();
+  await nav("Einstellungen").click();
+  await page.getByLabel("Sprache").selectOption("en");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
+
 test("nothing is requested from outside this machine", async () => {
   const outside: string[] = [];
   page.on("request", (request) => !request.url().startsWith("http://127.0.0.1:3100") && !/^(data|blob):/.test(request.url()) && outside.push(request.url()));
   await page.goto("/world");
-  await expect(page.getByRole("button", { name: "Free Ride starten" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start Free Ride" })).toBeVisible();
   expect(outside).toEqual([]);
 });

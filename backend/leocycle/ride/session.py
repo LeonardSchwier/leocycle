@@ -17,6 +17,7 @@ from ..cycling_engine.trainer_control import GradeController
 from ..database.db import Database
 from ..devices.manager import DeviceManager
 from ..fit.export import encode_activity
+from ..i18n import N_, tr
 from ..models import (
     LOST,
     UNAVAILABLE,
@@ -39,7 +40,7 @@ UNATTENDED_PAUSE_SECONDS = 30.0
 LOW_DISK_BYTES = 200 * 1024 * 1024
 OPEN_STATES = ("recording", "paused")
 
-KIND_NAMES = {DeviceKind.TRAINER: "Trainer", DeviceKind.POWER_METER: "Powermeter", DeviceKind.HEART_RATE: "Herzfrequenzsensor"}
+KIND_NAMES = {DeviceKind.TRAINER: N_("Trainer"), DeviceKind.POWER_METER: N_("Power meter"), DeviceKind.HEART_RATE: N_("Heart rate sensor")}
 
 Emit = Callable[[dict], None]
 
@@ -146,20 +147,20 @@ class RideService:
     def _require_profile(self) -> dict:
         profile = self.database.profile()
         if not profile:
-            raise RideError("Bitte zuerst Körpergewicht und Fahrradgewicht in den Einstellungen speichern.")
+            raise RideError(tr("Please save your body weight and bike weight in the settings first."))
         return profile
 
     def start(self, route_id: str, start_m: float = 0.0, workout: dict | None = None, erg: bool = False) -> dict:
         if self.state != "idle":
-            raise RideError("Es läuft bereits eine Fahrt.")
+            raise RideError(tr("A ride is already in progress."))
         profile = self._require_profile()
         route = load_route(route_id)
         power_meter = self.devices.power_meter
         if not power_meter or power_meter.state != ConnectionState.CONNECTED:
-            raise RideError("Kein Powermeter verbunden. Ohne Leistungsmessung kann nicht gefahren werden.")
+            raise RideError(tr("No power meter connected. You cannot ride without a power measurement."))
         now = self.wall()
         simulated = any(a.simulated for a in self.devices.adapters.values())
-        name = workout["name"] if workout else f"Free Ride – {route.spec.name}"
+        name = workout["name"] if workout else f"Free Ride – {route.spec.title()}"
         activity: dict = {
             "id": uuid.uuid4().hex,
             "name": f"{name} (Simulation)" if simulated else name,
@@ -191,7 +192,7 @@ class RideService:
         self._announce()
         self._check_disk()
         if not self.devices.trainer or self.devices.trainer.state != ConnectionState.CONNECTED:
-            self._warn("Kein Trainer verbunden: Der Widerstand wird nicht gesteuert.")
+            self._warn(tr("No trainer connected: resistance is not controlled."))
         return self.ride.activity
 
     def _recent(self, workout: dict | None) -> list[dict]:
@@ -217,7 +218,7 @@ class RideService:
 
     def _current(self) -> Ride:
         if self.ride is None:
-            raise RideError("Es läuft keine Fahrt.")
+            raise RideError(tr("No ride is in progress."))
         return self.ride
 
     async def make_trainer_safe(self) -> None:
@@ -226,7 +227,7 @@ class RideService:
             try:
                 await trainer.make_safe()
             except DeviceError as exc:
-                self._warn(f"Trainer konnte nicht entlastet werden: {exc.message}")
+                self._warn(tr("Could not unload the trainer: {error}", error=exc.message))
 
     def pause(self, reason: str = "user") -> None:
         ride = self._current()
@@ -242,10 +243,10 @@ class RideService:
     def resume(self) -> None:
         ride = self._current()
         if self.state != "paused":
-            raise RideError("Die Fahrt ist nicht pausiert.")
+            raise RideError(tr("The ride is not paused."))
         trainer = self.devices.trainer
         if self.pause_reason == "trainer_lost" and (not trainer or trainer.state != ConnectionState.CONNECTED):
-            raise RideError("Der Trainer ist noch nicht wieder verbunden.")
+            raise RideError(tr("The trainer is not connected again yet."))
         self._reset_control()
         self.state = "running"
         self.pause_reason = None
@@ -267,7 +268,7 @@ class RideService:
             activity = self.export_fit(activity_id)
         except Exception:
             log.exception("fit export failed")
-            self._warn("Aktivität gespeichert, aber die FIT-Datei konnte nicht erzeugt werden. Export später erneut versuchen.")
+            self._warn(tr("Activity saved, but the FIT file could not be generated. Try exporting again later."))
         self._announce()
         self.on_completed(activity)
         return activity
@@ -282,9 +283,9 @@ class RideService:
     def export_fit(self, activity_id: str) -> dict:
         activity = self.database.activity(activity_id)
         if activity is None:
-            raise NotFound("Aktivität nicht gefunden.")
+            raise NotFound(tr("Activity not found."))
         if activity["status"] in OPEN_STATES or activity["status"] == "interrupted":
-            raise RideError("Die Aktivität ist noch nicht abgeschlossen.")
+            raise RideError(tr("The activity is not finished yet."))
         data = encode_activity(
             activity, self.database.records(activity_id), self.database.events(activity_id), self._device_names()
         )
@@ -301,10 +302,10 @@ class RideService:
 
     def delete_activity(self, activity_id: str) -> None:
         if self.ride and self.ride.activity["id"] == activity_id:
-            raise RideError("Die laufende Fahrt kann nicht gelöscht werden.")
+            raise RideError(tr("The ride in progress cannot be deleted."))
         activity = self.database.activity(activity_id)
         if activity is None:
-            raise NotFound("Aktivität nicht gefunden.")
+            raise NotFound(tr("Activity not found."))
         if activity.get("fit_file_path"):
             Path(activity["fit_file_path"]).unlink(missing_ok=True)
         self.database.delete_activity(activity_id)
@@ -315,7 +316,7 @@ class RideService:
     def recover(self, activity_id: str, action: str) -> dict | None:
         activity = self.database.activity(activity_id)
         if activity is None or activity["status"] != "interrupted":
-            raise NotFound("Keine unterbrochene Aktivität mit dieser ID.")
+            raise NotFound(tr("No interrupted activity with this ID."))
         if action == "discard":
             self.database.delete_activity(activity_id)
             return None
@@ -325,9 +326,9 @@ class RideService:
             self.database.update_activity(activity_id, status="incomplete", ended_at=ended)
             return self.export_fit(activity_id)
         if action != "resume":
-            raise RideError("Unbekannte Wiederherstellungsaktion.")
+            raise RideError(tr("Unknown recovery action."))
         if self.state != "idle":
-            raise RideError("Es läuft bereits eine Fahrt.")
+            raise RideError(tr("A ride is already in progress."))
         profile = self._require_profile()
         activity.pop("sync_status", None)
         route = load_route(activity["route_id"])
@@ -419,7 +420,7 @@ class RideService:
             self._save()
         except sqlite3.Error as exc:
             log.error("recording failed: %s", exc)
-            self._warn("Aufzeichnung fehlgeschlagen: Datenbank nicht beschreibbar. Speicherplatz prüfen.")
+            self._warn(tr("Recording failed: the database cannot be written. Check free disk space."))
         if int(ride.elapsed) % 60 == 0:
             self._check_disk()
 
@@ -432,7 +433,7 @@ class RideService:
     def _check_disk(self) -> None:
         self.config.data_dir.mkdir(parents=True, exist_ok=True)
         if shutil.disk_usage(self.config.data_dir).free < LOW_DISK_BYTES:
-            self._warn("Der Speicherplatz wird knapp (unter 200 MB frei).")
+            self._warn(tr("Disk space is running low (less than 200 MB free)."))
 
     async def control_trainer(self) -> None:
         ride, trainer = self.ride, self.devices.trainer
@@ -477,7 +478,7 @@ class RideService:
         if current == ConnectionState.LOST and kind not in self._lost:
             self._lost.add(kind)
             self.emit({"type": "connection_lost", "timestamp": self.wall(), "device": kind.value})
-            self._warn(f"{KIND_NAMES[kind]} hat die Verbindung verloren.")
+            self._warn(f"{tr(KIND_NAMES[kind])} hat die Verbindung verloren.")
             if self.ride:
                 self.database.add_event(self.ride.activity["id"], self.wall(), "connection_lost", kind.value)
                 if kind == DeviceKind.TRAINER and self.state == "running":

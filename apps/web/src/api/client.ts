@@ -1,10 +1,12 @@
+import { t } from "../i18n";
+
 let token: Promise<{ token: string; simulate: boolean }> | null = null;
 
 export class ApiError extends Error {}
 
 export function session(): Promise<{ token: string; simulate: boolean }> {
   token ??= fetch("/api/session").then((response) => {
-    if (!response.ok) throw new ApiError("Das Backend hat die Sitzung abgelehnt.");
+    if (!response.ok) throw new ApiError(t.api.sessionRejected);
     return response.json() as Promise<{ token: string; simulate: boolean }>;
   });
   token.catch(() => (token = null));
@@ -22,7 +24,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(path, { ...init, headers });
   } catch {
-    throw new ApiError("Backend nicht erreichbar. Läuft `leocycle`?");
+    throw new ApiError(t.api.unreachable);
   }
 }
 
@@ -39,13 +41,13 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     response = await send(path, init);
   }
   const payload = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(payload?.error?.message ?? `Fehler ${response.status}`);
+  if (!response.ok) throw new ApiError(payload?.error?.message ?? t.api.status(response.status));
   return payload as T;
 }
 
 export async function download(path: string, name: string): Promise<void> {
   const response = await send(path, {});
-  if (!response.ok) throw new ApiError((await response.json().catch(() => null))?.error?.message ?? "Download fehlgeschlagen.");
+  if (!response.ok) throw new ApiError((await response.json().catch(() => null))?.error?.message ?? t.api.downloadFailed);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;

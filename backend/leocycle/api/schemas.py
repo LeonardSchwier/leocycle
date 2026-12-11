@@ -22,6 +22,10 @@ class Profile(Strict):
     graphics_quality: Literal["low", "balanced", "high"] = "balanced"
 
 
+class Language(Strict):
+    language: Literal["en", "de"]
+
+
 class Camera(Strict):
     preferred_camera: Literal["first", "third"]
 

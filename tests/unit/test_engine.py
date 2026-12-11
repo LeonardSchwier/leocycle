@@ -110,8 +110,8 @@ def test_ftp_percent_targets_match_the_specification():
 def test_zones():
     assert [power_zone(w, 250) for w in (100, 180, 220, 260, 290, 360, 500)] == ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7"]
     assert power_zone(None, 250) is None
-    assert heart_zone(100, 200) == "HF1"
-    assert heart_zone(190, 200) == "HF5"
+    assert heart_zone(100, 200) == "HR1"
+    assert heart_zone(190, 200) == "HR5"
     assert heart_zone(150, None) is None
 
 

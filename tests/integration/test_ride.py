@@ -99,7 +99,7 @@ def test_losing_the_power_meter_warns_and_never_uses_trainer_power(harness):
     harness.advance(3)
     live = harness.service.telemetry()
     assert live["power"] is None and live["quality"]["power"] == "lost"
-    assert any("Powermeter" in m["message"] for m in harness.of_type("warning"))
+    assert any("Power meter" in m["message"] for m in harness.of_type("warning"))
     activity = harness.service.finish()
     last = records(harness, activity)[-1]
     assert (last["power"], last["trainer_power"]) == (None, 400)
@@ -160,11 +160,11 @@ def test_an_unfinished_activity_cannot_be_exported(harness):
 
 def test_ride_needs_a_profile_and_a_power_meter(tmp_path):
     bare = Harness(tmp_path)
-    with pytest.raises(RideError, match="Körpergewicht"):
+    with pytest.raises(RideError, match="body weight"):
         bare.service.start("talrunde")
     bare.database.save_profile(PROFILE)
     bare.meter.drop()
-    with pytest.raises(RideError, match="Powermeter"):
+    with pytest.raises(RideError, match="power meter"):
         bare.service.start("talrunde")
 
 

@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
-import type { DeviceKind, DeviceStatus, Segment } from "../api/types";
-
-export const DEVICE_NAMES: Record<DeviceKind, string> = { trainer: "Smart-Trainer", power_meter: "Powermeter", heart_rate: "Herzfrequenz" };
-export const STATE_NAMES: Record<DeviceStatus["state"], string> = {
-  disconnected: "Nicht verbunden", connecting: "Verbindet …", connected: "Verbunden", lost: "Verbindung verloren",
-};
+import type { DeviceStatus, Segment } from "../api/types";
+import { t } from "../i18n";
 
 export function Page({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   return (
@@ -31,11 +27,11 @@ export function Stat({ label, value, unit }: { label: string; value: ReactNode; 
 }
 
 export function Dot({ state }: { state: DeviceStatus["state"] }) {
-  return <span className={`dot dot-${state}`} title={STATE_NAMES[state]} />;
+  return <span className={`dot dot-${state}`} title={t.states[state]} />;
 }
 
 export function Loading({ error }: { error?: string }) {
-  return <p className={error ? "error-text" : "muted"}>{error ?? "Lädt …"}</p>;
+  return <p className={error ? "error-text" : "muted"}>{error ?? t.loading}</p>;
 }
 
 export function ProfileLine({ values, marker, height = 48 }: { values: number[]; marker?: number; height?: number }) {
@@ -44,7 +40,7 @@ export function ProfileLine({ values, marker, height = 48 }: { values: number[];
   const point = (value: number, i: number) => `${(i / (values.length - 1)) * 1000},${100 - ((value - low) / span) * 88}`;
   const line = values.map(point).join(" ");
   return (
-    <svg className="profile-line" viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ height }} role="img" aria-label="Höhenprofil">
+    <svg className="profile-line" viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ height }} role="img" aria-label={t.routes.profile}>
       <polygon points={`0,100 ${line} 1000,100`} />
       <polyline points={line} />
       {marker !== undefined && <line x1={marker * 1000} x2={marker * 1000} y1="0" y2="100" />}
@@ -61,7 +57,7 @@ export function WorkoutBars({ segments, ftp, current }: { segments: Segment[]; f
   const top = Math.max(150, ...parts.flatMap((part) => [part.from, part.to]));
   let x = 0;
   return (
-    <svg className="bars" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="Workout-Verlauf">
+    <svg className="bars" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label={t.workouts.chart}>
       {parts.map((part, i) => {
         const width = (part.weight / total) * 1000;
         const left = x;

@@ -5,6 +5,7 @@ import math
 import random
 import time
 
+from ..i18n import tr
 from ..models import (
     ConnectionState,
     DeviceError,
@@ -79,7 +80,7 @@ class SimTrainer(SimulatedAdapter, TrainerAdapter):
 
     def _record(self, name: str, value: float) -> None:
         if self.fail_commands or self.state != ConnectionState.CONNECTED:
-            raise DeviceError("Trainer ist nicht verbunden.")
+            raise DeviceError(tr("The trainer is not connected."))
         self.commands.append((name, value))
         del self.commands[:-200]
 

@@ -21,7 +21,7 @@ A local, offline-first 3D indoor cycling simulator for Linux and macOS: your pow
 </tr>
 </table>
 
-All pictures come from the running app with **simulated sensors** and are regenerated with `npm run screenshots`. The interface is in German.
+All pictures come from the running app with **simulated sensors** and are regenerated with `npm run screenshots`. The interface is in English by default and can be switched to German in the settings.
 
 Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
 

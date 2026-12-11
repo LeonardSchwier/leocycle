@@ -2,11 +2,12 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Activity, GarminStatus, Profile } from "../api/types";
 import { ProfileForm } from "../components/ProfileForm";
-import { syncName } from "../components/sync";
+import { LanguagePicker } from "../components/LanguagePicker";
 import { Loading, Page } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { clock, date } from "../lib/format";
 import { report } from "../lib/store";
+import { t } from "../i18n";
 
 function Uploads({ onUpload, busy, version }: { onUpload: (path: string) => void; busy: boolean; version: number }) {
   const { data, error } = useResource(`uploads:${version}`, () => api<{ activities: Activity[] }>("/api/activities"));
@@ -15,19 +16,19 @@ function Uploads({ onUpload, busy, version }: { onUpload: (path: string) => void
   const open = rides.filter((a) => !a.simulated && a.sync_status === null);
   return (
     <>
-      <h3>Vergangene Fahrten</h3>
-      {!rides.length && <p className="muted">Noch keine gespeicherten Fahrten.</p>}
+      <h3>{t.garmin.past}</h3>
+      {!rides.length && <p className="muted">{t.garmin.noRides}</p>}
       {rides.map((a) => (
         <div key={a.id} className="row found">
           <span className="grow">
             <strong>{a.name}</strong>
             <br />
-            <span className="muted">{date(a.started_at)} · {clock(a.duration_seconds)} · {a.simulated ? "Simulation, wird nicht hochgeladen" : syncName(a.sync_status)}</span>
+            <span className="muted">{date(a.started_at)} · {clock(a.duration_seconds)} · {a.simulated ? t.garmin.simulatedRide : t.garmin.status[a.sync_status ?? "none"]}</span>
           </span>
-          {!a.simulated && a.sync_status === null && <button onClick={() => onUpload(`queue/${a.id}`)} disabled={busy}>Hochladen</button>}
+          {!a.simulated && a.sync_status === null && <button onClick={() => onUpload(`queue/${a.id}`)} disabled={busy}>{t.garmin.upload}</button>}
         </div>
       ))}
-      {open.length > 1 && <button onClick={() => onUpload("queue")} disabled={busy}>Alle {open.length} neuen hochladen</button>}
+      {open.length > 1 && <button onClick={() => onUpload("queue")} disabled={busy}>{t.garmin.uploadAll(open.length)}</button>}
     </>
   );
 }
@@ -60,35 +61,34 @@ function Garmin() {
   if (!data) return <Loading error={error} />;
   return (
     <section className="card form">
-      <h2>Garmin Connect (optional)</h2>
+      <h2>{t.garmin.title}</h2>
       <p className="muted">
-        Inoffizielle Schnittstelle, die sich jederzeit ändern kann. Nur beim Anmelden und Hochladen wird das Internet benutzt. Die Sitzung liegt
-        im System-Schlüsselbund, das Passwort wird nicht gespeichert.
+        {t.garmin.about}
       </p>
       {data.mfa_pending ? (
         <div className="row">
-          <label>Bestätigungscode<input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" /></label>
-          <button className="primary" onClick={() => run("mfa", { code })} disabled={busy}>Bestätigen</button>
+          <label>{t.garmin.code}<input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" /></label>
+          <button className="primary" onClick={() => run("mfa", { code })} disabled={busy}>{t.garmin.confirm}</button>
         </div>
       ) : data.connected ? (
         <>
-          <p><strong>Verbunden.</strong> {data.uploaded} hochgeladen, {data.pending} ausstehend.</p>
+          <p><strong>{t.garmin.connected}</strong> {t.garmin.counts(data.uploaded, data.pending)}</p>
           {data.last_error && <p className="error-text">{data.last_error}</p>}
           <label className="check">
             <input type="checkbox" checked={data.auto_upload} onChange={(e) => run("settings", { auto_upload: e.target.checked })} />
-            Abgeschlossene Aktivitäten automatisch hochladen
+            {t.garmin.auto}
           </label>
           <div className="row">
-            <button onClick={() => run("sync")} disabled={busy}>Jetzt synchronisieren</button>
-            <button className="danger" onClick={() => run("disable")} disabled={busy}>Deaktivieren und Sitzung löschen</button>
+            <button onClick={() => run("sync")} disabled={busy}>{t.garmin.sync}</button>
+            <button className="danger" onClick={() => run("disable")} disabled={busy}>{t.garmin.disable}</button>
           </div>
           <Uploads onUpload={(path) => void run(path)} busy={busy} version={version} />
         </>
       ) : (
         <form onSubmit={login} className="form">
-          <label>E-Mail<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
-          <label>Passwort<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
-          <button type="submit" disabled={busy}>{busy ? "Anmeldung läuft …" : "Garmin aktivieren"}</button>
+          <label>{t.garmin.email}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
+          <label>{t.garmin.password}<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+          <button type="submit" disabled={busy}>{busy ? t.garmin.signingIn : t.garmin.enable}</button>
         </form>
       )}
     </section>
@@ -97,7 +97,8 @@ function Garmin() {
 
 export function Settings({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   return (
-    <Page title="Einstellungen">
+    <Page title={t.settings.title}>
+      <LanguagePicker />
       <div className="columns">
         <ProfileForm profile={profile} onSaved={onSaved} />
         <Garmin />

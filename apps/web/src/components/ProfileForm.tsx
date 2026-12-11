@@ -2,21 +2,25 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { Profile } from "../api/types";
 import { live, report } from "../lib/store";
+import { t } from "../i18n";
 
 type Draft = Record<keyof Profile, string>;
 
-const FIELDS: { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number }[] = [
-  { key: "weight_kg", label: "Körpergewicht (kg)", required: true, min: 30, max: 250 },
-  { key: "bike_weight_kg", label: "Fahrradgewicht (kg)", required: true, min: 4, max: 40 },
-  { key: "ftp_watts", label: "FTP (Watt, optional)", required: false, min: 50, max: 600 },
-  { key: "max_hr", label: "Maximalpuls (optional)", required: false, min: 100, max: 230 },
+type Field = { key: "weight_kg" | "bike_weight_kg" | "ftp_watts" | "max_hr"; label: string; required: boolean; min: number; max: number };
+type Choice = { key: "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] };
+
+const fields = (): Field[] => [
+  { key: "weight_kg", label: t.profile.weight, required: true, min: 30, max: 250 },
+  { key: "bike_weight_kg", label: t.profile.bikeWeight, required: true, min: 4, max: 40 },
+  { key: "ftp_watts", label: t.profile.ftp, required: false, min: 50, max: 600 },
+  { key: "max_hr", label: t.profile.maxHr, required: false, min: 100, max: 230 },
 ];
 
-const CHOICES: { key: "preferred_camera" | "rolling_profile" | "aero_profile" | "graphics_quality"; label: string; options: [string, string][] }[] = [
-  { key: "preferred_camera", label: "Kamera", options: [["third", "Third Person"], ["first", "First Person"]] },
-  { key: "rolling_profile", label: "Rollwiderstand", options: [["asphalt", "Asphalt"], ["rough_asphalt", "Rauer Asphalt"], ["gravel", "Schotter"]] },
-  { key: "aero_profile", label: "Sitzposition", options: [["hoods", "Griffe"], ["drops", "Unterlenker"], ["upright", "Aufrecht"]] },
-  { key: "graphics_quality", label: "Grafikqualität", options: [["balanced", "Balanced"], ["low", "Low"], ["high", "High"]] },
+const choices = (): Choice[] => [
+  { key: "preferred_camera", label: t.profile.camera, options: [["third", t.camera.third], ["first", t.camera.first]] },
+  { key: "rolling_profile", label: t.profile.rolling, options: [["asphalt", t.profile.asphalt], ["rough_asphalt", t.profile.roughAsphalt], ["gravel", t.profile.gravel]] },
+  { key: "aero_profile", label: t.profile.position, options: [["hoods", t.profile.hoods], ["drops", t.profile.drops], ["upright", t.profile.upright]] },
+  { key: "graphics_quality", label: t.profile.graphics, options: [["balanced", t.profile.balanced], ["low", t.profile.low], ["high", t.profile.high]] },
 ];
 
 export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
@@ -46,7 +50,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
         max_hr: draft.max_hr ? Math.round(numeric(draft.max_hr)) : null,
         max_speed_kmh: numeric(draft.max_speed_kmh),
       });
-      live.notify("info", "Profil gespeichert.");
+      live.notify("info", t.profile.saved);
       onSaved();
     } catch (error) {
       report(error);
@@ -55,17 +59,17 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
 
   return (
     <form className="card form" onSubmit={save}>
-      {FIELDS.map((field) => (
+      {fields().map((field) => (
         <label key={field.key}>
           {field.label}
           <input type="number" step="0.1" name={field.key} min={field.min} max={field.max} required={field.required} value={draft[field.key]} onChange={change(field.key)} />
         </label>
       ))}
       <label>
-        Maximale virtuelle Geschwindigkeit (km/h)
+        {t.profile.maxSpeed}
         <input type="number" min={30} max={120} required value={draft.max_speed_kmh} onChange={change("max_speed_kmh")} />
       </label>
-      {CHOICES.map((choice) => (
+      {choices().map((choice) => (
         <label key={choice.key}>
           {choice.label}
           <select value={draft[choice.key]} onChange={change(choice.key)}>
@@ -78,7 +82,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
         </label>
       ))}
       <button className="primary" type="submit">
-        Speichern
+        {t.save}
       </button>
     </form>
   );

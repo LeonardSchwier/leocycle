@@ -193,3 +193,4 @@ legend input { width: 4rem; }
   .page { padding: 1rem; }
   .workout-panel { width: 220px; }
 }
+.language { display: flex; gap: 0.5rem; align-items: center; }

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from ..i18n import tr
 from ..models import InvalidWorkout
 
 STEP_TYPES = ("warmup", "cooldown", "steady", "interval", "recovery", "repeat")
@@ -59,44 +60,44 @@ def repeat(count: int, steps: list[dict]) -> dict:
 
 def _number(value: Any, what: str, low: float, high: float) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float) or not low <= value <= high:
-        raise InvalidWorkout(f"{what} muss zwischen {low:g} und {high:g} liegen (ist: {value!r}).")
+        raise InvalidWorkout(tr("{what} must be between {low} and {high} (is: {value}).", what=what, low=f"{low:g}", high=f"{high:g}", value=repr(value)))
     return float(value)
 
 
 def _leaf(raw: dict, position: str) -> Segment:
     kind = raw.get("step_type")
     if kind not in STEP_TYPES or kind == "repeat":
-        raise InvalidWorkout(f"Schritt {position}: unbekannter Schritttyp {kind!r}.")
+        raise InvalidWorkout(tr("Step {step}: unknown step type {kind}.", step=position, kind=repr(kind)))
     duration, distance = raw.get("duration_seconds"), raw.get("distance_meters")
     if (duration is None) == (distance is None):
-        raise InvalidWorkout(f"Schritt {position}: genau eines von Dauer oder Distanz angeben.")
+        raise InvalidWorkout(tr("Step {step}: give exactly one of duration or distance.", step=position))
     if duration is not None:
-        duration = _number(duration, f"Schritt {position}: Dauer in Sekunden", 1, MAX_SECONDS)
+        duration = _number(duration, tr("Step {step}: duration in seconds", step=position), 1, MAX_SECONDS)
     else:
-        distance = _number(distance, f"Schritt {position}: Distanz in Metern", 10, 500_000)
+        distance = _number(distance, tr("Step {step}: distance in metres", step=position), 10, 500_000)
     target_type = raw.get("target_type", "none")
     if target_type not in TARGET_TYPES:
-        raise InvalidWorkout(f"Schritt {position}: unbekannte Zielart {target_type!r}.")
+        raise InvalidWorkout(tr("Step {step}: unknown target type {kind}.", step=position, kind=repr(target_type)))
     value = end = None
     if target_type != "none":
-        value = _number(raw.get("target_value"), f"Schritt {position}: Leistungsziel", 1, LIMITS[target_type])
+        value = _number(raw.get("target_value"), tr("Step {step}: power target", step=position), 1, LIMITS[target_type])
         if raw.get("target_value_end") is not None:
-            end = _number(raw["target_value_end"], f"Schritt {position}: Endziel", 1, LIMITS[target_type])
+            end = _number(raw["target_value_end"], tr("Step {step}: end target", step=position), 1, LIMITS[target_type])
     return Segment(kind, duration, distance, target_type, value, end, position)
 
 
 def flatten(steps: Any) -> list[Segment]:
     if not isinstance(steps, list) or not steps:
-        raise InvalidWorkout("Das Workout enthält keine Schritte.")
+        raise InvalidWorkout(tr("The workout has no steps."))
     segments: list[Segment] = []
     for index, raw in enumerate(steps, 1):
         if not isinstance(raw, dict):
-            raise InvalidWorkout(f"Schritt {index} ist ungültig.")
+            raise InvalidWorkout(tr("Step {step} is invalid.", step=index))
         if raw.get("step_type") == "repeat":
-            count = int(_number(raw.get("repeat_count"), f"Schritt {index}: Wiederholungen", 1, 100))
+            count = int(_number(raw.get("repeat_count"), tr("Step {step}: repetitions", step=index), 1, 100))
             children = raw.get("steps")
             if not isinstance(children, list) or not children or not all(isinstance(c, dict) for c in children):
-                raise InvalidWorkout(f"Schritt {index}: Wiederholung ohne gültige Schritte.")
+                raise InvalidWorkout(tr("Step {step}: repeat without valid steps.", step=index))
             inner = [_leaf(child, f"{index}.{i}") for i, child in enumerate(children, 1)]
             for round_number in range(1, count + 1):
                 segments.extend(
@@ -105,9 +106,9 @@ def flatten(steps: Any) -> list[Segment]:
         else:
             segments.append(_leaf(raw, str(index)))
         if len(segments) > MAX_SEGMENTS:
-            raise InvalidWorkout("Das Workout hat zu viele Schritte.")
+            raise InvalidWorkout(tr("The workout has too many steps."))
     if sum(s.duration_seconds or 0 for s in segments) > MAX_SECONDS:
-        raise InvalidWorkout("Das Workout ist länger als 12 Stunden.")
+        raise InvalidWorkout(tr("The workout is longer than 12 hours."))
     return segments
 
 
