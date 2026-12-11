@@ -67,6 +67,8 @@ test("a free ride shows live values, switches camera, pauses and ends as a FIT f
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Save & finish" }).click();
   await expect(page.getByRole("button", { name: "Export FIT" })).toBeVisible();
+  await page.getByRole("group", { name: "Power" }).hover();
+  await expect(page.locator(".chart-label").first()).toHaveText(/^\d+ W · \d+:\d\d$/);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export FIT" }).click()]);
   const file = readFileSync(await download.path());
   expect(file.subarray(8, 12).toString()).toBe(".FIT");

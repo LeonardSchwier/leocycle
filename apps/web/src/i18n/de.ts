@@ -84,7 +84,7 @@ export const de: Strings = {
     one: "Aktivität", confirmDelete: (name: string) => `"${name}" endgültig löschen? Auch die FIT-Datei wird entfernt.`,
     queued: "An die Garmin-Warteschlange übergeben.", exportFit: "FIT exportieren", toGarmin: "Zu Garmin hochladen", ascent: "Höhenmeter", averageSpeed: "Ø Tempo",
     maxPower: "Max. Leistung", averageHeartRate: "Ø Puls", maxHeartRate: "Max. Puls", averageCadence: "Ø Kadenz", work: "Arbeit", ftpThen: "FTP damals",
-    power: "Leistung", heartRate: "Herzfrequenz", elevation: "Höhe",
+    power: "Leistung", heartRate: "Herzfrequenz", elevation: "Höhe", minutes: "Min.", alreadyUploaded: "Bereits zu Garmin Connect hochgeladen", uploadInProgress: "Upload läuft",
   },
   deviceList: {
     title: "Geräte", connectSimulated: "Alle simulierten verbinden", scan: "Geräte suchen", scanning: "Suche läuft …",

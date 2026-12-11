@@ -82,7 +82,7 @@ export const en = {
     one: "Activity", confirmDelete: (name: string) => `Permanently delete "${name}"? The FIT file is removed as well.`,
     queued: "Added to the Garmin queue.", exportFit: "Export FIT", toGarmin: "Upload to Garmin", ascent: "Climbing", averageSpeed: "Avg speed",
     maxPower: "Max power", averageHeartRate: "Avg heart rate", maxHeartRate: "Max heart rate", averageCadence: "Avg cadence", work: "Work", ftpThen: "FTP at the time",
-    power: "Power", heartRate: "Heart rate", elevation: "Elevation",
+    power: "Power", heartRate: "Heart rate", elevation: "Elevation", minutes: "min", alreadyUploaded: "Already uploaded to Garmin Connect", uploadInProgress: "Upload in progress",
   },
   deviceList: {
     title: "Devices", connectSimulated: "Connect all simulated", scan: "Search for devices", scanning: "Searching …",

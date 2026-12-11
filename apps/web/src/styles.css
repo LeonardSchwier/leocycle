@@ -131,7 +131,17 @@ legend input { width: 4rem; }
 .zone-6 { fill: #d83b34; }
 
 .chart figcaption { display: flex; justify-content: space-between; }
-.chart svg { width: 100%; height: 120px; }
+.chart-plot { position: relative; }
+.chart-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart svg { display: block; width: 100%; height: 120px; }
+.chart-guide { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--muted); pointer-events: none; }
+.chart-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text); border: 2px solid var(--bg); box-sizing: border-box; pointer-events: none; }
+.chart-label { position: absolute; top: 0; margin-left: 8px; padding: 0.1rem 0.4rem; border-radius: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--muted); font-size: 0.8rem; white-space: nowrap; pointer-events: none; }
+.chart-label.flip { transform: translateX(-100%); margin-left: -8px; }
+.chart-axis { position: relative; height: 1.2rem; margin-top: 0.2rem; font-size: 0.75rem; color: var(--muted); }
+.chart-axis span { position: absolute; top: 0; transform: translateX(-50%); }
+.chart-axis span:first-child { transform: none; }
+.chart-axis .chart-unit { right: 0; transform: none; }
 .chart path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .line-power { stroke: var(--accent); }
 .line-heart { stroke: #d83b34; }

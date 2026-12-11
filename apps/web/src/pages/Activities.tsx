@@ -1,6 +1,7 @@
 import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
 import { FtpEstimateCard } from "../components/FtpEstimate";
+import { uploadButtonState } from "../lib/garmin";
 import { Chart, Loading, Page, Stat } from "../components/ui";
 import { useResource } from "../hooks/effects";
 import { demo } from "../lib/base";
@@ -37,6 +38,9 @@ export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp:
   const garmin = useResource("garmin", () => (demo ? Promise.resolve(null) : api<GarminStatus>("/api/garmin/status")));
   if (!data) return <Page title={t.activities.one}><Loading error={error} /></Page>;
   const { activity: a, records } = data;
+  const times = records.map((r) => r.elapsed);
+  const showUpload = !demo && garmin.data?.connected && !a.simulated;
+  const uploadState = uploadButtonState(a.sync_status);
 
   async function exportFit() {
     try {
@@ -74,7 +78,12 @@ export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp:
       actions={
         <>
           {demo ? <span className="muted">{t.demo.fitExport}</span> : <button className="primary" onClick={exportFit}>{t.activities.exportFit}</button>}
-          {!demo && garmin.data?.connected && !a.simulated && <button onClick={upload}>{t.activities.toGarmin}</button>}
+          {showUpload && (
+            <>
+              {uploadState !== "available" && <span className="muted">{uploadState === "uploaded" ? t.activities.alreadyUploaded : t.activities.uploadInProgress}</span>}
+              <button onClick={upload} disabled={uploadState !== "available"}>{t.activities.toGarmin}</button>
+            </>
+          )}
           <button className="danger" onClick={remove}>{t.delete}</button>
         </>
       }
@@ -101,9 +110,9 @@ export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp:
         {a.ftp_at_activity !== null && <Stat label={t.activities.ftpThen} value={a.ftp_at_activity} unit="W" />}
       </section>
       <FtpEstimateCard activity={a} ftp={ftp} onAccepted={onProfileChanged} />
-      <Chart title={t.activities.power} unit="W" className="line-power" values={records.map((r) => r.power)} />
-      <Chart title={t.activities.heartRate} unit="bpm" className="line-heart" values={records.map((r) => r.heart_rate)} />
-      <Chart title={t.activities.elevation} unit="m" className="line-height" values={records.map((r) => r.elevation)} />
+      <Chart title={t.activities.power} unit="W" className="line-power" times={times} values={records.map((r) => r.power)} />
+      <Chart title={t.activities.heartRate} unit="bpm" className="line-heart" times={times} values={records.map((r) => r.heart_rate)} />
+      <Chart title={t.activities.elevation} unit="m" className="line-height" times={times} values={records.map((r) => r.elevation)} />
     </Page>
   );
 }
