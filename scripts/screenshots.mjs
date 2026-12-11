@@ -37,6 +37,13 @@ try {
       await page.screenshot({ path: path.join(OUT, `${name}-${colorScheme}.png`) });
     }
   };
+  await page.route("**/api/profile", (route) => route.fulfill({ json: { profile: null, workout_ftp_watts: null } }));
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.locator(".hero-scene canvas")).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(4000);
+  await page.screenshot({ path: path.join(OUT, "welcome.png") });
+  await page.unroute("**/api/profile");
   await both("dashboard", "/", () => expect(page.getByText("Recent activities")).toBeVisible());
   await both("workouts", "/workouts", () => expect(page.getByRole("heading", { name: "Sweet Spot 3×12" })).toBeVisible());
   await both("world", "/world", () => expect(page.locator(".map")).toBeVisible());
