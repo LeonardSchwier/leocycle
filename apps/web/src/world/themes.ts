@@ -154,6 +154,25 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.6,
     avenue: null,
   },
+  franconia: {
+    ground: [0x7c9a4c, 0x3f5e3a, 0xcdb768, 0x93a062, 0xb0a38c, 0xd9c89a, 0x3f6f86, 0x8f9a58],
+    rock: 0xb39a7c,
+    walls: [0xd9b88f, 0xc9a57a, 0xf0e6d2, 0xe4d1ae, 0xb88b62],
+    roofs: [0xa8432f, 0xb44e36, 0x96392a],
+    gabled: true,
+    window: { width: 0.85, height: 1.15, gap: 2.6, colour: 0x3a3a3a },
+    balcony: null,
+    stone: 0xb79d7a,
+    verge: 0xc2b48e,
+    tufts: 1.1,
+    flowers: 0xf0e04a,
+    shutter: 0x5a6f4a,
+    trees: { forest: [["scots", 0.6], ["leafy", 0.4]], single: "leafy", treeScale: 1.05 },
+    peaks: null,
+    treeline: 0x546e55,
+    gardens: 1.5,
+    avenue: null,
+  },
 };
 
 export const themeFor = (name: string): Theme => THEMES[name] ?? THEMES.brandenburg;
