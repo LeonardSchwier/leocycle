@@ -4,6 +4,7 @@ import { Cyclist } from "./cyclist";
 import { nextDetail } from "./detail";
 import { RoadPath, seeded, shortestDelta, wrap } from "./path";
 import { RealScenery } from "./real";
+import { wind } from "./materials";
 import { HORIZON, sky, SUN, surroundings } from "./sky";
 import { themeFor } from "./themes";
 import { ChunkStreamer, SceneryKit } from "./scenery";
@@ -104,6 +105,9 @@ export class World {
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const canvas = this.renderer.domElement;
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -198,6 +202,7 @@ export class World {
 
   frame(seconds: number, motion: Motion) {
     const speed = motion.moving ? motion.speed : 0;
+    wind.value += seconds;
     const target = motion.position + speed * Math.min(motion.age, 0.6);
     this.distance += speed * seconds;
     const error = shortestDelta(this.distance, target, this.path.length);

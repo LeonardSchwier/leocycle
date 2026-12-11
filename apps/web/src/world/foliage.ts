@@ -154,7 +154,7 @@ export function tuft(bloom: boolean): THREE.BufferGeometry {
       }
     }
   };
-  for (let i = 0; i < (bloom ? 4 : 9); i++) {
+  for (let i = 0; i < (bloom ? 4 : 14); i++) {
     const [x, z] = [(random() - 0.5) * 0.5, (random() - 0.5) * 0.5];
     const height = 0.14 + random() * 0.2;
     const [lx, lz] = [(random() - 0.5) * 0.16, (random() - 0.5) * 0.16];

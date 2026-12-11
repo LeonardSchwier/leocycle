@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoadPath, SEA_DEPTH, seeded } from "./path";
 import { tree, tuft } from "./foliage";
+import { surface, swaying } from "./materials";
 import { grain } from "./texture";
 
 export const CHUNK_METRES = 250;
@@ -31,9 +32,12 @@ function painted(parts: Part[]): THREE.BufferGeometry {
 export class SceneryKit {
   readonly grass = grain(5, 176, 0.6);
   readonly asphalt = grain(9, 172, 0.15);
+  readonly smooth = grain(13, 0, 1);
   readonly solid = new THREE.MeshLambertMaterial({ vertexColors: true });
-  readonly ground = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: this.grass });
-  readonly road = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, map: this.asphalt });
+  readonly foliage = swaying(0.018, 1);
+  readonly blades = swaying(0.22, 0.04);
+  readonly ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide });
+  readonly road = surface("road", this.smooth, this.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
   readonly pine = tree("pine", true);
   readonly pineFar = tree("pine", false);
   readonly spruce = tree("spruce", true);
@@ -149,7 +153,7 @@ function tarmac(path: RoadPath, from: number, to: number): THREE.BufferGeometry 
   for (let i = 0; i < steps; i++) {
     const a = from + i * length;
     const grain = 0.94 + 0.1 * Math.abs(Math.sin(a * 1.7));
-    band(a, a + length, -HALF_ROAD, HALF_ROAD, 0.02, new THREE.Color(0x4a4d52).multiplyScalar(grain));
+    band(a, a + length, -HALF_ROAD, HALF_ROAD, 0.02, new THREE.Color(0x56585c).multiplyScalar(grain));
     for (const edge of [-HALF_ROAD + 0.25, HALF_ROAD - 0.37]) band(a, a + length, edge, edge + 0.12, 0.035, white);
   }
   for (let a = Math.ceil(from / 9) * 9; a < to; a += 9) band(a, a + 3, -0.07, 0.07, 0.035, white);
@@ -229,7 +233,7 @@ function plant(path: RoadPath, kit: SceneryKit, start: number, density: number, 
     ]
       .filter(({ placed }) => placed.length)
       .map(({ geometry, placed, shadow }) => {
-        const mesh = new THREE.InstancedMesh(geometry, kit.solid, placed.length);
+        const mesh = new THREE.InstancedMesh(geometry, [kit.house, kit.post, kit.bale, kit.rock].includes(geometry) ? kit.solid : kit.foliage, placed.length);
         placed.forEach(([matrix, tint], i) => {
           mesh.setMatrixAt(i, matrix);
           mesh.setColorAt(i, new THREE.Color(tint, tint, tint));

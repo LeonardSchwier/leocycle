@@ -15,6 +15,7 @@ export interface Theme {
   alps: boolean;
   treeline: number | null;
   gardens: number;
+  avenue: number | null;
 }
 
 export type TreeKind = "pine" | "spruce" | "leafy" | "olive" | "scots";
@@ -37,11 +38,12 @@ export const THEMES: Record<string, Theme> = {
     alps: false,
     treeline: null,
     gardens: 1.6,
+    avenue: null,
   },
   berlin: {
-    ground: [0x6d9a4c, 0x3f6b38, 0xa9a468, 0xa3a3a0, 0x9b9a96, 0xcdbd93, 0x4a6f86, 0x7f8a5c],
+    ground: [0x74935a, 0x45663f, 0xa9a468, 0xa3a3a0, 0x9b9a96, 0xcdbd93, 0x4a6f86, 0x7f8a5c],
     rock: 0x9b9a96,
-    walls: [0xefe7d6, 0xe8d9b4, 0xd9c7bb, 0xf2efe8, 0xc9cfd0],
+    walls: [0xd6cbb6, 0xcdb891, 0xc2a798, 0xdad3c8, 0xa9b0b2, 0xb9a48c],
     roofs: [0x45474d, 0x55585e, 0x6e4a40],
     gabled: false,
     window: { width: 1, height: 1.8, gap: 2.4, colour: 0x39424f },
@@ -55,9 +57,10 @@ export const THEMES: Record<string, Theme> = {
     alps: false,
     treeline: 0x5d7a68,
     gardens: 1,
+    avenue: 13,
   },
   brandenburg: {
-    ground: [0x7d9c4a, 0x44603a, 0xc9b66a, 0x8f9a66, 0xa89c86, 0xd8c690, 0x3f647c, 0x9a9660],
+    ground: [0x86985a, 0x4a6040, 0xc9b66a, 0x8f9a66, 0xa89c86, 0xd8c690, 0x3f647c, 0x9a9660],
     rock: 0xa89c86,
     walls: [0xa5533d, 0xb5664a, 0xe9e0cb, 0xd8c9a8],
     roofs: [0x9c4231, 0x8a3b2e, 0x55585e],
@@ -73,9 +76,10 @@ export const THEMES: Record<string, Theme> = {
     alps: false,
     treeline: 0x4e6b57,
     gardens: 1.6,
+    avenue: null,
   },
   bavaria: {
-    ground: [0x63b23f, 0x2f5d33, 0xb9bd55, 0x87a860, 0x9d968a, 0xcfc29a, 0x2f7f9e, 0x6f9a45],
+    ground: [0x6e9c4a, 0x34583a, 0xaeb35e, 0x87a860, 0x9d968a, 0xcfc29a, 0x2f7f9e, 0x6f9a45],
     rock: 0x9d968a,
     walls: [0xfbf8ef, 0xf6efdc, 0xfdfdfa, 0xf1dfa8],
     roofs: [0x8e3f2c, 0x6f3a2a, 0xa34b32],
@@ -91,6 +95,7 @@ export const THEMES: Record<string, Theme> = {
     alps: true,
     treeline: null,
     gardens: 1.4,
+    avenue: null,
   },
 };
 
