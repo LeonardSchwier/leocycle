@@ -98,10 +98,11 @@ export function RoutesPage({ title }: { title: string }) {
   if (!data) return <Page title={title}><Loading error={error} /></Page>;
   const routes = generated ? [...data.routes, generated] : data.routes;
   const route = routes.find((r) => r.id === selected) ?? routes[0];
+  const region = data.regions.find((r) => r.id === route.region) ?? data.regions[0];
   return (
     <Page title={title}>
       <p className="muted">
-        {t.routes.region} <strong>{data.regions[0].name}</strong>: {data.regions[0].description}
+        {t.routes.region} <strong>{region.name}</strong>: {region.description}
       </p>
       <div className="columns">
         <div className="side">

@@ -97,7 +97,7 @@ export interface RouteDetail extends RouteSummary {
   x: number[];
   y: number[];
   z: number[];
-  biomes: { from_m: number; kind: "village" | "field" | "meadow" | "forest" }[];
+  biomes: { from_m: number; kind: "village" | "field" | "meadow" | "forest" | "coast" | "alpine" }[];
 }
 
 export interface WorkoutState {

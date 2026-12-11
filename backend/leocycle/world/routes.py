@@ -74,9 +74,39 @@ HANDBUILT = (
         seed=37,
         start_points=((N_("Village square"), 0.0), (N_("Foot of the pass"), 0.12)),
     ),
+    RouteSpec(
+        id="kuestenstrasse",
+        name=N_("Coast Road"),
+        region="coast",
+        description=N_("Nearly flat along the sea, with beaches and a harbour village."),
+        length_m=10000,
+        harmonics=((2, 0.18, 2.4), (3, 0.05, 0.2), (5, 0.03, 1.7)),
+        elevation=((0.0, 104), (0.18, 101), (0.3, 112), (0.45, 103), (0.62, 100), (0.78, 109), (0.9, 102), (1.0, 104)),
+        biomes=((0.0, "village"), (0.07, "coast"), (0.5, "meadow"), (0.66, "coast")),
+        seed=41,
+        start_points=((N_("Harbour"), 0.0), (N_("Beach"), 0.2)),
+    ),
+    RouteSpec(
+        id="gletscherrunde",
+        name=N_("Glacier Loop"),
+        region="highlands",
+        description=N_("Up above the tree line to the rocks and snow fields."),
+        length_m=14000,
+        harmonics=((2, 0.12, 0.9), (3, 0.09, 3.9), (4, 0.04, 0.5)),
+        elevation=(
+            (0.0, 600), (0.1, 615), (0.24, 700), (0.36, 815), (0.46, 880),
+            (0.56, 850), (0.64, 890), (0.78, 735), (0.9, 622), (1.0, 600),
+        ),
+        biomes=((0.0, "village"), (0.08, "forest"), (0.28, "alpine"), (0.72, "forest"), (0.92, "meadow")),
+        seed=53,
+    ),
 )
 
-REGIONS = ({"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},)
+REGIONS = (
+    {"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},
+    {"id": "coast", "name": N_("Coast"), "description": N_("Sea, beaches and gentle roads.")},
+    {"id": "highlands", "name": N_("Highlands"), "description": N_("Long climbs above the tree line.")},
+)
 
 GENERATED_ID = re.compile(r"^gen-(\d{1,9})-(\d{1,2})-([012])$")
 HILL_METRES = (12.0, 55.0, 140.0)

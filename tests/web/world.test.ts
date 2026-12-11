@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
+import { MAX_STEP, nextDetail, RATIO_FLOOR } from "../../apps/web/src/world/detail";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
 
 function circle(length: number): RouteDetail {
@@ -55,5 +56,37 @@ describe("formatting", () => {
     expect(clock(3725.9)).toBe("01:02:05");
     expect(short(59.2)).toBe("1:00");
     expect([parseDuration("5"), parseDuration("1:30"), parseDuration("x"), parseDuration("1:90")]).toEqual([300, 90, null, null]);
+  });
+});
+
+describe("new landscapes", () => {
+  const coast = new RoadPath({ ...circle(2000), biomes: [{ from_m: 0, kind: "coast" }] });
+  const alpine = new RoadPath({ ...circle(2000), biomes: [{ from_m: 0, kind: "alpine" }] });
+
+  it("drops to the sea on one side and rises into the mountains", () => {
+    expect(coast.ground(300, -120).y).toBeLessThan(coast.point(300).y - 5);
+    expect(alpine.ground(300, 180).y).toBeGreaterThan(alpine.point(300).y + 10);
+  });
+
+  it("uses simpler trees far from the road", () => {
+    const scene = new THREE.Scene();
+    const kit = new SceneryKit();
+    const streamer = new ChunkStreamer(scene, new RoadPath({ ...circle(2000), biomes: [{ from_m: 0, kind: "forest" }] }), kit, { ahead: 250, density: 1, shadows: false });
+    streamer.update(0, 10);
+    const used = scene.children.flatMap((group) => group.children).map((child) => (child as THREE.InstancedMesh).geometry);
+    expect(used).toContain(kit.pineFar);
+    streamer.dispose();
+    kit.dispose();
+  });
+});
+
+describe("automatic detail", () => {
+  it("lowers the resolution first and the scenery only after that, and recovers resolution", () => {
+    let detail = { ratio: 1, step: 0 };
+    for (let i = 0; i < 4; i++) detail = nextDetail(10, 30, 1, detail);
+    expect(detail).toEqual({ ratio: RATIO_FLOOR, step: 0 });
+    for (let i = 0; i < 5; i++) detail = nextDetail(10, 30, 1, detail);
+    expect(detail.step).toBe(MAX_STEP);
+    expect(nextDetail(60, 30, 1, detail).ratio).toBeGreaterThan(RATIO_FLOOR);
   });
 });

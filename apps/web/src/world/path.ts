@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { RouteDetail } from "../api/types";
 
+export const SEA_DEPTH = 6;
+
 export function wrap(value: number, length: number): number {
   return ((value % length) + length) % length;
 }
@@ -41,12 +43,18 @@ export class RoadPath {
   ground(distance: number, lateral: number, out = new THREE.Vector3()): THREE.Vector3 {
     this.offset(distance, lateral, out);
     const away = Math.abs(lateral);
+    const kind = this.biome(distance);
+    if (kind === "coast" && lateral < -8) {
+      out.y = Math.max(out.y - 0.08 - (away - 8) * 0.22, this.lowest - SEA_DEPTH);
+      return out;
+    }
     const weight = Math.min(Math.max((away - 8) / 80, 0), 1);
     const noise =
       Math.sin(out.x * 0.011 + 1.3) * Math.cos(out.z * 0.013) +
       0.5 * Math.sin((out.x + out.z) * 0.027) +
       0.25 * Math.sin((out.x - out.z) * 0.071);
-    out.y += -0.08 + noise * 11 * weight - Math.max(away - 100, 0) * 0.035;
+    const rise = kind === "alpine" ? Math.max(away - 25, 0) * 0.16 : -Math.max(away - 100, 0) * 0.035;
+    out.y += -0.08 + noise * (kind === "coast" ? 2 : 11) * weight + rise;
     return out;
   }
 

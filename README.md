@@ -29,7 +29,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 ## Features
 
-- Free ride on three hand-made routes and reproducible random loops, first and third person, automatic steering
+- Free ride on five hand-made routes (valley, forest, mountain pass, coast, glacier) and reproducible random loops, first and third person, automatic steering
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data

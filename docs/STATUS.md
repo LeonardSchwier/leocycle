@@ -49,16 +49,15 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 5 Recording and FIT | Done |
 | 6 Offline and desktop | Service worker and Tauri shell; launched on Linux (virtual display), not on macOS; backend installed separately |
 | 7 Garmin | Built, never run against Garmin |
-| 8 World expansion | Only reproducible random loops and chunk streaming |
+| 8 World expansion | Three regions, five routes, random loops, textures, simpler trees far away |
 
 ## Other requirements, where they differ
 
 | Spec | Difference |
 |---|---|
 | 3, 6.1 | The KICKR SNAP has no FTMS; it is driven with Wahoo's unpublished protocol |
-| 9.6 | No image textures (vertex colours), sky is a gradient dome, no explicit level of detail |
+| 9.6 | Textures are generated noise, not photographs; the sky is a gradient dome |
 | 12.3 | No IndexedDB |
-| 16.4 | Three profiles and automatic render resolution; no automatic profile switching |
 | 17.2 | A hard-killed backend cannot unload the trainer; it is set flat as soon as it connects again |
 | 18.3 | Hardware checklist written, not executed |
 | 18.5 | 90-minute workout covered in virtual time for the backend; browser memory only by a chunk-streaming test |

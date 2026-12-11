@@ -12,4 +12,3 @@ Progress against the specification is in [docs/STATUS.md](docs/STATUS.md). This 
 - [ ] **Import a FIT workout exported by Garmin Connect.** So far only files written with the FIT SDK are tested.
 - [ ] **Bundle the backend into the desktop app** so it needs no separate install.
 - [ ] **Check what the KICKR SNAP does when the backend is killed hard.** leocycle sets it flat on the next connect.
-- [ ] **More regions and scenery** with textures and levels of detail (spec phase 8).

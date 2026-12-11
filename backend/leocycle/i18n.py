@@ -4,6 +4,16 @@ LANGUAGES = ("en", "de")
 DEFAULT_LANGUAGE = "en"
 
 GERMAN: dict[str, str] = {
+    'Coast Road': 'Küstenstraße',
+    'Nearly flat along the sea, with beaches and a harbour village.': 'Fast eben am Meer entlang, mit Stränden und einem Hafendorf.',
+    'Harbour': 'Hafen',
+    'Beach': 'Strand',
+    'Glacier Loop': 'Gletscherrunde',
+    'Up above the tree line to the rocks and snow fields.': 'Über die Baumgrenze hinauf zu Felsen und Schneefeldern.',
+    'Coast': 'Küste',
+    'Sea, beaches and gentle roads.': 'Meer, Strände und sanfte Straßen.',
+    'Highlands': 'Hochgebirge',
+    'Long climbs above the tree line.': 'Lange Anstiege über die Baumgrenze.',
     '30 very easy minutes to spin your legs out.': '30 Minuten sehr leicht, zum Ausfahren.',
     'A flat loop through fields and meadows.': 'Flache Runde durch Felder und Wiesen.',
     'A ride is already in progress.': 'Es läuft bereits eine Fahrt.',

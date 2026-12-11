@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Camera, Profile, RouteDetail } from "../api/types";
 import { Cyclist } from "./cyclist";
+import { nextDetail } from "./detail";
 import { RoadPath, seeded, shortestDelta, wrap } from "./path";
 import { ChunkStreamer, SceneryKit } from "./scenery";
 
@@ -87,6 +88,7 @@ export class World {
   private distance: number;
   private placed = false;
   private ratio: number;
+  private step = 0;
   private frames = 0;
   private measured = 0;
 
@@ -160,13 +162,20 @@ export class World {
     this.frames = this.measured = 0;
     this.container.dataset.fps = fps.toFixed(0);
     this.container.dataset.chunks = String(this.chunks.size);
+    this.container.dataset.detail = String(this.step);
     const ceiling = Math.min(window.devicePixelRatio, this.quality.ratio);
-    const next = fps < this.quality.fps - 4 ? this.ratio - 0.15 : fps > this.quality.fps + 12 ? this.ratio + 0.1 : this.ratio;
-    const bounded = Math.min(Math.max(next, 0.5), ceiling);
-    if (bounded === this.ratio) return;
-    this.ratio = bounded;
-    this.renderer.setPixelRatio(bounded);
+    const next = nextDetail(fps, this.quality.fps, ceiling, { ratio: this.ratio, step: this.step });
+    if (next.step > this.step) this.simplify(next.step);
+    if (next.ratio === this.ratio) return;
+    this.ratio = next.ratio;
+    this.renderer.setPixelRatio(next.ratio);
     this.resize();
+  }
+
+  private simplify(step: number) {
+    this.step = step;
+    if (step === 1) this.sun.castShadow = false;
+    else this.chunks.reduce();
   }
 
   frame(seconds: number, motion: Motion) {
