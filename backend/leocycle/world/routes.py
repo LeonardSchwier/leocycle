@@ -114,6 +114,7 @@ REGIONS = (
     {"id": "brandenburg", "name": N_("Brandenburg"), "description": N_("Flat roads between lakes, forests and the river Spree.")},
     {"id": "bavaria", "name": N_("Bavaria"), "description": N_("From the city to the lakes south of Munich.")},
     {"id": "franconia", "name": N_("Franconia"), "description": N_("Rolling farmland, villages and the Main-Danube canal in Middle Franconia.")},
+    {"id": "hamburg", "name": N_("Hamburg"), "description": N_("From the port city along the Elbe into the Schleswig-Holstein countryside.")},
     {"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},
     {"id": "coast", "name": N_("Coast"), "description": N_("Sea, beaches and gentle roads.")},
     {"id": "highlands", "name": N_("Highlands"), "description": N_("Long climbs above the tree line.")},
@@ -185,6 +186,11 @@ REAL = (
         67, False, (("Kochel", 0.0), (N_("Kesselberg"), 0.058), (N_("Lake Walchensee"), 0.14)),
     ),
     _real("roth", N_("Roth Long Distance"), "franconia", N_("One lap of the long-distance triathlon bike course around Roth and Hilpoltstein, with the famous climb through Hilpoltstein."), 68, False, (("Eckersmühlen", 0.0),)),
+    _real(
+        "hamburg-classic", N_("Hamburg City Classic"), "hamburg",
+        N_("The course of Hamburg's big amateur road race, from the city centre out into the countryside and back."),
+        69, False, ((N_("City centre"), 0.0),),
+    ),
     _real("muenchen-starnberg", N_("Munich to Lake Starnberg"), "bavaria", N_("From Munich through the forests to Lake Starnberg, and back."), 66, True, ((N_("Munich"), 0.0), (N_("Starnberg"), 0.5))),
 )
 

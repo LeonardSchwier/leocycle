@@ -39,7 +39,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 ## Features
 
-- Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner, a **long distance** lap around Roth and Hilpoltstein, **Munich to Lake Starnberg** and the **Kesselberg** loop from Kochel over the Walchensee and the Jachenau, each with the look of its region
+- Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner, a **long distance** lap around Roth and Hilpoltstein, the **Hamburg City Classic** from the city centre into the countryside, **Munich to Lake Starnberg** and the **Kesselberg** loop from Kochel over the Walchensee and the Jachenau, each with the look of its region
 - Five invented routes and reproducible random loops; first and third person, automatic steering
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter

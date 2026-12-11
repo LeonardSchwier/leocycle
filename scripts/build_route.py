@@ -94,6 +94,20 @@ ROUTES = {
         "feature_reach": 80,
         "landmarks": [],
     },
+    "hamburg-classic": {
+        "waypoints": [
+            (53.5595, 9.9920), (53.5600, 9.9500), (53.5635, 9.9300), (53.5704, 9.8996), (53.5730, 9.8600), (53.5997, 9.8426),
+            (53.6560, 9.7990), (53.6303, 9.7388), (53.5900, 9.7060), (53.5845, 9.7440), (53.5800, 9.7900), (53.5660, 9.7880),
+            (53.5600, 9.8150), (53.5465, 9.8890), (53.5459, 9.9174), (53.5497, 9.9620), (53.5485, 9.9800), (53.5513, 10.0007),
+            (53.5595, 9.9920),
+        ],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
+        "out_and_back": False,
+        "elevation": "terrarium",
+        "building_reach": 30,
+        "feature_reach": 150,
+        "landmarks": [],
+    },
     "esporles": {
         "waypoints": [(39.6692, 2.5776), (39.6665, 2.5560), (39.6273, 2.5283), (39.6201, 2.6247), (39.6692, 2.5776)],
         "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
