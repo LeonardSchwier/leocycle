@@ -43,6 +43,7 @@ UNATTENDED_PAUSE_SECONDS = 30.0
 LOW_DISK_BYTES = 200 * 1024 * 1024
 OPEN_STATES = ("recording", "paused")
 PROGRESS_CHECK_SECONDS = 10
+FINISH_TOLERANCE_M = 0.01
 
 KIND_NAMES = {DeviceKind.TRAINER: N_("Trainer"), DeviceKind.POWER_METER: N_("Power meter"), DeviceKind.HEART_RATE: N_("Heart rate sensor")}
 
@@ -86,6 +87,14 @@ class Ride:
     @property
     def position(self) -> float:
         return self.activity["route_start_m"] + self.distance
+
+    @property
+    def finished(self) -> bool:
+        return self.route.spec.one_way and self.position >= self.route.spec.length_m - FINISH_TOLERANCE_M
+
+    @property
+    def grade(self) -> float:
+        return 0.0 if self.finished else self.route.grade_at(self.position)
 
     def accumulate(self, record: dict) -> None:
         self.power.add(record.get("power"))
@@ -184,7 +193,7 @@ class RideService:
             "erg": bool(workout and erg),
             "world_region_id": route.spec.region,
             "route_id": route.spec.id,
-            "route_start_m": float(start_m) % route.spec.length_m,
+            "route_start_m": route.clamp(float(start_m)),
             "fit_file_path": None,
             "simulated": simulated,
         }
@@ -400,10 +409,13 @@ class RideService:
         now = self.clock()
         for window in ride.rolling.values():
             window.add(now, power.value)
-        grade = ride.route.grade_at(ride.position)
         before = ride.speed
-        ride.speed = step_speed(ride.speed, power.value or 0.0, grade, ride.params, dt)
+        ride.speed = step_speed(ride.speed, power.value or 0.0, ride.grade, ride.params, dt)
         travelled = (before + ride.speed) / 2 * dt
+        if ride.route.spec.one_way:
+            remaining = max(ride.route.spec.length_m - ride.position, 0.0)
+            if travelled >= remaining:
+                travelled, ride.speed = remaining, 0.0
         ride.distance += travelled
         ride.elapsed += dt
         height = ride.route.elevation_at(ride.position)
@@ -429,7 +441,7 @@ class RideService:
             "trainer_power": trainer.status.reported_power if trainer else None,
             "virtual_speed": round(ride.speed, 3),
             "virtual_distance": round(ride.distance, 2),
-            "grade": round(ride.route.grade_at(ride.position), 2),
+            "grade": round(ride.grade, 2),
             "elevation": round(ride.height, 2),
             "ascent": round(ride.ascent, 2),
             "step_index": ride.executor.index if ride.executor else None,
@@ -498,7 +510,7 @@ class RideService:
                 self.grade_control.reset()
                 self._controlled_step = None
             if capabilities.simulation:
-                grade = self.grade_control.update(ride.route.grade_at(ride.position), now)
+                grade = self.grade_control.update(ride.grade, now)
                 if grade is not None:
                     cw = 0.5 * AIR_DENSITY * ride.params.cda
                     await trainer.set_simulation_grade(grade, ride.params.crr, cw, ride.params.mass)
@@ -583,9 +595,10 @@ class RideService:
                 "speed": ride.speed * 3.6,
                 "average_speed": ride.distance / ride.elapsed * 3.6 if ride.elapsed else 0.0,
                 "distance": ride.distance,
-                "position": ride.position % ride.route.spec.length_m,
+                "position": ride.route.clamp(ride.position),
+                "finished": ride.finished,
                 "elapsed_time": ride.elapsed,
-                "grade": ride.route.grade_at(ride.position),
+                "grade": ride.grade,
                 "elevation": ride.height,
                 "ascent": ride.ascent,
                 "ftp": ride.workout_ftp,

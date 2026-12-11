@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
 import { nextDetail } from "./detail";
-import { RoadPath, seeded, shortestDelta, wrap } from "./path";
+import { RoadPath, seeded } from "./path";
 import { RealScenery } from "./real";
 import { wind } from "./materials";
 import { HORIZON, sky, SUN, surroundings } from "./sky";
@@ -141,7 +141,7 @@ export class World {
     const detail = { ahead: this.quality.ahead, density: this.quality.density, shadows: this.quality.shadow > 0 };
     if (options.scenery) {
       this.real = new RealScenery(this.scene, options.scenery, this.kit, detail);
-      this.real.update(this.path.point(wrap(this.distance, this.path.length)), Number.POSITIVE_INFINITY);
+      this.real.update(this.path.point(this.distance), Number.POSITIVE_INFINITY);
       if (options.scenery.sea) {
         this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2f79a8 }));
         this.sea.position.y = -0.6;
@@ -150,7 +150,7 @@ export class World {
     } else {
       this.scene.add(this.floor);
       this.chunks = new ChunkStreamer(this.scene, this.path, this.kit, detail);
-      this.chunks.update(wrap(this.distance, this.path.length), 100);
+      this.chunks.update(this.path.clamp(this.distance), 100);
     }
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(container);
@@ -205,8 +205,8 @@ export class World {
     wind.value += seconds;
     const target = motion.position + speed * Math.min(motion.age, 0.6);
     this.distance += speed * seconds;
-    const error = shortestDelta(this.distance, target, this.path.length);
-    this.distance = wrap(Math.abs(error) > 60 ? target : this.distance + error * Math.min(seconds * 2.5, 1), this.path.length);
+    const error = this.path.delta(this.distance, target);
+    this.distance = this.path.clamp(Math.abs(error) > 60 ? target : this.distance + error * Math.min(seconds * 2.5, 1));
     this.chunks?.update(this.distance);
 
     const here = this.path.offset(this.distance, this.lane);

@@ -264,7 +264,11 @@ export class ChunkStreamer {
     const current = Math.floor(distance / CHUNK_METRES);
     const wanted = new Set<number>();
     const reach = Math.ceil(this.options.ahead / CHUNK_METRES);
-    for (let step = -1; step <= reach; step++) wanted.add((((current + step) % this.total) + this.total) % this.total);
+    for (let step = -1; step <= reach; step++) {
+      const index = current + step;
+      if (!this.path.oneWay) wanted.add(((index % this.total) + this.total) % this.total);
+      else if (index >= 0 && index < this.total) wanted.add(index);
+    }
     for (const [index, group] of this.loaded) if (!wanted.has(index)) this.unload(index, group);
     let built = 0;
     for (const index of wanted) {

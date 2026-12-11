@@ -103,6 +103,7 @@ export interface RouteSummary {
   id: string;
   name: string;
   region: string;
+  kind: "loop" | "out_and_back" | "one_way";
   description: string;
   length_m: number;
   ascent_m: number;
@@ -191,6 +192,7 @@ export interface Telemetry {
   average_speed?: number;
   distance?: number;
   position?: number;
+  finished?: boolean;
   elapsed_time?: number;
   grade?: number;
   elevation?: number;

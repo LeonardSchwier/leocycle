@@ -64,7 +64,7 @@ def facts_for(activity: dict, trace: list[TracePoint]) -> RideFacts:
         ascent_m=activity["elevation_gain_meters"],
         seconds=activity["duration_seconds"],
         route_id=route.spec.id,
-        route_completed=activity["distance_meters"] >= route.spec.length_m,
+        route_completed=activity["distance_meters"] + (activity["route_start_m"] if route.spec.one_way else 0.0) >= route.spec.length_m - 0.01,
         workout_completed=bool(activity.get("workout_completed")),
         climbs=climb_times(trace, activity["route_start_m"], route.spec.id, route.spec.length_m),
     )

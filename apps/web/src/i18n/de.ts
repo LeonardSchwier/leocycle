@@ -49,7 +49,7 @@ export const de: Strings = {
   badges: { incomplete: "Unvollständig", interrupted: "Unterbrochen", simulated: "Simulierte Sensoren" },
   routes: {
     world: "Welt & Strecken", region: "Region", map: (name: string) => `Karte ${name}`, profile: "Höhenprofil", ascent: "Höhenmeter", max: "max.",
-    start: "Startpunkt", startFreeRide: "Free Ride starten", random: "Zufallsstrecke", length: "Länge (km)", hills: "Profil", flat: "Flach", hilly: "Hügelig", mountains: "Bergig", generate: "Erzeugen",
+    start: "Startpunkt", startLabel: "Start", finishLabel: "Ziel", oneWay: "Eine Richtung: Das Ziel liegt an einem anderen Ort als der Start.", startFreeRide: "Free Ride starten", random: "Zufallsstrecke", length: "Länge (km)", hills: "Profil", flat: "Flach", hilly: "Hügelig", mountains: "Bergig", generate: "Erzeugen",
   },
   workouts: {
     steps: { warmup: "Warm-up", steady: "Konstant", interval: "Intervall", recovery: "Erholung", cooldown: "Cool-down" },
@@ -77,7 +77,7 @@ export const de: Strings = {
     averagePower: "Ø Leistung", averageSpeed: "Ø Tempo", ascent: "Höhenmeter", calories: "Kalorien ≈",
     simPower: (watts: number) => `Simulierte Leistung: ${watts} W`, none: "Es läuft keine Fahrt.", choose: "Strecke wählen",
     disconnected: "Verbindung zum Backend unterbrochen …", simulation: "Simulation", cameraKey: "Taste C", pauseKey: "Leertaste",
-    finishQuestion: "Fahrt beenden?", finish: "Beenden", keepRiding: "Weiterfahren", confirmDiscard: "Diese Fahrt wirklich verwerfen? Die Aufzeichnung wird gelöscht.",
+    finishQuestion: "Fahrt beenden?", finishReached: "Ziel erreicht", finishReachedText: "Du bist angekommen. Speichere die Fahrt oder tritt auf der Stelle weiter.", finish: "Beenden", keepRiding: "Weiterfahren", confirmDiscard: "Diese Fahrt wirklich verwerfen? Die Aufzeichnung wird gelöscht.",
   },
   activities: {
     title: "Aktivitäten", name: "Name", date: "Datum", duration: "Dauer", distance: "Distanz", averagePower: "Ø Leistung", empty: "Noch keine Aktivitäten.",

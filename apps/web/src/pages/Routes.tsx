@@ -29,10 +29,20 @@ function MapView({ route }: { route: RouteDetail }) {
   const minZ = Math.min(...route.z);
   const size = Math.max(Math.max(...route.x) - minX, Math.max(...route.z) - minZ);
   const points = route.x.map((x, i) => `${x - minX},${route.z[i] - minZ}`).filter((_, i) => i % 4 === 0);
+  const oneWay = route.kind === "one_way";
+  const last = route.x.length - 1;
+  const label = { fontSize: size * 0.045 };
   return (
     <svg className="map" viewBox={`${-size * 0.05} ${-size * 0.05} ${size * 1.1} ${size * 1.1}`} role="img" aria-label={t.routes.map(route.name)}>
-      <polygon points={points.join(" ")} />
+      {oneWay ? <polyline points={[...points, `${route.x[last] - minX},${route.z[last] - minZ}`].join(" ")} /> : <polygon points={points.join(" ")} />}
       <circle cx={route.x[0] - minX} cy={route.z[0] - minZ} r={size * 0.018} />
+      {oneWay && (
+        <>
+          <circle className="finish" cx={route.x[last] - minX} cy={route.z[last] - minZ} r={size * 0.018} />
+          <text x={route.x[0] - minX + size * 0.03} y={route.z[0] - minZ - size * 0.02} style={label}>{t.routes.startLabel}</text>
+          <text x={route.x[last] - minX + size * 0.03} y={route.z[last] - minZ - size * 0.02} style={label}>{t.routes.finishLabel}</text>
+        </>
+      )}
     </svg>
   );
 }
@@ -47,6 +57,7 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       <p>
         <strong>{distance(route.length_m)} {distanceUnit()}</strong> · {number(route.ascent_m)} {t.routes.ascent} · {t.routes.max} {number(route.max_grade, 1)} %
       </p>
+      {route.kind === "one_way" && <p className="muted">{t.routes.oneWay}</p>}
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
       {data?.climbs && <ClimbBests climbs={data.climbs} />}

@@ -116,8 +116,10 @@ legend input { width: 4rem; }
 .profile-line polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .profile-line line { stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .map { width: 100%; max-height: 340px; margin: 0.8rem 0; }
-.map polygon { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.map polygon, .map polyline { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .map circle { fill: currentColor; }
+.map circle.finish { fill: var(--accent); }
+.map text { fill: currentColor; }
 
 .bars { display: block; width: 100%; height: 56px; }
 .bars polygon { opacity: 0.9; }
@@ -206,6 +208,7 @@ legend input { width: 4rem; }
 .ride.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .scene { position: absolute; inset: 0; background: linear-gradient(#4a86c8 0%, #a9c9e6 45%, #d3e4f0 55%, #8a9a72 56%, #6f7f5c 100%); }
 .scene canvas { display: block; }
+.finish-notice { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); text-align: center; z-index: 10; }
 .scene-problem { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); background: var(--surface); padding: 0.8rem 1.2rem; border-radius: 10px; }
 .credit { display: block; font-size: 0.68rem; line-height: 1.25; }
 .hud { position: absolute; top: 0.75rem; left: 0.75rem; right: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; align-items: center; pointer-events: none; }

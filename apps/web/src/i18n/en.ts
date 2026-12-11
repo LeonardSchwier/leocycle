@@ -47,7 +47,7 @@ export const en = {
   badges: { incomplete: "Incomplete", interrupted: "Interrupted", simulated: "Simulated sensors" },
   routes: {
     world: "World & routes", region: "Region", map: (name: string) => `Map of ${name}`, profile: "Elevation profile", ascent: "m climbing", max: "max.",
-    start: "Start point", startFreeRide: "Start Free Ride", random: "Random route", length: "Length (km)", hills: "Profile", flat: "Flat", hilly: "Hilly", mountains: "Mountainous", generate: "Generate",
+    start: "Start point", startLabel: "Start", finishLabel: "Finish", oneWay: "One way: the finish is a different place than the start.", startFreeRide: "Start Free Ride", random: "Random route", length: "Length (km)", hills: "Profile", flat: "Flat", hilly: "Hilly", mountains: "Mountainous", generate: "Generate",
   },
   workouts: {
     steps: { warmup: "Warm-up", steady: "Steady", interval: "Interval", recovery: "Recovery", cooldown: "Cool-down" },
@@ -75,7 +75,7 @@ export const en = {
     averagePower: "Avg power", averageSpeed: "Avg speed", ascent: "Climbed", calories: "Calories ≈",
     simPower: (watts: number) => `Simulated power: ${watts} W`, none: "No ride is in progress.", choose: "Choose a route",
     disconnected: "Connection to the backend interrupted …", simulation: "Simulation", cameraKey: "Key C", pauseKey: "Space",
-    finishQuestion: "Finish the ride?", finish: "Finish", keepRiding: "Keep riding", confirmDiscard: "Really discard this ride? The recording will be deleted.",
+    finishQuestion: "Finish the ride?", finishReached: "Finish reached", finishReachedText: "You have arrived. Save the ride, or keep pedalling on the spot.", finish: "Finish", keepRiding: "Keep riding", confirmDiscard: "Really discard this ride? The recording will be deleted.",
   },
   activities: {
     title: "Activities", name: "Name", date: "Date", duration: "Duration", distance: "Distance", averagePower: "Avg power", empty: "No activities yet.",

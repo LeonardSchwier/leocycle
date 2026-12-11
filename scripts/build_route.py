@@ -29,6 +29,12 @@ STEEPEST = 0.12
 DEAD_END_POINTS = 40
 DEAD_END_WIDTH = 3.5
 DEAD_END_AREA = 250
+SINGLE_BOX_DEGREES = 0.35
+BOX_LENGTH = 10_000.0
+BOX_MARGIN = (0.03, 0.045)
+CORRIDOR_LIMIT = 150
+CORRIDOR_PIECE = 50
+TREE_GAP = 11.0
 CORNER_POINTS = 3
 NEAR_STEP = 10.0
 NEAR_TILE = 320.0
@@ -40,6 +46,7 @@ HIGHWAY_COST = {
     "unclassified": 1.0, "primary": 1.3, "path": 1.2, "track": 1.4, "pedestrian": 1.2, "footway": 1.6,
     "tertiary_link": 1.0, "secondary_link": 1.05, "primary_link": 1.3,
 }
+PAVED = {"asphalt", "paved", "concrete", "paving_stones"}
 ROAD_WIDTH = {"primary": 9.0, "secondary": 8.0, "tertiary": 7.0, "residential": 6.0, "unclassified": 5.5,
               "living_street": 5.0, "service": 4.0, "cycleway": 2.5, "pedestrian": 5.0, "track": 3.0, "path": 1.8, "footway": 1.8}
 
@@ -177,6 +184,59 @@ def overpass(query: str) -> list[dict]:
             failures.append(f"{server}: {error}")
             time.sleep(min(10 * (attempt + 1), 60))
     sys.exit("map download failed:\n" + "\n".join(failures))
+
+
+def street_boxes(waypoints: list[tuple[float, float]]) -> list[str]:
+    lats, lons = [w[0] for w in waypoints], [w[1] for w in waypoints]
+    if max(lats) - min(lats) <= SINGLE_BOX_DEGREES and max(lons) - min(lons) <= SINGLE_BOX_DEGREES:
+        return [f"{min(lats) - 0.012},{min(lons) - 0.018},{max(lats) + 0.012},{max(lons) + 0.018}"]
+    projection = Projection(*waypoints[0])
+    flat = [projection.xz(*w) for w in waypoints]
+    dense = [flat[0]]
+    for a, b in zip(flat, flat[1:], strict=False):
+        parts = max(math.ceil(math.dist(a, b) / BOX_LENGTH), 1)
+        dense += [(a[0] + (b[0] - a[0]) * k / parts, a[1] + (b[1] - a[1]) * k / parts) for k in range(1, parts + 1)]
+    boxes = []
+    for a, b in zip(dense, dense[1:], strict=False):
+        (lat_a, lon_a), (lat_b, lon_b) = projection.latlon(*a), projection.latlon(*b)
+        boxes.append(
+            f"{min(lat_a, lat_b) - BOX_MARGIN[0]:.5f},{min(lon_a, lon_b) - BOX_MARGIN[1]:.5f},"
+            f"{max(lat_a, lat_b) + BOX_MARGIN[0]:.5f},{max(lon_a, lon_b) + BOX_MARGIN[1]:.5f}"
+        )
+    return boxes
+
+
+def street_query(box: str, only: set[str] | None, filtered: bool) -> str:
+    if only and filtered:
+        return f'way["highway"~"^({"|".join(sorted(only))})$"]({box});out body geom;'
+    return f'way["highway"]({box});out body geom;'
+
+
+def corridor_pieces(points: list[str]) -> list[list[str]]:
+    if len(points) <= CORRIDOR_LIMIT:
+        return [points]
+    return [points[i : i + CORRIDOR_PIECE + 1] for i in range(0, len(points) - 1, CORRIDOR_PIECE)]
+
+
+def merged(batches: list[list[dict]]) -> list[dict]:
+    seen: set[tuple[str, int]] = set()
+    out = []
+    for batch in batches:
+        for element in batch:
+            key = (element["type"], element["id"])
+            if key not in seen:
+                seen.add(key)
+                out.append(element)
+    return out
+
+
+def overpass_streets(waypoints: list[tuple[float, float]], only: set[str] | None) -> list[dict]:
+    boxes = street_boxes(waypoints)
+    return merged([overpass(street_query(box, only, len(boxes) > 1)) for box in boxes])
+
+
+def overpass_along(query, points: list[str]) -> list[dict]:
+    return merged([overpass(query(",".join(piece))) for piece in corridor_pieces(points)])
 
 
 class Projection:
@@ -328,13 +388,21 @@ def largest_network(edges: dict[int, list]) -> set[int]:
     return largest
 
 
-def shortest_path(ways: list[dict], projection: Projection, waypoints: list, only: set[str] | None) -> list[tuple[float, float, bool]]:
+def cycle_track(tags: dict) -> bool:
+    return tags.get("highway") not in ("track", "path") or (tags.get("surface") in PAVED and tags.get("bicycle") in ("designated", "yes"))
+
+
+def shortest_path(
+    ways: list[dict], projection: Projection, waypoints: list, only: set[str] | None, paved_tracks: bool = False
+) -> list[tuple[float, float, bool]]:
     points: dict[int, tuple[float, float]] = {}
     edges: dict[int, list[tuple[int, float, bool]]] = {}
     for way in ways:
         tags = way.get("tags", {})
         factor = HIGHWAY_COST.get(tags.get("highway"))
         if only and tags.get("highway") not in only:
+            continue
+        if paved_tracks and not cycle_track(tags):
             continue
         if factor is None or "sac_scale" in tags or tags.get("access") == "private" or tags.get("bicycle") == "no":
             continue
@@ -400,7 +468,7 @@ def enclosed(ring: list[tuple[float, float, bool]]) -> float:
     return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1], strict=True))) / 2
 
 
-def without_dead_ends(line: list[tuple[float, float, bool]]) -> list[tuple[float, float, bool]]:
+def without_dead_ends(line: list[tuple[float, float, bool]], closed: bool = True) -> list[tuple[float, float, bool]]:
     out: list[tuple[float, float, bool]] = []
     i = 0
     while i < len(line):
@@ -410,7 +478,7 @@ def without_dead_ends(line: list[tuple[float, float, bool]]) -> list[tuple[float
             if math.dist(line[i][:2], line[j][:2]) < DEAD_END_WIDTH and enclosed(line[i:j]) < DEAD_END_AREA:
                 back = j
         i = back + 1
-    reach = min(DEAD_END_POINTS, len(out) // 4)
+    reach = min(DEAD_END_POINTS, len(out) // 4) if closed else 0
     seam = [
         (head + len(out) - 1 - tail, head, tail)
         for head in range(reach)
@@ -487,7 +555,9 @@ def turn(end: tuple, other: tuple, towards: tuple) -> list[tuple[float, float, f
     return [(cx + radius * math.cos(start + sweep * k / 4), cz + radius * math.sin(start + sweep * k / 4), end[2]) for k in (1, 2, 3)]
 
 
-def ridden_line(line: list, heights: list[float], out_and_back: bool) -> list[tuple[float, float, float]]:
+def ridden_line(line: list, heights: list[float], out_and_back: bool, one_way: bool = False) -> list[tuple[float, float, float]]:
+    if one_way:
+        return beside(line, heights, 0.0)
     if not out_and_back:
         return beside(line, heights, 0.0)[:-1]
     out = beside(line, heights, LANE)
@@ -497,13 +567,16 @@ def ridden_line(line: list, heights: list[float], out_and_back: bool) -> list[tu
     return out + turn(out[-1], back[0], forward) + back + turn(back[-1], out[0], backward)
 
 
-def gentle(heights: list[float], spacing: float, steepest: float) -> list[float]:
+def gentle(heights: list[float], spacing: float, steepest: float, closed: bool = True) -> list[float]:
     count = len(heights)
-    out = [sum(heights[(i + k) % count] for k in range(-4, 5)) / 9 for i in range(count)]
+    if closed:
+        out = [sum(heights[(i + k) % count] for k in range(-4, 5)) / 9 for i in range(count)]
+    else:
+        out = averaged(heights, 4)
     limit = steepest * spacing
     for _ in range(5000):
         changed = False
-        for i in range(count):
+        for i in range(0 if closed else 1, count):
             rise = out[i] - out[i - 1]
             if abs(rise) > limit + 0.001:
                 excess = (abs(rise) - limit) / 2 * math.copysign(1, rise)
@@ -515,21 +588,21 @@ def gentle(heights: list[float], spacing: float, steepest: float) -> list[float]
     return out
 
 
-def uniform(loop: list[tuple[float, float, float]]) -> tuple[list[float], list[float], list[float], float]:
-    closed = loop + [loop[0]]
+def uniform(loop: list[tuple[float, float, float]], closed: bool = True) -> tuple[list[float], list[float], list[float], float]:
+    closed_line = loop + [loop[0]] if closed else loop
     cumulative = [0.0]
-    for a, b in zip(closed, closed[1:], strict=False):
+    for a, b in zip(closed_line, closed_line[1:], strict=False):
         cumulative.append(cumulative[-1] + math.dist(a[:2], b[:2]))
     total = cumulative[-1]
     count = round(total / SPACING)
     xs, ys, zs, j = [], [], [], 0
-    for i in range(count):
-        wanted = total * i / count
+    for i in range(count if closed else count + 1):
+        wanted = min(total * i / count, total)
         while cumulative[j + 1] < wanted:
             j += 1
         span = cumulative[j + 1] - cumulative[j]
         t = (wanted - cumulative[j]) / span if span else 0.0
-        a, b = closed[j], closed[j + 1]
+        a, b = closed_line[j], closed_line[j + 1]
         xs.append(a[0] + (b[0] - a[0]) * t)
         zs.append(a[1] + (b[1] - a[1]) * t)
         ys.append(a[2] + (b[2] - a[2]) * t)
@@ -727,33 +800,38 @@ def thin(line: list, tolerance: float) -> list:
 def build(route_id: str) -> None:
     definition = ROUTES[route_id]
     waypoints = definition["waypoints"]
+    one_way = definition.get("one_way", False)
     projection = Projection(*waypoints[0])
-    lats, lons = [w[0] for w in waypoints], [w[1] for w in waypoints]
-    box = f"{min(lats) - 0.012},{min(lons) - 0.018},{max(lats) + 0.012},{max(lons) + 0.018}"
     ground = IgnElevation() if definition["elevation"] == "ign" else TerrariumElevation()
 
-    streets = overpass(f'way["highway"]({box});out body geom;')
-    closed = not definition["out_and_back"]
-    path = without_dead_ends(resample(shortest_path(streets, projection, waypoints, definition.get("only")), SPACING))
+    streets = overpass_streets(waypoints, definition.get("only"))
+    closed = not (definition["out_and_back"] or one_way)
+    path = without_dead_ends(resample(shortest_path(streets, projection, waypoints, definition.get("only"), definition.get("paved_tracks", False)), SPACING), not one_way)
     line = resample(rounded(rounded(path, closed), closed), SPACING)
     heights = heights_along(line, projection, ground, 8 if definition["elevation"] == "ign" else 40)
-    loop = ridden_line(line, heights, definition["out_and_back"])
-    xs, ys, zs, length = uniform(loop)
-    ys = gentle(ys, length / len(xs), STEEPEST)
+    loop = ridden_line(line, heights, definition["out_and_back"], one_way)
+    xs, ys, zs, length = uniform(loop, not one_way)
+    ys = gentle(ys, length / (len(xs) - 1 if one_way else len(xs)), STEEPEST, not one_way)
     path = list(zip(xs, zs, ys, strict=True))
     near_road = Nearby(path)
 
-    corridor = ",".join(f"{lat:.5f},{lon:.5f}" for lat, lon in (projection.latlon(x, z) for x, z, _ in line[::40] + [line[-1]]))
+    corridor = [f"{lat:.5f},{lon:.5f}" for lat, lon in (projection.latlon(x, z) for x, z, _ in line[::40] + [line[-1]])]
     reach, wide = definition["feature_reach"], 900
-    features = overpass(
-        f'(way(around:{definition["building_reach"]},{corridor})["building"];'
-        f'way(around:{reach},{corridor})["barrier"="wall"];node(around:{reach},{corridor})["natural"="tree"];);out geom;'
+    features = overpass_along(
+        lambda points: (
+            f'(way(around:{definition["building_reach"]},{points})["building"];'
+            f'way(around:{reach},{points})["barrier"="wall"];node(around:{reach},{points})["natural"="tree"];);out geom;'
+        ),
+        corridor,
     )
-    land = overpass(
-        f'(way(around:{wide},{corridor})["landuse"];way(around:{wide},{corridor})["natural"];'
-        f'way(around:{wide},{corridor})["leisure"="park"];relation(around:{wide},{corridor})["natural"="water"];'
-        f'relation(around:{wide},{corridor})["landuse"];relation(around:{wide},{corridor})["natural"="wood"];'
-        f'relation(around:{wide},{corridor})["leisure"="park"];);out geom;'
+    land = overpass_along(
+        lambda points: (
+            f'(way(around:{wide},{points})["landuse"];way(around:{wide},{points})["natural"];'
+            f'way(around:{wide},{points})["leisure"="park"];relation(around:{wide},{points})["natural"="water"];'
+            f'relation(around:{wide},{points})["landuse"];relation(around:{wide},{points})["natural"="wood"];'
+            f'relation(around:{wide},{points})["leisure"="park"];);out geom;'
+        ),
+        corridor,
     )
 
     areas = []
@@ -788,7 +866,7 @@ def build(route_id: str) -> None:
             walls.append({"p": [round(v, 1) for x, z in thin(points, 0.8) for v in (x, z, ground.at(*projection.latlon(x, z)))]})
 
     cover = Cover(areas, path, 2400.0)
-    gap = 11.0
+    gap = definition.get("tree_gap", TREE_GAP)
     candidates = set()
     span = math.ceil(130 / gap)
     for x, z, _ in path[::4]:
@@ -839,7 +917,7 @@ def build(route_id: str) -> None:
         "x": [round(v, 2) for v in xs],
         "y": [round(v, 2) for v in ys],
         "z": [round(v, 2) for v in zs],
-        "attribution": ["Map data © OpenStreetMap contributors (ODbL)", ground.CREDIT],
+        "attribution": ["Map data © OpenStreetMap contributors (ODbL)", ground.CREDIT, *definition.get("credit", [])],
         "scenery": {
             "road": [round(v, 2) for point in beside(line, heights, 0.0) for v in point],
             "sea": definition["elevation"] == "ign",
@@ -856,7 +934,7 @@ def build(route_id: str) -> None:
     target.write_bytes(gzip.compress(json.dumps(document, separators=(",", ":")).encode(), mtime=0))
     ascent = sum(max(b - a, 0) for a, b in zip(ys, ys[1:], strict=False))
     print(
-        f"{route_id}: {length / 1000:.2f} km loop, {min(ys):.0f}-{max(ys):.0f} m, {ascent:.0f} m climbing, start {start} m, "
+        f"{route_id}: {length / 1000:.2f} km {'one-way' if one_way else 'loop'}, {min(ys):.0f}-{max(ys):.0f} m, {ascent:.0f} m climbing, start {start} m, "
         f"{len(buildings)} buildings, {len(trees)} trees, {len(walls)} walls, {len(others)} side roads, "
         f"{len(document['scenery']['terrain']['tiles'])} terrain tiles, {target.stat().st_size / 1e6:.1f} MB"
     )

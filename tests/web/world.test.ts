@@ -9,12 +9,12 @@ import { themeFor } from "../../apps/web/src/world/themes";
 import { keepInView } from "../../apps/web/src/world/world";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
 
-function circle(length: number): RouteDetail {
+function circle(length: number, kind: RouteDetail["kind"] = "loop"): RouteDetail {
   const count = length / 5;
   const radius = length / (2 * Math.PI);
   const angles = Array.from({ length: count }, (_, i) => (i / count) * 2 * Math.PI);
   return {
-    id: "t", name: "t", region: "r", description: "", length_m: length, ascent_m: 0, max_grade: 0, start_points: [], profile: [], seed: 3, spacing_m: 5,
+    id: "t", name: "t", region: "r", kind, description: "", length_m: length, ascent_m: 0, max_grade: 0, start_points: [], profile: [], seed: 3, spacing_m: 5,
     x: angles.map((a) => radius * Math.cos(a)), y: angles.map((a) => 100 + 10 * Math.sin(a)), z: angles.map((a) => radius * Math.sin(a)),
     biomes: [{ from_m: 0, kind: "village" }, { from_m: length * 0.25, kind: "forest" }, { from_m: length * 0.5, kind: "field" }, { from_m: length * 0.75, kind: "meadow" }],
   };
@@ -33,6 +33,37 @@ describe("road path", () => {
     const side = path.offset(500, 4).sub(path.point(500));
     expect(side.length()).toBeCloseTo(4, 1);
     expect(Math.abs(side.normalize().dot(path.tangent(500)))).toBeLessThan(0.02);
+  });
+});
+
+describe("one-way road path", () => {
+  const line = circle(2000, "one_way");
+  const path = new RoadPath({ ...line, x: line.x.slice(0, 200), y: line.y.slice(0, 200), z: line.z.slice(0, 200), length_m: 995 });
+
+  it("stops at both ends instead of wrapping", () => {
+    expect(path.clamp(-50)).toBe(0);
+    expect(path.clamp(5000)).toBe(995);
+    expect(path.delta(990, 5)).toBe(-985);
+    expect(path.point(-30).distanceTo(path.point(0))).toBe(0);
+    expect(path.point(2000).distanceTo(path.point(995))).toBe(0);
+    expect(path.point(995).distanceTo(path.point(0))).toBeGreaterThan(100);
+  });
+
+  it("keeps a heading and a sideways offset at the finish", () => {
+    const end = path.offset(995, 1.4);
+    expect(Number.isFinite(end.x + end.y + end.z)).toBe(true);
+    expect(path.tangent(995).length()).toBeCloseTo(1, 5);
+    expect(path.tangent(0).length()).toBeCloseTo(1, 5);
+  });
+
+  it("streams scenery chunks without wrapping to the other end", () => {
+    const scene = new THREE.Scene();
+    const streamer = new ChunkStreamer(scene, path, new SceneryKit(), { ahead: 750, density: 0.3, shadows: false });
+    streamer.update(path.clamp(990), 10);
+    expect(streamer.size).toBe(2);
+    streamer.update(path.clamp(5), 10);
+    expect(streamer.size).toBe(4);
+    streamer.dispose();
   });
 });
 

@@ -14,17 +14,27 @@ export function shortestDelta(from: number, to: number, length: number): number 
 export class RoadPath {
   readonly length: number;
   readonly lowest: number;
+  readonly oneWay: boolean;
 
   constructor(readonly route: RouteDetail) {
     this.length = route.length_m;
     this.lowest = Math.min(...route.y);
+    this.oneWay = route.kind === "one_way";
+  }
+
+  clamp(distance: number): number {
+    return this.oneWay ? Math.min(Math.max(distance, 0), this.length) : wrap(distance, this.length);
+  }
+
+  delta(from: number, to: number): number {
+    return this.oneWay ? to - from : shortestDelta(from, to, this.length);
   }
 
   point(distance: number, out = new THREE.Vector3()): THREE.Vector3 {
     const { x, y, z, spacing_m } = this.route;
-    const position = wrap(distance, this.length) / spacing_m;
-    const index = Math.floor(position) % x.length;
-    const next = (index + 1) % x.length;
+    const position = this.clamp(distance) / spacing_m;
+    const index = this.oneWay ? Math.min(Math.floor(position), x.length - 1) : Math.floor(position) % x.length;
+    const next = this.oneWay ? Math.min(index + 1, x.length - 1) : (index + 1) % x.length;
     const t = position - Math.floor(position);
     return out.set(x[index] + (x[next] - x[index]) * t, y[index] + (y[next] - y[index]) * t, z[index] + (z[next] - z[index]) * t);
   }
@@ -59,7 +69,7 @@ export class RoadPath {
   }
 
   biome(distance: number): RouteDetail["biomes"][number]["kind"] {
-    const at = wrap(distance, this.length);
+    const at = this.clamp(distance);
     let kind = this.route.biomes[0].kind;
     for (const entry of this.route.biomes) if (entry.from_m <= at) kind = entry.kind;
     return kind;

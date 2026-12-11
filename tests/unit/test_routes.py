@@ -5,7 +5,7 @@ from leocycle.models import NotFound
 from leocycle.world.routes import HANDBUILT, REAL, Route, load_route, spec_for
 
 
-@pytest.mark.parametrize("route_id", [s.id for s in HANDBUILT + REAL] + ["gen-7-10-1", "gen-99-40-2"])
+@pytest.mark.parametrize("route_id", [s.id for s in HANDBUILT + REAL if not s.one_way] + ["gen-7-10-1", "gen-99-40-2"])
 def test_route_is_a_closed_loop_of_the_stated_length_with_ridable_grades(route_id):
     route = load_route(route_id)
     points = list(zip(route.x, route.z, strict=True))
@@ -55,7 +55,7 @@ def test_the_drawn_road_lies_under_the_ridden_line(route_id):
         assert y == pytest.approx(route.y[i], abs=3)
 
 
-@pytest.mark.parametrize("route_id", [s.id for s in REAL if not s.out_and_back])
+@pytest.mark.parametrize("route_id", [s.id for s in REAL if not s.out_and_back and not s.one_way])
 def test_a_real_loop_has_no_short_dead_end(route_id):
     route = load_route(route_id)
     points = list(zip(route.x, route.z, strict=True))
@@ -75,3 +75,19 @@ def test_the_esporles_loop_starts_with_flat_road():
     last = round(3000 / route.spacing)
     assert abs(route.y[last] - route.y[0]) / 3000 < 0.015
     assert max(abs(route.y[i + window] - route.y[i]) for i in range(last - window)) / 200 < 0.035
+
+
+@pytest.mark.parametrize("route_id", [s.id for s in REAL if s.one_way])
+def test_a_one_way_route_runs_from_start_to_a_different_finish_without_wrapping(route_id):
+    route = load_route(route_id)
+    points = list(zip(route.x, route.z, strict=True))
+    length = sum(math.dist(a, b) for a, b in zip(points, points[1:], strict=False))
+    assert route.kind == "one_way"
+    assert length == pytest.approx(route.spec.length_m, rel=0.002)
+    assert route.spacing * (len(points) - 1) == pytest.approx(route.spec.length_m)
+    assert math.dist(points[0], points[-1]) > 5000
+    assert max(abs(g) for g in route.grades) < 13.5
+    assert route.elevation_at(route.spec.length_m + 1000) == route.elevation_at(route.spec.length_m)
+    assert route.elevation_at(-1000) == route.elevation_at(0)
+    assert route.detail()["kind"] == "one_way"
+    assert route.ascent_per_lap == pytest.approx(sum(max(b - a, 0) for a, b in zip(route.y, route.y[1:], strict=False)))

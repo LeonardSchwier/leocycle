@@ -33,6 +33,7 @@ class RouteSpec:
     name_values: tuple[tuple[str, int], ...] = ()
     real: bool = False
     out_and_back: bool = False
+    one_way: bool = False
 
     def title(self) -> str:
         return tr(self.name, **dict(self.name_values))
@@ -115,6 +116,8 @@ REGIONS = (
     {"id": "bavaria", "name": N_("Bavaria"), "description": N_("From the city to the lakes south of Munich.")},
     {"id": "franconia", "name": N_("Franconia"), "description": N_("Rolling farmland, villages and the Main-Danube canal in Middle Franconia.")},
     {"id": "hamburg", "name": N_("Hamburg"), "description": N_("From the port city along the Elbe into the Schleswig-Holstein countryside.")},
+    {"id": "tyrol", "name": N_("Tyrol"), "description": N_("Valleys and passes from the Inn valley over the Brenner to the Eisack valley.")},
+    {"id": "garda", "name": N_("Lake Garda"), "description": N_("From the Adige valley through the Sarca valley to the northern shore of the lake.")},
     {"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},
     {"id": "coast", "name": N_("Coast"), "description": N_("Sea, beaches and gentle roads.")},
     {"id": "highlands", "name": N_("Highlands"), "description": N_("Long climbs above the tree line.")},
@@ -164,10 +167,12 @@ def generated_spec(seed: int, kilometres: int, hilliness: int) -> RouteSpec:
     )
 
 
-def _real(route_id: str, name: str, region: str, description: str, seed: int, out_and_back: bool, start_points: tuple) -> RouteSpec:
+def _real(
+    route_id: str, name: str, region: str, description: str, seed: int, out_and_back: bool, start_points: tuple, one_way: bool = False
+) -> RouteSpec:
     return RouteSpec(
         id=route_id, name=name, region=region, description=description, length_m=0, harmonics=(), elevation=(),
-        biomes=((0.0, "meadow"),), seed=seed, start_points=start_points, real=True, out_and_back=out_and_back,
+        biomes=((0.0, "meadow"),), seed=seed, start_points=start_points, real=True, out_and_back=out_and_back, one_way=one_way,
     )
 
 
@@ -251,18 +256,35 @@ class Route:
             self.y = [_height(spec.elevation, i / len(self.x)) for i in range(len(self.x))]
         self.spec = spec
         count = len(self.x)
-        self.spacing = spec.length_m / count
+        self.spacing = spec.length_m / (count - 1 if spec.one_way else count)
         half = max(round(GRADE_WINDOW_M / 2 / self.spacing), 1)
-        self.grades = [
-            (self.y[(i + half) % count] - self.y[(i - half) % count]) / (2 * half * self.spacing) * 100
-            for i in range(count)
-        ]
+        self.grades = [self._grade(i, half) for i in range(count)]
+
+    def _grade(self, i: int, half: int) -> float:
+        count = len(self.y)
+        if not self.spec.one_way:
+            return (self.y[(i + half) % count] - self.y[(i - half) % count]) / (2 * half * self.spacing) * 100
+        before, after = max(i - half, 0), min(i + half, count - 1)
+        return (self.y[after] - self.y[before]) / ((after - before) * self.spacing) * 100
+
+    @property
+    def kind(self) -> str:
+        return "one_way" if self.spec.one_way else "out_and_back" if self.spec.out_and_back else "loop"
 
     def _lerp(self, values: list[float], distance: float) -> float:
+        if self.spec.one_way:
+            position = min(max(distance, 0.0), self.spec.length_m) / self.spacing
+            i = min(int(position), len(values) - 1)
+            return values[i] + (values[min(i + 1, len(values) - 1)] - values[i]) * (position - i)
         position = (distance % self.spec.length_m) / self.spacing
         i = int(position) % len(values)
         t = position - int(position)
         return values[i] + (values[(i + 1) % len(values)] - values[i]) * t
+
+    def clamp(self, distance: float) -> float:
+        if self.spec.one_way:
+            return min(max(distance, 0.0), self.spec.length_m)
+        return distance % self.spec.length_m
 
     def elevation_at(self, distance: float) -> float:
         return self._lerp(self.y, distance)
@@ -272,7 +294,8 @@ class Route:
 
     @property
     def ascent_per_lap(self) -> float:
-        return sum(max(b - a, 0.0) for a, b in zip(self.y, self.y[1:] + self.y[:1], strict=True))
+        ends = self.y[1:] if self.spec.one_way else self.y[1:] + self.y[:1]
+        return sum(max(b - a, 0.0) for a, b in zip(self.y, ends, strict=False))
 
     def summary(self) -> dict:
         spec = self.spec
@@ -280,6 +303,7 @@ class Route:
             "id": spec.id,
             "name": spec.title(),
             "region": spec.region,
+            "kind": self.kind,
             "description": tr(spec.description),
             "length_m": spec.length_m,
             "ascent_m": round(self.ascent_per_lap),

@@ -226,6 +226,13 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
       <Hud live={ride} />
       {route.data && <Course route={route.data} position={ride.position ?? 0} />}
       <WorkoutPanel telemetry={ride} />
+      {ride.finished && !ending && (
+        <div className="finish-notice card" role="status">
+          <h2>{t.ride.finishReached}</h2>
+          <p>{t.ride.finishReachedText}</p>
+          <button className="primary" onClick={finish}>{t.save_and_finish}</button>
+        </div>
+      )}
       {!online && <p className="scene-problem">{t.ride.disconnected}</p>}
       <footer className="ride-bar">
         <div className="grow">
