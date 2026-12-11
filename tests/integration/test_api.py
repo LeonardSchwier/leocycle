@@ -102,7 +102,7 @@ def test_websocket_rejects_a_wrong_token_and_a_foreign_origin(client):
 
 def test_routes(client):
     listing = client.get("/api/routes").json()
-    assert {r["id"] for r in listing["routes"]} == {"talrunde", "waldhuegel", "panoramapass", "kuestenstrasse", "gletscherrunde", "sa-calobra"}
+    assert {r["id"] for r in listing["routes"]} == {"talrunde", "waldhuegel", "panoramapass", "kuestenstrasse", "gletscherrunde", "sa-calobra", "esporles", "genova", "berlin-mitte", "erkner", "muenchen-starnberg"}
     assert {r["region"] for r in listing["routes"]} <= {r["id"] for r in listing["regions"]}
     detail = client.get("/api/routes/gen-3-8-1").json()
     assert len(detail["x"]) == len(detail["y"]) == len(detail["z"])
@@ -111,5 +111,5 @@ def test_routes(client):
 def test_only_map_routes_have_scenery(client):
     client.headers["x-leocycle-token"] = client.get("/api/session").json()["token"]
     scenery = client.get("/api/routes/sa-calobra/scenery").json()
-    assert scenery["terrain"]["tiles"] and scenery["road"] and scenery["dry"]
+    assert scenery["terrain"]["tiles"] and scenery["road"] and scenery["theme"] == "mallorca"
     assert client.get("/api/routes/talrunde/scenery").status_code == 404

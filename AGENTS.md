@@ -10,4 +10,6 @@ Only what a check cannot enforce:
 - Never present a simulated or estimated value as a measured one, and never use trainer power as rider power.
 - Update `docs/STATUS.md` in the same PR that changes what is true there. "Done" needs a command or a hardware record that shows it.
 - Commits and PRs written with Claude Code name Claude as co-author (`Co-Authored-By` trailer); keep the trailer when squashing.
+- Never violate trademarks or copyright: no brand names, logos or copied designs, maps, images or code as content of the app. Naming a device or service to say what leocycle works with is fine.
+- Before adding data, assets or a library, check that its licence allows how we use and publish it; record the credit it asks for. If the licence is unclear, do not use it.
 - No personal data in code, fixtures, docs or PR text. Use `example.test` addresses.

@@ -4,7 +4,7 @@ The `*.json.gz` files are databases derived from [OpenStreetMap](https://www.ope
 
 Elevation:
 
-- `sa-calobra`: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
-- `berlin-mitte`, `muenchen-starnberg`: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, AWS Open Data); SRTM courtesy of the U.S. Geological Survey; EU-DEM produced using Copernicus data and information funded by the European Union
+- `sa-calobra`, `esporles`, `genova`: MDT05, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) scne.es
+- `berlin-mitte`, `erkner`, `muenchen-starnberg`: [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, AWS Open Data); SRTM courtesy of the U.S. Geological Survey; EU-DEM produced using Copernicus data and information funded by the European Union
 
 `scripts/build_route.py` rebuilds them.

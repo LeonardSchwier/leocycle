@@ -4,7 +4,9 @@ import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
 import { MAX_STEP, nextDetail, RATIO_FLOOR } from "../../apps/web/src/world/detail";
-import { landmarkGeometry, terrainGeometry } from "../../apps/web/src/world/real";
+import { landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
+import { themeFor } from "../../apps/web/src/world/themes";
+import { keepInView } from "../../apps/web/src/world/world";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
 
 function circle(length: number): RouteDetail {
@@ -96,13 +98,44 @@ describe("map terrain", () => {
   const tile = { x: 100, z: 200, step: 10, n: 2, h: [0, 0, 0, 0, 100, 0, 0, 0, 0], k: [0, 0, 0, 0, 0, 0, 0, 0, 0] };
 
   it("places the heights of a tile and leaves out cells covered by finer ground", () => {
-    const full = terrainGeometry(tile, false);
+    const full = terrainGeometry(tile, themeFor("berlin"));
     expect([full.getAttribute("position").getX(4), full.getAttribute("position").getY(4), full.getAttribute("position").getZ(4)]).toEqual([110, 10, 210]);
     expect(full.getIndex()?.count).toBe(24);
-    expect(terrainGeometry({ ...tile, skip: [0] }, false).getIndex()?.count).toBe(18);
+    expect(terrainGeometry({ ...tile, skip: [0] }, themeFor("berlin")).getIndex()?.count).toBe(18);
   });
 
   it("builds the Berlin landmarks", () => {
-    for (const kind of ["gate", "column", "tower"] as const) expect(landmarkGeometry(kind).getAttribute("position").count).toBeGreaterThan(100);
+    for (const kind of ["gate", "column"] as const) expect(landmarkGeometry(kind).getAttribute("position").count).toBeGreaterThan(100);
+  });
+});
+
+describe("map scenery streaming", () => {
+  const flat = (x: number) => ({ x, z: 0, step: 10, n: 32, h: Array<number>(33 * 33).fill(0), k: Array<number>(33 * 33).fill(0) });
+  const data = {
+    theme: "bavaria", sea: false, road: [], buildings: [], walls: [], trees: [], roads: [], landmarks: [],
+    terrain: { tiles: [flat(0), flat(3200), flat(32000)] },
+  };
+
+  it("holds only the ground near the rider and releases what is left behind", () => {
+    const scene = new THREE.Scene();
+    const streamed = new RealScenery(scene, data, new SceneryKit(), { ahead: 500, density: 1, shadows: false });
+    streamed.update(new THREE.Vector3(100, 0, 100), 10);
+    expect(streamed.size).toBe(1);
+    streamed.update(new THREE.Vector3(32100, 0, 100), 10);
+    expect(streamed.size).toBe(1);
+    expect(scene.children).toHaveLength(1);
+    streamed.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});
+
+describe("chase camera", () => {
+  it("keeps the rider in the picture when the road bends sharply", () => {
+    const eye = new THREE.Vector3(0, 2, 0);
+    const rider = new THREE.Vector3(0, 0, 3);
+    expect(keepInView(eye, new THREE.Vector3(1, 1, 9), rider).x).toBeCloseTo(1);
+    const turned = keepInView(eye, new THREE.Vector3(9, 1, 0), rider);
+    expect(Math.atan2(turned.x, turned.z)).toBeCloseTo(0.35);
+    expect(turned.y).toBeCloseTo(1);
   });
 });

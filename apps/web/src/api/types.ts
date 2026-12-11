@@ -102,14 +102,14 @@ export interface TerrainTile {
 }
 
 export interface Landmark {
-  kind: "gate" | "column" | "tower";
+  kind: "gate" | "column";
   x: number;
   y: number;
   z: number;
 }
 
 export interface Scenery {
-  dry: boolean;
+  theme: string;
   sea: boolean;
   road: number[];
   terrain: { tiles: TerrainTile[] };

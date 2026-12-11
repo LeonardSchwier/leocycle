@@ -53,9 +53,11 @@ try {
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     await post("/api/ride/discard", {});
   };
-  await ride("ride-third", { route_id: "talrunde", start_m: 4900 }, "third");
-  await ride("ride-first", { route_id: "panoramapass", start_m: 1700 }, "first");
-  await ride("ride-workout", { route_id: "waldhuegel", start_m: 300, workout_id: "builtin-sweetspot", erg: true }, "third");
+  await ride("ride-third", { route_id: "muenchen-starnberg", start_m: 12000 }, "third");
+  await ride("ride-first", { route_id: "sa-calobra", start_m: 300 }, "first");
+  await ride("ride-mallorca", { route_id: "esporles", start_m: 100 }, "third");
+  await ride("ride-berlin", { route_id: "berlin-mitte", start_m: 100 }, "third");
+  await ride("ride-workout", { route_id: "erkner", start_m: 20000, workout_id: "builtin-sweetspot", erg: true }, "third");
 } finally {
   await browser.close();
   server.kill();

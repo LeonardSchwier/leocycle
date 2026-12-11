@@ -48,7 +48,7 @@ try {
   };
 
   await camera("third");
-  await ride({ route_id: "talrunde", start_m: 4900 }, 12, async () => {
+  await ride({ route_id: "sa-calobra", start_m: 300 }, 12, async () => {
     await until(7);
     await page.getByRole("button", { name: "First Person" }).click();
   });
@@ -56,9 +56,10 @@ try {
   await page.goto("/world");
   await expect(page.locator(".map")).toBeVisible();
   await browse();
-  await ride({ route_id: "kuestenstrasse", start_m: 1700 }, 8);
-  await ride({ route_id: "gletscherrunde", start_m: 5900 }, 8);
-  await ride({ route_id: "waldhuegel", start_m: 300, workout_id: "builtin-sweetspot", erg: true }, 9);
+  await ride({ route_id: "muenchen-starnberg", start_m: 12000 }, 8);
+  await ride({ route_id: "berlin-mitte", start_m: 100 }, 8);
+  await ride({ route_id: "esporles", start_m: 100 }, 8);
+  await ride({ route_id: "erkner", start_m: 20000, workout_id: "builtin-sweetspot", erg: true }, 9);
   await page.goto("/workouts");
   await expect(page.getByRole("heading", { name: "Sweet Spot 3×12" })).toBeVisible();
   await browse();

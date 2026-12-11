@@ -216,7 +216,8 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
         <div className="grow">
           {route.data && length && (
             <>
-              <span className="muted">{route.data.name}{ride.simulated && ` · ${t.ride.simulation}`}{ride.erg && " · ERG"}{route.data.attribution?.length ? ` · ${route.data.attribution.join(" · ")}` : ""}</span>
+              <span className="muted">{route.data.name}{ride.simulated && ` · ${t.ride.simulation}`}{ride.erg && " · ERG"}</span>
+              {!!route.data.attribution?.length && <span className="muted credit">{route.data.attribution.join(" · ")}</span>}
               <ProfileLine values={route.data.profile} marker={(ride.position ?? 0) / length} />
             </>
           )}

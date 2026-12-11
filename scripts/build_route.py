@@ -6,6 +6,7 @@ import math
 import random
 import struct
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,7 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache" / "routes"
 OUTPUT = ROOT / "backend" / "leocycle" / "world" / "data"
 AGENT = "map-data-fetch"
-OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+OVERPASS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 SPACING = 5.0
 LANE = 1.6
 MAX_SLOPE = 0.14
@@ -56,8 +61,41 @@ ROUTES = {
         "landmarks": [
             {"kind": "gate", "at": (52.516275, 13.377704)},
             {"kind": "column", "at": (52.514543, 13.350119)},
-            {"kind": "tower", "at": (52.520815, 13.409430)},
         ],
+    },
+    "erkner": {
+        "waypoints": [
+            (52.4247, 13.7525), (52.3873, 13.7458), (52.3836, 13.7678), (52.3752, 13.7832), (52.3493, 13.8305),
+            (52.3412, 13.8803), (52.3623, 13.8779), (52.3889, 13.8883), (52.3727, 13.8583), (52.3640, 13.8400), (52.3965, 13.8305),
+            (52.3640, 13.8400), (52.3778, 13.7975), (52.4247, 13.7525),
+        ],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"} | {"cycleway", "track", "path"},
+        "out_and_back": False,
+        "elevation": "terrarium",
+        "building_reach": 70,
+        "feature_reach": 150,
+        "landmarks": [],
+    },
+    "esporles": {
+        "waypoints": [(39.6692, 2.5776), (39.6665, 2.5560), (39.6273, 2.5283), (39.6201, 2.6247), (39.6692, 2.5776)],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
+        "out_and_back": False,
+        "elevation": "ign",
+        "building_reach": 120,
+        "feature_reach": 200,
+        "landmarks": [],
+    },
+    "genova": {
+        "waypoints": [
+            (39.5640, 2.6007), (39.5903, 2.5895), (39.5867, 2.6156), (39.5718, 2.6242), (39.5542, 2.6091), (39.5471, 2.5946),
+            (39.5532, 2.5969), (39.5640, 2.6007),
+        ],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
+        "out_and_back": False,
+        "elevation": "ign",
+        "building_reach": 100,
+        "feature_reach": 180,
+        "landmarks": [],
     },
     "muenchen-starnberg": {
         "waypoints": [(48.10270, 11.55480), (48.07680, 11.53660), (48.03100, 11.45000), (47.99960, 11.34640)],
@@ -70,14 +108,16 @@ ROUTES = {
 }
 
 
-def fetch(url: str, data: bytes | None = None) -> bytes:
+def fetch(url: str, data: bytes | None = None, valid=lambda body: True) -> bytes:
     CACHE.mkdir(parents=True, exist_ok=True)
     key = CACHE / hashlib.sha256(url.encode() + (data or b"")).hexdigest()
-    if key.is_file():
+    if key.is_file() and valid(key.read_bytes()):
         return key.read_bytes()
     request = urllib.request.Request(url, data=data, headers={"User-Agent": AGENT})
     with urllib.request.urlopen(request, timeout=180) as response:
         body = response.read()
+    if not valid(body):
+        raise ValueError("unexpected answer")
     key.write_bytes(body)
     return body
 
@@ -85,12 +125,13 @@ def fetch(url: str, data: bytes | None = None) -> bytes:
 def overpass(query: str) -> list[dict]:
     data = urllib.parse.urlencode({"data": f"[out:json][timeout:170];{query}"}).encode()
     failures = []
-    for attempt in range(6):
+    for attempt in range(12):
         server = OVERPASS[attempt % len(OVERPASS)]
         try:
-            return json.loads(fetch(server, data))["elements"]
-        except (urllib.error.URLError, TimeoutError, ValueError) as error:
+            return json.loads(fetch(server, data, lambda body: body.lstrip().startswith(b"{") and b'"elements"' in body))["elements"]
+        except (urllib.error.URLError, TimeoutError, ConnectionError, ValueError) as error:
             failures.append(f"{server}: {error}")
+            time.sleep(min(10 * (attempt + 1), 60))
     sys.exit("map download failed:\n" + "\n".join(failures))
 
 
@@ -193,7 +234,10 @@ def decode_png(data: bytes) -> tuple[int, int, list[bytearray]]:
 
 class TerrariumElevation:
     ZOOM = 14
-    CREDIT = "Terrain: Terrain Tiles (Mapzen), SRTM and EU-DEM (Copernicus)"
+    CREDIT = (
+        "Terrain: Mapzen Terrain Tiles; SRTM data courtesy of the U.S. Geological Survey; "
+        "produced using Copernicus data and information funded by the European Union - EU-DEM layers"
+    )
 
     def __init__(self) -> None:
         self.tiles: dict[tuple[int, int], tuple] = {}
@@ -208,6 +252,10 @@ class TerrariumElevation:
         return line[i] * 256 + line[i + 1] + line[i + 2] / 256 - 32768
 
     def at(self, lat: float, lon: float) -> float:
+        dlat, dlon = 40 / 111320, 40 / (111320 * math.cos(math.radians(lat)))
+        return sum(self._point(lat + i * dlat, lon + j * dlon) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9
+
+    def _point(self, lat: float, lon: float) -> float:
         scale = 256 * 2**self.ZOOM
         x = (lon + 180) / 360 * scale - 0.5
         y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * scale - 0.5
@@ -216,6 +264,24 @@ class TerrariumElevation:
         top = self._pixel(x0, y0) * (1 - tx) + self._pixel(x0 + 1, y0) * tx
         bottom = self._pixel(x0, y0 + 1) * (1 - tx) + self._pixel(x0 + 1, y0 + 1) * tx
         return top * (1 - ty) + bottom * ty
+
+
+def largest_network(edges: dict[int, list]) -> set[int]:
+    seen: set[int] = set()
+    largest: set[int] = set()
+    for first in edges:
+        if first in seen:
+            continue
+        group, waiting = {first}, [first]
+        while waiting:
+            for after, *_ in edges[waiting.pop()]:
+                if after not in group:
+                    group.add(after)
+                    waiting.append(after)
+        seen |= group
+        if len(group) > len(largest):
+            largest = group
+    return largest
 
 
 def shortest_path(ways: list[dict], projection: Projection, waypoints: list, only: set[str] | None) -> list[tuple[float, float, bool]]:
@@ -236,9 +302,11 @@ def shortest_path(ways: list[dict], projection: Projection, waypoints: list, onl
             edges.setdefault(a, []).append((b, cost, raised))
             edges.setdefault(b, []).append((a, cost, raised))
 
+    network = largest_network(edges)
+
     def nearest(lat: float, lon: float) -> int:
         wanted = projection.xz(lat, lon)
-        return min(edges, key=lambda n: math.dist(points[n], wanted))
+        return min(network, key=lambda n: math.dist(points[n], wanted))
 
     stops = [nearest(*w) for w in waypoints]
     route: list[tuple[float, float, bool]] = [(*points[stops[0]], False)]
@@ -293,7 +361,7 @@ def averaged(values: list[float], reach: int) -> list[float]:
     return out
 
 
-def heights_along(line: list[tuple[float, float, bool]], projection: Projection, ground) -> list[float]:
+def heights_along(line: list[tuple[float, float, bool]], projection: Projection, ground, reach: int) -> list[float]:
     heights = [ground.at(*projection.latlon(x, z)) for x, z, _ in line]
     i = 1
     while i < len(line) - 1:
@@ -307,7 +375,7 @@ def heights_along(line: list[tuple[float, float, bool]], projection: Projection,
         for k in range(first + 1, last):
             heights[k] = heights[first] + (heights[last] - heights[first]) * (k - first) / (last - first)
         i = end + 1
-    heights = averaged(averaged(heights, 8), 5)
+    heights = averaged(averaged(heights, reach), 5)
     limit = MAX_SLOPE * SPACING
     for _ in range(40):
         for i in range(1, len(heights)):
@@ -352,7 +420,7 @@ def gentle(heights: list[float], spacing: float, steepest: float) -> list[float]
     count = len(heights)
     out = [sum(heights[(i + k) % count] for k in range(-4, 5)) / 9 for i in range(count)]
     limit = steepest * spacing
-    for _ in range(200):
+    for _ in range(5000):
         changed = False
         for i in range(count):
             rise = out[i] - out[i - 1]
@@ -408,12 +476,43 @@ class Nearby:
         return best, found
 
 
-def inside(x: float, z: float, ring: list) -> bool:
-    hit = False
-    for (x0, z0), (x1, z1) in zip(ring, ring[1:] + ring[:1], strict=True):
-        if (z0 > z) != (z1 > z) and x < x0 + (x1 - x0) * (z - z0) / (z1 - z0):
-            hit = not hit
-    return hit
+class Cover:
+    CELL = 10.0
+
+    def __init__(self, areas: list, points: list, margin: float) -> None:
+        self.x0 = min(p[0] for p in points) - margin
+        self.z0 = min(p[1] for p in points) - margin
+        self.cols = int((max(p[0] for p in points) + margin - self.x0) / self.CELL) + 1
+        self.rows = int((max(p[1] for p in points) + margin - self.z0) / self.CELL) + 1
+        self.cells = bytearray([255]) * (self.cols * self.rows)
+        for kind, ring in areas:
+            self._fill(GROUND[kind], ring)
+
+    def _fill(self, code: int, ring: list) -> None:
+        crossings: dict[int, list[float]] = {}
+        for (x0, z0), (x1, z1) in zip(ring, ring[1:] + ring[:1], strict=True):
+            low, high = sorted((z0, z1))
+            first = max(math.ceil((low - self.z0) / self.CELL - 0.5), 0)
+            last = min(math.ceil((high - self.z0) / self.CELL - 0.5), self.rows)
+            for row in range(first, last):
+                z = self.z0 + (row + 0.5) * self.CELL
+                crossings.setdefault(row, []).append(x0 + (x1 - x0) * (z - z0) / (z1 - z0))
+        for row, xs in crossings.items():
+            xs.sort()
+            for left, right in zip(xs[::2], xs[1::2], strict=False):
+                start = max(math.ceil((left - self.x0) / self.CELL - 0.5), 0)
+                end = min(math.ceil((right - self.x0) / self.CELL - 0.5), self.cols)
+                if end > start:
+                    start += row * self.cols
+                    end += row * self.cols
+                    self.cells[start:end] = bytes([code]) * (end - start)
+
+    def at(self, x: float, z: float) -> int | None:
+        col, row = int((x - self.x0) / self.CELL), int((z - self.z0) / self.CELL)
+        if not (0 <= col < self.cols and 0 <= row < self.rows):
+            return None
+        code = self.cells[row * self.cols + col]
+        return None if code == 255 else code
 
 
 def ground_kind(tags: dict) -> str | None:
@@ -465,16 +564,13 @@ def rings_of(element: dict, projection: Projection) -> list[list[tuple[float, fl
     return rings
 
 
-def terrain(near_road: Nearby, path: list, projection: Projection, ground, areas: list, sea: bool) -> dict:
-    boxed = [(min(p[0] for p in r), min(p[1] for p in r), max(p[0] for p in r), max(p[1] for p in r), kind, r) for kind, r in areas]
+def terrain(near_road: Nearby, path: list, projection: Projection, ground, cover: Cover, sea: bool) -> dict:
     default = GROUND["scrub"] if sea else GROUND["grass"]
 
     def sample(x: float, z: float, step: float) -> tuple[int, int]:
         height = ground.at(*projection.latlon(x, z))
-        kind = default
-        for x0, z0, x1, z1, name, ring in boxed:
-            if x0 <= x <= x1 and z0 <= z <= z1 and inside(x, z, ring):
-                kind = GROUND[name]
+        found = cover.at(x, z)
+        kind = default if found is None else found
         if sea and height <= 0.3:
             kind, height = GROUND["water"], -4.0
         away, road = near_road.closest(x, z, 26.0 if step == NEAR_STEP else 60.0)
@@ -557,7 +653,7 @@ def build(route_id: str) -> None:
 
     streets = overpass(f'way["highway"]({box});out body geom;')
     line = resample(shortest_path(streets, projection, waypoints, definition.get("only")), SPACING)
-    heights = heights_along(line, projection, ground)
+    heights = heights_along(line, projection, ground, 8 if definition["elevation"] == "ign" else 40)
     loop = ridden_line(line, heights, definition["out_and_back"])
     xs, ys, zs, length = uniform(loop)
     ys = gentle(ys, length / len(xs), STEEPEST)
@@ -608,26 +704,27 @@ def build(route_id: str) -> None:
         elif tags.get("barrier") == "wall" and len(points) > 1:
             walls.append({"p": [round(v, 1) for x, z in thin(points, 0.8) for v in (x, z, ground.at(*projection.latlon(x, z)))]})
 
-    spacing = {"forest": 11.0, "scrub": 22.0}
-    for kind, ring in areas:
-        gap = spacing.get(kind)
-        if not gap:
-            continue
-        x0, x1 = min(p[0] for p in ring), max(p[0] for p in ring)
-        z0, z1 = min(p[1] for p in ring), max(p[1] for p in ring)
-        for i in range(math.floor(x0 / gap), math.ceil(x1 / gap)):
-            for j in range(math.floor(z0 / gap), math.ceil(z1 / gap)):
-                x, z = i * gap + random.uniform(0, gap), j * gap + random.uniform(0, gap)
-                away, road = near_road.closest(x, z, 130.0)
-                if road is not None and away > 6.0 and inside(x, z, ring):
-                    trees.append([round(x), round(z), 0 if kind == "forest" else 2])
+    cover = Cover(areas, path, 2400.0)
+    gap = 11.0
+    candidates = set()
+    span = math.ceil(130 / gap)
+    for x, z, _ in path[::4]:
+        ci, cj = math.floor(x / gap), math.floor(z / gap)
+        candidates.update((i, j) for i in range(ci - span, ci + span + 1) for j in range(cj - span, cj + span + 1))
+    for i, j in sorted(candidates):
+        x, z = i * gap + random.uniform(0, gap), j * gap + random.uniform(0, gap)
+        kind = cover.at(x, z)
+        if kind == GROUND["forest"]:
+            trees.append([round(x), round(z), 0])
+        elif kind == GROUND["scrub"] and random.random() < 0.25:
+            trees.append([round(x), round(z), 2])
     if definition["elevation"] == "ign":
         for x, z, _ in path[::3]:
             for _ in range(5):
                 px, pz = x + random.uniform(-70, 70), z + random.uniform(-70, 70)
-                if not any(inside(px, pz, ring) for _, ring in areas):
+                if cover.at(px, pz) is None:
                     trees.append([round(px), round(pz), random.choice((2, 2, 3))])
-    trees = [t for t in trees if near_road.closest(t[0], t[1], 4.5)[1] is None]
+    trees = [t for t in trees if near_road.closest(t[0], t[1], 130.0)[1] is not None and near_road.closest(t[0], t[1], 6.0)[1] is None]
     trees = [[x, z, k, round(ground.at(*projection.latlon(x, z)), 1)] for x, z, k in trees]
 
     others = []
@@ -663,7 +760,7 @@ def build(route_id: str) -> None:
         "scenery": {
             "road": [round(v, 2) for point in beside(line, heights, 0.0) for v in point],
             "sea": definition["elevation"] == "ign",
-            "terrain": terrain(near_road, path, projection, ground, areas, definition["elevation"] == "ign"),
+            "terrain": terrain(near_road, path, projection, ground, cover, definition["elevation"] == "ign"),
             "buildings": buildings,
             "walls": walls,
             "trees": trees,

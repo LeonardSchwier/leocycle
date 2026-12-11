@@ -3,23 +3,26 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Landmark, Scenery, TerrainTile } from "../api/types";
 import { seeded } from "./path";
 import type { SceneryKit } from "./scenery";
+import { themeFor, type Theme, type TreeKind } from "./themes";
 
 export const CELL_METRES = 320;
-const GROUND = [0x76a648, 0x3f6b38, 0xb9a75a, 0xa7a49a, 0x9d968a, 0xdcc892, 0x2f79a8, 0x7c8a50];
-const DRY_GROUND = [0x9aa35a, 0x52693a, 0xc2a566, 0xb7ad9c, 0xb4a998, 0xdcc892, 0x2f79a8, 0x8d8e5c];
-const TEXTURE_METRES = 7;
-const ROCK = 0xb6ad9f;
 const WATER = 6;
+const TEXTURE_METRES = 7;
 const HALF_ROAD = 3.2;
+const NEAR_METRES = 110;
+const DETAIL_METRES = 45;
+const BLOCK_METRES = 80;
+const CLEAR_METRES = HALF_ROAD + 1.2;
 
-export function terrainGeometry(tile: TerrainTile, dry: boolean): THREE.BufferGeometry {
+type TreeShape = TreeKind | "bush" | "rock";
+
+export function terrainGeometry(tile: TerrainTile, theme: Theme): THREE.BufferGeometry {
   const { n, step, h, k } = tile;
   const positions = new Float32Array((n + 1) * (n + 1) * 3);
   const colours = new Float32Array(positions.length);
   const uvs = new Float32Array((n + 1) * (n + 1) * 2);
-  const palette = dry ? DRY_GROUND : GROUND;
   const colour = new THREE.Color();
-  const rock = new THREE.Color(ROCK);
+  const rock = new THREE.Color(theme.rock);
   const slope = (row: number, col: number) => {
     const at = (r: number, c: number) => h[Math.min(Math.max(r, 0), n) * (n + 1) + Math.min(Math.max(c, 0), n)] / 10;
     return Math.hypot(at(row, col + 1) - at(row, col - 1), at(row + 1, col) - at(row - 1, col)) / (2 * step);
@@ -29,7 +32,7 @@ export function terrainGeometry(tile: TerrainTile, dry: boolean): THREE.BufferGe
     const z = tile.z + Math.floor(i / (n + 1)) * step;
     positions.set([x, h[i] / 10, z], i * 3);
     const shade = 0.9 + 0.16 * Math.abs(Math.sin(x * 0.037) * Math.cos(z * 0.029));
-    colour.setHex(palette[k[i]]);
+    colour.setHex(theme.ground[k[i]]);
     if (k[i] !== WATER) colour.lerp(rock, Math.min(Math.max((slope(Math.floor(i / (n + 1)), i % (n + 1)) - 0.45) * 2.2, 0), 0.92));
     colour.multiplyScalar(shade).toArray(colours, i * 3);
     uvs.set([x / TEXTURE_METRES, z / TEXTURE_METRES], i * 2);
@@ -104,33 +107,160 @@ function triples(values: number[], offsetY = 0): THREE.Vector3[] {
   return out;
 }
 
-const WALLS = { dry: [0xf0e3c8, 0xe6c99a, 0xd9b38c, 0xf4ede0], urban: [0xece4d4, 0xd8c3a5, 0xc9b8a8, 0xf2efe8, 0xb9a99a] };
-const ROOFS = { dry: [0xb8663f, 0xc2774a, 0xa95a38], urban: [0x9a4a35, 0x6d6f74, 0xa65a3c, 0x55585e] };
+function clearance(road: THREE.Vector3[]): (point: THREE.Vector3) => boolean {
+  const blocks = new Map<string, THREE.Vector3[]>();
+  const key = (i: number, j: number) => `${i},${j}`;
+  for (const p of road) {
+    const name = key(Math.floor(p.x / 16), Math.floor(p.z / 16));
+    blocks.set(name, [...(blocks.get(name) ?? []), p]);
+  }
+  return (point) => {
+    const [i, j] = [Math.floor(point.x / 16), Math.floor(point.z / 16)];
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        if (blocks.get(key(i + di, j + dj))?.some((p) => Math.hypot(p.x - point.x, p.z - point.z) < CLEAR_METRES)) return true;
+      }
+    }
+    return false;
+  };
+}
 
-function building(surface: Surface, ring: number[], height: number, base: number, dry: boolean, random: () => number) {
+function runs(points: THREE.Vector3[], keep: (point: THREE.Vector3) => boolean): THREE.Vector3[][] {
+  const out: THREE.Vector3[][] = [[]];
+  for (const point of points) {
+    if (keep(point)) out[out.length - 1].push(point);
+    else out.push([]);
+  }
+  return out.filter((run) => run.length > 1);
+}
+
+const URBAN = 3;
+
+function gardens(data: Scenery, taken: ((point: THREE.Vector3) => boolean)[], amount: number): Scenery["trees"] {
+  const built = clearance(
+    data.buildings.flatMap(({ p }) => {
+      const corners = Array.from({ length: p.length / 2 }, (_, i) => new THREE.Vector3(p[i * 2], 0, p[i * 2 + 1]));
+      return corners.flatMap((corner, i) => [0, 0.5].map((share) => corner.clone().lerp(corners[(i + 1) % corners.length], share)));
+    }),
+  );
+  const out: Scenery["trees"] = [];
+  const random = seeded(97);
+  for (const { x, z, n, step, h, k } of data.terrain.tiles) {
+    if (step > 20) continue;
+    for (let i = 0; i < h.length; i++) {
+      if (k[i] !== URBAN || random() > amount * 0.1) continue;
+      const point = new THREE.Vector3(x + (i % (n + 1)) * step + (random() - 0.5) * step, h[i] / 10, z + Math.floor(i / (n + 1)) * step + (random() - 0.5) * step);
+      if (built(point) || taken.some((near) => near(point))) continue;
+      out.push([point.x, point.z, random() < 0.7 ? 1 : 2, point.y]);
+    }
+  }
+  return out;
+}
+
+function building(surface: Surface, ring: number[], height: number, base: number, theme: Theme, random: () => number) {
   const points: THREE.Vector2[] = [];
   for (let i = 0; i < ring.length; i += 2) points.push(new THREE.Vector2(ring[i], ring[i + 1]));
-  const palette = dry ? "dry" : "urban";
-  const wall = new THREE.Color(WALLS[palette][Math.floor(random() * WALLS[palette].length)]);
-  const roof = new THREE.Color(ROOFS[palette][Math.floor(random() * ROOFS[palette].length)]);
-  const glass = wall.clone().multiplyScalar(0.45);
+  const pick = (colours: number[]) => new THREE.Color(colours[Math.floor(random() * colours.length)]);
+  const wall = pick(theme.walls);
+  const roof = pick(theme.roofs);
+  const plinth = wall.clone().multiplyScalar(0.68);
+  const glass = new THREE.Color(theme.window.colour);
+  const frame = new THREE.Color(0xf3f0e8);
+  const wood = new THREE.Color(theme.balcony ?? 0);
+  const shutter = new THREE.Color(theme.shutter ?? 0);
+  const door = new THREE.Color(0x5a4130);
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   if (THREE.ShapeUtils.isClockWise(points)) points.reverse();
+  const { width, height: tall, gap } = theme.window;
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length];
-    surface.quad(at(p, base - 1), at(p, base + height), at(q, base - 1), at(q, base + height), wall);
-    const outward = new THREE.Vector2(q.y - p.y, p.x - q.x).normalize().multiplyScalar(0.06);
+    const outward = new THREE.Vector2(q.y - p.y, p.x - q.x).normalize();
     const length = p.distanceTo(q);
-    const windows = Math.floor(length / 2.8);
-    for (let floor = 1; floor + 1.3 < height; floor += 3) {
+    const face = (from: number, to: number, bottom: number, top: number, colour: THREE.Color, depth: number) => {
+      const a = p.clone().lerp(q, from / length).addScaledVector(outward, depth);
+      const b = p.clone().lerp(q, to / length).addScaledVector(outward, depth);
+      surface.quad(at(a, base + bottom), at(a, base + top), at(b, base + bottom), at(b, base + top), colour);
+    };
+    face(0, length, -1, height, wall, 0);
+    face(0, length, -1, 0.55, plinth, 0.03);
+    face(0, length, height - 0.22, height, plinth, 0.05);
+    const windows = Math.floor(length / gap);
+    const doorAt = i === 0 && windows ? Math.floor(random() * windows) : -1;
+    for (let floor = 0.9; floor + tall < height; floor += 3) {
       for (let w = 0; w < windows; w++) {
-        const from = p.clone().lerp(q, (w + 0.5) / windows - 0.45 / length).add(outward);
-        const to = p.clone().lerp(q, (w + 0.5) / windows + 0.45 / length).add(outward);
-        surface.quad(at(from, base + floor), at(from, base + floor + 1.3), at(to, base + floor), at(to, base + floor + 1.3), glass);
+        const middle = ((w + 0.5) / windows) * length;
+        const [left, right] = [middle - width / 2, middle + width / 2];
+        if (floor < 1 && w === doorAt) {
+          face(left - 0.08, right + 0.08, 0, 2.35, frame, 0.06);
+          face(left, right, 0, 2.25, door, 0.07);
+          continue;
+        }
+        face(left - 0.1, right + 0.1, floor - 0.12, floor + tall + 0.1, frame, 0.06);
+        face(left, middle - 0.03, floor, floor + tall, glass, 0.08);
+        face(middle + 0.03, right, floor, floor + tall, glass, 0.08);
+        if (theme.shutter !== null) {
+          face(left - 0.1 - width * 0.42, left - 0.14, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
+          face(right + 0.14, right + 0.1 + width * 0.42, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
+        }
+      }
+      if (theme.balcony !== null && floor > 3 && length > 6) {
+        face(length * 0.08, length * 0.92, floor - 0.35, floor - 0.2, wood, 0.55);
+        face(length * 0.08, length * 0.92, floor + 0.2, floor + 0.32, wood, 0.55);
+        for (let post = length * 0.08; theme.gabled && post < length * 0.92; post += 0.45) face(post, post + 0.12, floor - 0.2, floor + 0.2, wood, 0.54);
       }
     }
   });
-  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(points, [])) surface.triangle(at(points[a], base + height), at(points[c], base + height), at(points[b], base + height), roof);
+  if (!theme.gabled || points.length > 9 || height >= 14) return flatRoof(surface, points, base + height, wall, roof);
+  const centre = points.reduce((sum, p) => sum.add(p), new THREE.Vector2()).divideScalar(points.length);
+  const eaves = points.map((p) => p.clone().add(p.clone().sub(centre).setLength(0.45)));
+  const smallest = Math.min(...points.map((p) => p.distanceTo(centre)));
+  if (points.length === 4) gable(surface, eaves, base + height, wall, roof);
+  else hip(surface, eaves, centre, base + height, Math.min(smallest * 0.45, 2.6), roof);
+  if (random() < 0.7) chimney(surface, centre, base + height, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth);
+}
+
+function flatRoof(surface: Surface, points: THREE.Vector2[], top: number, wall: THREE.Color, roof: THREE.Color) {
+  const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(points, [])) surface.triangle(at(points[a], top), at(points[c], top), at(points[b], top), roof);
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length];
+    surface.quad(at(p, top), at(p, top + 0.45), at(q, top), at(q, top + 0.45), wall);
+  });
+}
+
+function hip(surface: Surface, eaves: THREE.Vector2[], centre: THREE.Vector2, bottom: number, rise: number, roof: THREE.Color) {
+  const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
+  const inner = eaves.map((p) => p.clone().lerp(centre, 0.6));
+  const shade = roof.clone().multiplyScalar(0.86);
+  eaves.forEach((p, i) => {
+    const next = (i + 1) % eaves.length;
+    surface.quad(at(p, bottom), at(eaves[next], bottom), at(inner[i], bottom + rise), at(inner[next], bottom + rise), i % 2 ? shade : roof);
+  });
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(inner, [])) surface.triangle(at(inner[a], bottom + rise), at(inner[c], bottom + rise), at(inner[b], bottom + rise), roof);
+}
+
+function chimney(surface: Surface, centre: THREE.Vector2, bottom: number, height: number, wall: THREE.Color, cap: THREE.Color) {
+  const corners = [[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3]].map(([x, z]) => new THREE.Vector2(centre.x + x + 0.9, centre.y + z));
+  const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
+  corners.forEach((p, i) => {
+    const q = corners[(i + 1) % 4];
+    surface.quad(at(p, bottom), at(p, bottom + height), at(q, bottom), at(q, bottom + height), wall);
+  });
+  surface.quad(at(corners[0], bottom + height), at(corners[1], bottom + height), at(corners[3], bottom + height), at(corners[2], bottom + height), cap);
+}
+
+function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: THREE.Color, roof: THREE.Color) {
+  const first = corners[0].distanceTo(corners[1]) + corners[2].distanceTo(corners[3]);
+  const second = corners[1].distanceTo(corners[2]) + corners[3].distanceTo(corners[0]);
+  const [a, b, c, d] = first >= second ? corners : [corners[1], corners[2], corners[3], corners[0]];
+  const rise = Math.min(Math.min(first, second) * 0.22, 3.5);
+  const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
+  const start = at(a.clone().add(d).multiplyScalar(0.5), eaves + rise);
+  const end = at(b.clone().add(c).multiplyScalar(0.5), eaves + rise);
+  surface.quad(at(a, eaves), at(b, eaves), start, end, roof);
+  surface.quad(at(c, eaves), at(d, eaves), end, start, roof.clone().multiplyScalar(0.86));
+  surface.triangle(at(d, eaves), at(a, eaves), start, wall);
+  surface.triangle(at(b, eaves), at(c, eaves), end, wall);
 }
 
 function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
@@ -158,38 +288,46 @@ export function landmarkGeometry(kind: Landmark["kind"]): THREE.BufferGeometry {
     box(9, 2.5, 22, 0, 18.75, 0, stone);
     box(3, 1.6, 7, 0, 20.8, 0, 0x4f7a6a);
     box(1, 2.6, 1, 0, 22.6, 0, 0x4f7a6a);
-  } else if (kind === "column") {
+  } else {
     box(18, 4, 18, 0, 2, 0, 0xb06a54);
     round(7, 7, 5, 0, 6.5, stone);
     round(2.6, 3.4, 46, 0, 32, stone);
     for (const y of [20, 33, 46]) round(3.4, 3.4, 1.2, 0, y, gold);
     round(0.4, 2.2, 7, 0, 58.5, gold);
     box(6, 1, 1, 0, 62, 0, gold);
-  } else {
-    round(5, 8, 200, 0, 100, 0xc9ccd1);
-    parts.push(painted(new THREE.SphereGeometry(16, 24, 16).translate(0, 212, 0), 0xaab4c2));
-    round(2.5, 3.5, 50, 0, 250, 0xc9ccd1);
-    for (let i = 0; i < 5; i++) round(1.2, 1.2, 20, 0, 285 + i * 20, i % 2 ? 0xf4f4f0 : 0xc8453a);
   }
   const merged = mergeGeometries(parts);
   parts.forEach((part) => part.dispose());
   return merged;
 }
 
-interface Cell {
-  group: THREE.Group;
-  centre: THREE.Vector2;
-  half: number;
-  trees: THREE.InstancedMesh[];
+interface Content {
+  tiles: TerrainTile[];
+  buildings: Scenery["buildings"];
+  walls: THREE.Vector3[][];
+  sides: { w: number; points: THREE.Vector3[] }[];
+  ridden: THREE.Vector3[][];
+  trees: Scenery["trees"];
 }
 
+interface Cell {
+  centre: THREE.Vector2;
+  half: number;
+  content: Content;
+  group: THREE.Group | null;
+  geometries: THREE.BufferGeometry[];
+  trees: { mesh: THREE.InstancedMesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry; x: number; z: number }[];
+  verge: THREE.InstancedMesh[];
+}
+
+const empty = (): Content => ({ tiles: [], buildings: [], walls: [], sides: [], ridden: [], trees: [] });
+
 export class RealScenery {
-  private cells: Cell[] = [];
-  private owned: THREE.BufferGeometry[] = [];
+  private cells = new Map<string, Cell>();
   private reach: number;
-  private visible = 0;
   private road: THREE.MeshLambertMaterial;
   private built = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  private theme: Theme;
 
   constructor(
     private scene: THREE.Scene,
@@ -198,130 +336,222 @@ export class RealScenery {
     private options: { ahead: number; density: number; shadows: boolean },
   ) {
     this.reach = options.ahead * 1.8;
+    this.theme = themeFor(data.theme);
     this.road = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, map: kit.asphalt });
-    this.terrain(data);
-    this.furnish(data);
+    this.sort(data);
     for (const mark of data.landmarks) {
-      const mesh = new THREE.Mesh(this.keep(landmarkGeometry(mark.kind)), this.kit.solid);
+      const mesh = new THREE.Mesh(landmarkGeometry(mark.kind), this.kit.solid);
       mesh.position.set(mark.x, mark.y, mark.z);
       mesh.castShadow = options.shadows;
       this.scene.add(mesh);
     }
   }
 
-  private keep(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
-    this.owned.push(geometry);
-    return geometry;
+  private cell(x: number, z: number, size = CELL_METRES): Cell {
+    const [i, j] = [Math.floor(x / size), Math.floor(z / size)];
+    const key = `${size}:${i},${j}`;
+    let found = this.cells.get(key);
+    if (!found) {
+      found = { centre: new THREE.Vector2((i + 0.5) * size, (j + 0.5) * size), half: size / 2, content: empty(), group: null, geometries: [], trees: [], verge: [] };
+      this.cells.set(key, found);
+    }
+    return found;
   }
 
-  private cell(x: number, z: number, size: number): Cell {
-    const group = new THREE.Group();
-    this.scene.add(group);
-    const cell = { group, centre: new THREE.Vector2(x, z), half: size / 2, trees: [] };
-    this.cells.push(cell);
-    return cell;
-  }
-
-  private terrain(data: Scenery) {
+  private sort(data: Scenery) {
     for (const tile of data.terrain.tiles) {
       const size = tile.n * tile.step;
-      const mesh = new THREE.Mesh(this.keep(terrainGeometry(tile, data.dry)), this.kit.ground);
-      mesh.receiveShadow = true;
-      this.cell(tile.x + size / 2, tile.z + size / 2, size).group.add(mesh);
+      this.cell(tile.x + size / 2, tile.z + size / 2, size).content.tiles.push(tile);
+    }
+    for (const item of data.buildings) this.cell(item.p[0], item.p[1]).content.buildings.push(item);
+    for (const wall of data.walls) {
+      const points = triples(wall.p);
+      this.cell(points[0].x, points[0].z).content.walls.push(points);
+    }
+    const ridden = triples(data.road);
+    const covered = clearance(ridden);
+    for (const side of data.roads) {
+      for (const points of runs(triples(side.p), (point) => !covered(point))) {
+        this.cell(points[0].x, points[0].z).content.sides.push({ w: side.w, points });
+      }
+    }
+    for (let start = 0; start + 1 < ridden.length; start += 32) {
+      const part = ridden.slice(start, start + 33);
+      this.cell(part[0].x, part[0].z).content.ridden.push(part);
+    }
+    for (const tree of data.trees) this.cell(tree[0], tree[1]).content.trees.push(tree);
+    for (const tree of gardens(data, [covered, clearance(data.roads.flatMap((side) => triples(side.p)))], this.theme.gardens)) {
+      this.cell(tree[0], tree[1]).content.trees.push(tree);
     }
   }
 
-  private furnish(data: Scenery) {
-    const cells = new Map<string, { built: Surface; roads: Surface; trees: [number, number, number, number][] }>();
-    const bucket = (x: number, z: number) => {
-      const key = `${Math.floor(x / CELL_METRES)},${Math.floor(z / CELL_METRES)}`;
-      let found = cells.get(key);
-      if (!found) cells.set(key, (found = { built: new Surface(), roads: new Surface(), trees: [] }));
-      return found;
+  private build(cell: Cell) {
+    const group = new THREE.Group();
+    const add = (geometry: THREE.BufferGeometry, material: THREE.Material, cast: boolean) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = cast;
+      mesh.receiveShadow = !cast;
+      cell.geometries.push(geometry);
+      group.add(mesh);
     };
-    const random = seeded(7);
-    for (const item of data.buildings) building(bucket(item.p[0], item.p[1]).built, item.p, item.h, item.y, data.dry, random);
-    const stone = new THREE.Color(0xb9ad98);
-    for (const wall of data.walls) {
-      const corners = triples(wall.p);
+    const { tiles, buildings, walls, sides, ridden } = cell.content;
+    for (const tile of tiles) add(terrainGeometry(tile, this.theme), this.kit.ground, false);
+
+    const solid = new Surface();
+    const random = seeded(Math.round(cell.centre.x * 13 + cell.centre.y));
+    for (const item of buildings) building(solid, item.p, item.h, item.y, this.theme, random);
+    const stone = new THREE.Color(this.theme.stone);
+    const up = new THREE.Vector3(0, 0.9, 0);
+    for (const corners of walls) {
       for (let i = 0; i + 1 < corners.length; i++) {
         const [a, b] = [corners[i], corners[i + 1]];
-        const up = new THREE.Vector3(0, 0.9, 0);
-        bucket(a.x, a.z).built.quad(a, a.clone().add(up), b, b.clone().add(up), stone);
+        solid.quad(a, a.clone().add(up), b, b.clone().add(up), stone);
       }
     }
-    const asphalt = new THREE.Color(0x585b60);
-    for (const side of data.roads) {
-      const points = triples(side.p);
-      ribbon(bucket(points[0].x, points[0].z).roads, points, -side.w / 2, side.w / 2, 0.25, asphalt);
-    }
-    this.ridden(triples(data.road), (point) => bucket(point.x, point.z).roads);
-    for (const tree of data.trees) bucket(tree[0], tree[1]).trees.push(tree);
+    if (!solid.empty) add(solid.build(), this.built, this.options.shadows);
 
-    for (const [key, content] of cells) {
-      const [i, j] = key.split(",").map(Number);
-      const cell = this.cell((i + 0.5) * CELL_METRES, (j + 0.5) * CELL_METRES, CELL_METRES);
-      if (!content.built.empty) {
-        const mesh = new THREE.Mesh(this.keep(content.built.build()), this.built);
-        mesh.castShadow = this.options.shadows;
-        cell.group.add(mesh);
-      }
-      if (!content.roads.empty) {
-        const mesh = new THREE.Mesh(this.keep(content.roads.build()), this.road);
-        mesh.receiveShadow = true;
-        cell.group.add(mesh);
-      }
-      this.plant(cell, content.trees, data.dry);
-    }
-  }
-
-  private ridden(points: THREE.Vector3[], target: (point: THREE.Vector3) => Surface) {
+    const paved = new Surface();
+    const grey = new THREE.Color(0x585b60);
+    for (const side of sides) ribbon(paved, side.points, -side.w / 2, side.w / 2, 0.25, grey);
     const asphalt = new THREE.Color(0x4a4d52);
     const white = new THREE.Color(0xe9e9e4);
-    for (let start = 0; start + 1 < points.length; start += 32) {
-      const part = points.slice(start, start + 33);
-      const surface = target(part[0]);
-      ribbon(surface, part, -HALF_ROAD, HALF_ROAD, 0.05, asphalt);
-      for (const edge of [-HALF_ROAD + 0.25, HALF_ROAD - 0.37]) ribbon(surface, part, edge, edge + 0.12, 0.08, white);
-      ribbon(surface, part, -0.07, 0.07, 0.08, white, 2);
+    const verge = new THREE.Color(this.theme.verge);
+    for (const part of ridden) {
+      ribbon(paved, part, -HALF_ROAD - 0.55, -HALF_ROAD, 0.03, verge);
+      ribbon(paved, part, HALF_ROAD, HALF_ROAD + 0.55, 0.03, verge);
+      ribbon(paved, part, -HALF_ROAD, HALF_ROAD, 0.05, asphalt);
+      for (const edge of [-HALF_ROAD + 0.25, HALF_ROAD - 0.37]) ribbon(paved, part, edge, edge + 0.12, 0.08, white);
+      ribbon(paved, part, -0.07, 0.07, 0.08, white, 2);
     }
+    if (!paved.empty) add(paved.build(), this.road, false);
+
+    this.plant(cell, group);
+    this.dress(cell, group);
+    cell.group = group;
+    this.scene.add(group);
   }
 
-  private plant(cell: Cell, trees: [number, number, number, number][], dry: boolean) {
+  private plant(cell: Cell, group: THREE.Group) {
     const random = seeded(Math.round(cell.centre.x * 31 + cell.centre.y));
-    const kinds = new Map<THREE.BufferGeometry, THREE.Matrix4[]>();
+    const kinds = new Map<string, { shape: TreeShape; x: number; z: number; placed: [THREE.Matrix4, number][] }>();
     const dummy = new THREE.Object3D();
-    for (const [x, z, kind, y] of trees) {
+    for (const [x, z, kind, y] of cell.content.trees) {
       if (random() > this.options.density) continue;
-      const geometry = kind === 3 ? this.kit.rock : kind === 2 ? this.kit.bush : kind === 1 || (!dry && random() < 0.6) ? this.kit.oakFar : this.kit.pine;
+      const shape: TreeShape = kind === 3 ? "rock" : kind === 2 ? "bush" : kind === 1 ? this.theme.trees.single : this.mix(random());
       dummy.position.set(x, y - 0.2, z);
-      dummy.scale.setScalar((kind >= 2 ? 1.2 : dry ? 0.8 : 1.1) * (0.6 + random() * 0.8));
+      dummy.scale.setScalar((kind >= 2 ? 1.2 : this.theme.trees.treeScale) * (0.6 + random() * 0.8));
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
       dummy.updateMatrix();
-      const list = kinds.get(geometry) ?? [];
-      list.push(dummy.matrix.clone());
-      kinds.set(geometry, list);
+      const [i, j] = [Math.floor(x / BLOCK_METRES), Math.floor(z / BLOCK_METRES)];
+      const key = `${shape}:${i},${j}`;
+      const block = kinds.get(key) ?? { shape, x: (i + 0.5) * BLOCK_METRES, z: (j + 0.5) * BLOCK_METRES, placed: [] };
+      block.placed.push([dummy.matrix.clone(), 0.82 + random() * 0.36]);
+      kinds.set(key, block);
     }
-    for (const [geometry, matrices] of kinds) {
-      const mesh = new THREE.InstancedMesh(geometry, this.kit.solid, matrices.length);
-      matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
+    for (const { shape, x, z, placed } of kinds.values()) {
+      const [near, far] = this.shapes(shape);
+      const mesh = this.instances(far, placed.map(([matrix, tint]) => [matrix, new THREE.Color(tint, tint, tint * 0.96)]));
       mesh.castShadow = this.options.shadows;
-      mesh.computeBoundingSphere();
-      cell.trees.push(mesh);
-      cell.group.add(mesh);
+      cell.trees.push({ mesh, near, far, x, z });
+      group.add(mesh);
     }
   }
 
-  update(position: THREE.Vector3) {
-    this.visible = 0;
-    for (const cell of this.cells) {
+  private dress(cell: Cell, group: THREE.Group) {
+    const random = seeded(Math.round(cell.centre.x * 7 + cell.centre.y * 3));
+    const tufts: [THREE.Matrix4, THREE.Color][] = [];
+    const flowers: [THREE.Matrix4, THREE.Color][] = [];
+    const dummy = new THREE.Object3D();
+    const grass = new THREE.Color(this.theme.ground[0]);
+    const bloom = new THREE.Color(this.theme.flowers ?? 0);
+    const share = this.theme.tufts * this.options.density;
+    for (const part of cell.content.ridden) {
+      for (let i = 0; i + 1 < part.length; i++) {
+        const [a, b] = [part[i], part[i + 1]];
+        const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const count = Math.round(length * 1.6 * share);
+        for (let n = 0; n < count; n++) {
+          const along = random();
+          const aside = (random() < 0.5 ? -1 : 1) * (HALF_ROAD + 0.65 + random() ** 1.8 * 4.5);
+          dummy.position.lerpVectors(a, b, along);
+          dummy.position.x -= ((b.z - a.z) / length) * aside;
+          dummy.position.z += ((b.x - a.x) / length) * aside;
+          dummy.position.y -= 0.06;
+          dummy.scale.setScalar(0.7 + random() * 0.9);
+          dummy.rotation.set(0, random() * Math.PI * 2, 0);
+          dummy.updateMatrix();
+          tufts.push([dummy.matrix.clone(), grass.clone().multiplyScalar(0.8 + random() * 0.45)]);
+          if (this.theme.flowers !== null && Math.sin(dummy.position.x * 0.21) * Math.cos(dummy.position.z * 0.17) > 0.55) flowers.push([dummy.matrix.clone(), bloom]);
+        }
+      }
+    }
+    for (const [geometry, placed] of [[this.kit.tuft, tufts], [this.kit.flower, flowers]] as const) {
+      if (!placed.length) continue;
+      const mesh = this.instances(geometry, placed);
+      cell.verge.push(mesh);
+      group.add(mesh);
+    }
+  }
+
+  private instances(geometry: THREE.BufferGeometry, placed: [THREE.Matrix4, THREE.Color][]): THREE.InstancedMesh {
+    const mesh = new THREE.InstancedMesh(geometry, this.kit.solid, placed.length);
+    placed.forEach(([matrix, colour], i) => {
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, colour);
+    });
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+
+  private mix(share: number): TreeKind {
+    let left = share;
+    for (const [kind, weight] of this.theme.trees.forest) if ((left -= weight) <= 0) return kind;
+    return this.theme.trees.forest[0][0];
+  }
+
+  private shapes(shape: TreeShape): [THREE.BufferGeometry, THREE.BufferGeometry] {
+    const k = this.kit;
+    const all: Record<TreeShape, [THREE.BufferGeometry, THREE.BufferGeometry]> = {
+      pine: [k.pine, k.pineFar],
+      spruce: [k.spruce, k.spruceFar],
+      leafy: [k.oak, k.oakFar],
+      olive: [k.olive, k.oliveFar],
+      scots: [k.scots, k.scotsFar],
+      bush: [k.bush, k.bushFar],
+      rock: [k.rock, k.rock],
+    };
+    return all[shape];
+  }
+
+  private drop(cell: Cell) {
+    if (!cell.group) return;
+    this.scene.remove(cell.group);
+    cell.trees.forEach(({ mesh }) => mesh.dispose());
+    cell.verge.forEach((mesh) => mesh.dispose());
+    cell.geometries.forEach((geometry) => geometry.dispose());
+    cell.trees = [];
+    cell.verge = [];
+    cell.geometries = [];
+    cell.group = null;
+  }
+
+  update(position: THREE.Vector3, limit = 3) {
+    const wanted: [number, Cell][] = [];
+    for (const cell of this.cells.values()) {
       const dx = Math.max(Math.abs(cell.centre.x - position.x) - cell.half, 0);
       const dz = Math.max(Math.abs(cell.centre.y - position.z) - cell.half, 0);
       const away = Math.hypot(dx, dz);
-      cell.group.visible = away < this.reach;
-      if (cell.group.visible) this.visible++;
-      cell.trees.forEach((mesh) => (mesh.visible = away < this.reach * 0.6));
+      if (away > this.reach * 1.3) this.drop(cell);
+      else if (!cell.group && away < this.reach) wanted.push([away, cell]);
+      for (const { mesh, near, far, x, z } of cell.trees) {
+        const gap = Math.hypot(Math.max(Math.abs(x - position.x) - BLOCK_METRES / 2, 0), Math.max(Math.abs(z - position.z) - BLOCK_METRES / 2, 0));
+        mesh.visible = away < this.reach * 0.6;
+        mesh.geometry = gap < DETAIL_METRES * this.options.density ? near : far;
+      }
+      cell.verge.forEach((mesh) => (mesh.visible = away < NEAR_METRES));
     }
+    wanted.sort((a, b) => a[0] - b[0]);
+    for (const [, cell] of wanted.slice(0, limit)) this.build(cell);
   }
 
   reduce() {
@@ -329,16 +559,13 @@ export class RealScenery {
   }
 
   get size() {
-    return this.visible;
+    let loaded = 0;
+    for (const cell of this.cells.values()) if (cell.group) loaded++;
+    return loaded;
   }
 
   dispose() {
-    for (const cell of this.cells) {
-      cell.trees.forEach((mesh) => mesh.dispose());
-      this.scene.remove(cell.group);
-    }
-    this.cells = [];
-    this.owned.forEach((geometry) => geometry.dispose());
+    for (const cell of this.cells.values()) this.drop(cell);
     this.road.dispose();
     this.built.dispose();
   }

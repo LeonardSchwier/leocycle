@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoadPath, SEA_DEPTH, seeded } from "./path";
+import { tree, tuft } from "./foliage";
 import { grain } from "./texture";
 
 export const CHUNK_METRES = 250;
@@ -28,25 +29,26 @@ function painted(parts: Part[]): THREE.BufferGeometry {
 }
 
 export class SceneryKit {
-  readonly grass = grain(5, 196);
-  readonly asphalt = grain(9, 170);
+  readonly grass = grain(5, 176, 0.6);
+  readonly asphalt = grain(9, 172, 0.15);
   readonly solid = new THREE.MeshLambertMaterial({ vertexColors: true });
   readonly ground = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: this.grass });
   readonly road = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, map: this.asphalt });
-  readonly pineFar = painted([[new THREE.ConeGeometry(2, 6, 5).translate(0, 3.6, 0), 0x2a5740]]);
-  readonly oakFar = painted([[new THREE.IcosahedronGeometry(2.6, 0).translate(0, 4.2, 0), 0x4f8b3c]]);
+  readonly pine = tree("pine", true);
+  readonly pineFar = tree("pine", false);
+  readonly spruce = tree("spruce", true);
+  readonly spruceFar = tree("spruce", false);
+  readonly oak = tree("oak", true);
+  readonly oakFar = tree("oak", false);
+  readonly olive = tree("olive", true);
+  readonly oliveFar = tree("olive", false);
+  readonly scots = tree("scots", true);
+  readonly scotsFar = tree("scots", false);
+  readonly bush = tree("bush", true);
+  readonly bushFar = tree("bush", false);
+  readonly tuft = tuft(false);
+  readonly flower = tuft(true);
   readonly rock = painted([[new THREE.DodecahedronGeometry(1.1, 0).scale(1.4, 0.8, 1.1).translate(0, 0.5, 0), 0x8d8f8c]]);
-  readonly pine = painted([
-    [new THREE.CylinderGeometry(0.18, 0.26, 2, 6).translate(0, 1, 0), 0x5b4130],
-    [new THREE.ConeGeometry(2.1, 4, 8).translate(0, 3.5, 0), 0x24503a],
-    [new THREE.ConeGeometry(1.5, 3.2, 8).translate(0, 5.6, 0), 0x2c5f42],
-  ]);
-  readonly oak = painted([
-    [new THREE.CylinderGeometry(0.24, 0.34, 3, 6).translate(0, 1.5, 0), 0x66492f],
-    [new THREE.IcosahedronGeometry(2.4, 1).translate(0, 4.6, 0), 0x4c8a3a],
-    [new THREE.IcosahedronGeometry(1.6, 1).translate(1.3, 3.8, 0.4), 0x5a9a42],
-  ]);
-  readonly bush = painted([[new THREE.IcosahedronGeometry(0.7, 0).scale(1.3, 0.8, 1.1).translate(0, 0.45, 0), 0x558a3c]]);
   readonly bale = painted([[new THREE.CylinderGeometry(0.75, 0.75, 1.2, 12).rotateZ(Math.PI / 2).translate(0, 0.75, 0), 0xd9b45a]]);
   readonly house = painted([
     [new THREE.BoxGeometry(7, 4, 5.5).translate(0, 2, 0), 0xf0e6d2],
@@ -60,8 +62,7 @@ export class SceneryKit {
   ]);
 
   dispose() {
-    [this.pine, this.oak, this.bush, this.bale, this.house, this.post, this.pineFar, this.oakFar, this.rock].forEach((geometry) => geometry.dispose());
-    [this.solid, this.ground, this.road, this.grass, this.asphalt].forEach((resource) => resource.dispose());
+    Object.values(this).forEach((resource: { dispose?: () => void }) => resource.dispose?.());
   }
 }
 

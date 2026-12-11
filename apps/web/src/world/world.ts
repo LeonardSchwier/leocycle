@@ -4,6 +4,8 @@ import { Cyclist } from "./cyclist";
 import { nextDetail } from "./detail";
 import { RoadPath, seeded, shortestDelta, wrap } from "./path";
 import { RealScenery } from "./real";
+import { HORIZON, sky, SUN, surroundings } from "./sky";
+import { themeFor } from "./themes";
 import { ChunkStreamer, SceneryKit } from "./scenery";
 
 export interface Motion {
@@ -20,25 +22,6 @@ const QUALITY = {
   high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50 },
 };
 
-const HORIZON = 0xcfe3f2;
-
-function sky(): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(2600, 24, 16);
-  const positions = geometry.getAttribute("position");
-  const colours = new Float32Array(positions.count * 3);
-  const low = new THREE.Color(HORIZON);
-  const high = new THREE.Color(0x4d8fd1);
-  for (let i = 0; i < positions.count; i++) {
-    const t = Math.min(Math.max(positions.getY(i) / 1100, 0), 1);
-    low.clone().lerp(high, Math.sqrt(t)).toArray(colours, i * 3);
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.renderOrder = -2;
-  return mesh;
-}
-
 function mountains(seed: number, radius: number, height: number, colour: number): THREE.Mesh {
   const random = seeded(seed);
   const segments = 96;
@@ -53,6 +36,15 @@ function mountains(seed: number, radius: number, height: number, colour: number)
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = -1;
   return mesh;
+}
+
+const MAX_LOOK_ASIDE = 0.35;
+
+export function keepInView(eye: THREE.Vector3, focus: THREE.Vector3, rider: THREE.Vector3): THREE.Vector3 {
+  const heading = (p: THREE.Vector3) => Math.atan2(p.x - eye.x, p.z - eye.z);
+  const aside = Math.atan2(Math.sin(heading(focus) - heading(rider)), Math.cos(heading(focus) - heading(rider)));
+  const excess = aside - Math.min(Math.max(aside, -MAX_LOOK_ASIDE), MAX_LOOK_ASIDE);
+  return focus.clone().sub(eye).applyAxisAngle(new THREE.Vector3(0, 1, 0), -excess).add(eye);
 }
 
 function startArch(path: RoadPath): THREE.Group {
@@ -83,9 +75,10 @@ export class World {
   private lane: number;
   private sea: THREE.Mesh | null = null;
   private cyclist = new Cyclist();
-  private sun = new THREE.DirectionalLight(0xfff2dd, 2.1);
+  private sun = new THREE.DirectionalLight(0xffe9c6, 2.7);
   private backdrop = new THREE.Group();
   private floor: THREE.Mesh;
+  private reflections: THREE.WebGLRenderTarget;
   private observer: ResizeObserver;
   private quality: (typeof QUALITY)[keyof typeof QUALITY];
   private view: Camera;
@@ -121,7 +114,10 @@ export class World {
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     this.scene.fog = new THREE.Fog(HORIZON, sight * 0.3, sight);
-    this.scene.add(new THREE.HemisphereLight(0xdcecff, 0x55663d, 1.5), this.sun, this.sun.target);
+    this.scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x6b6247, 1.15), this.sun, this.sun.target);
+    this.reflections = surroundings(this.renderer);
+    this.scene.environment = this.reflections.texture;
+    this.scene.environmentIntensity = 0.45;
     if (this.quality.shadow) {
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.setScalar(this.quality.shadow);
@@ -131,11 +127,17 @@ export class World {
     }
     this.backdrop.add(sky());
     if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x92b0cd), mountains(route.seed + 2, 1500, 140, 0x6f92a8));
+    else {
+      const { alps, treeline } = themeFor(options.scenery.theme);
+      if (alps) this.backdrop.add(mountains(route.seed + 1, 1900, 260, 0xe3ebf3), mountains(route.seed + 2, 1750, 150, 0x7d99b8));
+      if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline));
+    }
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5f8a42 }));
     this.scene.add(this.backdrop, startArch(this.path), this.cyclist.group);
     const detail = { ahead: this.quality.ahead, density: this.quality.density, shadows: this.quality.shadow > 0 };
     if (options.scenery) {
       this.real = new RealScenery(this.scene, options.scenery, this.kit, detail);
+      this.real.update(this.path.point(wrap(this.distance, this.path.length)), Number.POSITIVE_INFINITY);
       if (options.scenery.sea) {
         this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2f79a8 }));
         this.sea.position.y = -0.6;
@@ -177,6 +179,8 @@ export class World {
     this.container.dataset.fps = fps.toFixed(0);
     this.container.dataset.chunks = String((this.real ?? this.chunks)?.size);
     this.container.dataset.detail = String(this.step);
+    this.container.dataset.triangles = String(this.renderer.info.render.triangles);
+    this.container.dataset.calls = String(this.renderer.info.render.calls);
     const ceiling = Math.min(window.devicePixelRatio, this.quality.ratio);
     const next = nextDetail(fps, this.quality.fps, ceiling, { ratio: this.ratio, step: this.step });
     if (next.step > this.step) this.simplify(next.step);
@@ -215,18 +219,18 @@ export class World {
       focus.y += 0.1;
       this.camera.lookAt(focus);
     } else {
-      const wanted = this.path.offset(this.distance - 3.4, this.lane + 0.9);
-      wanted.y = Math.max(wanted.y, here.y) + 2.15;
+      const wanted = this.path.offset(this.distance - 3.1, this.lane + 0.85);
+      wanted.y = Math.max(wanted.y, here.y) + 1.95;
       if (!this.placed || this.camera.position.distanceTo(wanted) > 30) this.camera.position.copy(wanted);
       else this.camera.position.lerp(wanted, 1 - Math.exp(-seconds * 5));
       const focus = this.path.offset(this.distance + 6, this.lane - 0.2);
       focus.y += 0.7;
-      this.camera.lookAt(focus);
+      this.camera.lookAt(keepInView(this.camera.position, focus, here));
     }
     this.placed = true;
     this.backdrop.position.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);
     this.floor.position.set(here.x, here.y - 45, here.z);
-    this.sun.position.set(here.x + 60, here.y + 110, here.z + 40);
+    this.sun.position.copy(here).addScaledVector(SUN, 130);
     this.sun.target.position.copy(here);
     this.renderer.render(this.scene, this.camera);
     this.adapt(seconds);
@@ -246,6 +250,7 @@ export class World {
       }
     });
     this.kit.dispose();
+    this.reflections.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

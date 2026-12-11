@@ -109,7 +109,10 @@ HANDBUILT = (
 )
 
 REGIONS = (
-    {"id": "mallorca", "name": N_("Mallorca"), "description": N_("Real roads and terrain of the Serra de Tramuntana.")},
+    {"id": "mallorca", "name": N_("Mallorca"), "description": N_("Real roads and terrain from Palma to the Serra de Tramuntana.")},
+    {"id": "berlin", "name": N_("Berlin"), "description": N_("Real streets in the centre of the city.")},
+    {"id": "brandenburg", "name": N_("Brandenburg"), "description": N_("Flat roads between lakes, forests and the river Spree.")},
+    {"id": "bavaria", "name": N_("Bavaria"), "description": N_("From the city to the lakes south of Munich.")},
     {"id": "landtal", "name": N_("Country Valley"), "description": N_("Rural region with forests, fields and hills.")},
     {"id": "coast", "name": N_("Coast"), "description": N_("Sea, beaches and gentle roads.")},
     {"id": "highlands", "name": N_("Highlands"), "description": N_("Long climbs above the tree line.")},
@@ -171,6 +174,11 @@ REAL = (
         "sa-calobra", N_("Sa Calobra"), "mallorca", N_("The climb from the sea to the Coll dels Reis on Mallorca, and back down."),
         61, True, ((N_("Port de Sa Calobra"), 0.0), (N_("Coll dels Reis"), 0.5)),
     ),
+    _real("esporles", N_("Esporles Loop"), "mallorca", N_("From Esporles over Puigpunyent and Establiments through the foothills."), 62, False, ((N_("Esporles"), 0.0),)),
+    _real("genova", N_("Génova Loop"), "mallorca", N_("From Génova above Palma past Son Vida and along the bay."), 63, False, (("Génova", 0.0),)),
+    _real("berlin-mitte", N_("Berlin Mitte"), "berlin", N_("Through the Brandenburg Gate, past the Tiergarten and the Victory Column."), 64, False, ((N_("Victory Column"), 0.0),)),
+    _real("erkner", N_("Erkner Middle Distance"), "brandenburg", N_("The flat lap of a middle-distance triathlon bike course along the Spree. Two laps make 90 km."), 65, False, (("Erkner", 0.0),)),
+    _real("muenchen-starnberg", N_("Munich to Lake Starnberg"), "bavaria", N_("From Munich through the forests to Lake Starnberg, and back."), 66, True, ((N_("Munich"), 0.0), (N_("Starnberg"), 0.5))),
 )
 
 

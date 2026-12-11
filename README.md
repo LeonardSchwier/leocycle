@@ -4,14 +4,18 @@
 
 A local, offline-first 3D indoor cycling simulator for Linux and macOS: your power meter drives the virtual speed, the road profile drives the smart trainer. No account, no cloud, no multiplayer, no gamification.
 
-<p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides through the valley, along the coast and up to the glacier, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
+<p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
-<p align="center"><img src="assets/screenshots/ride-third.png" alt="Third-person ride on a country road with live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
+<p align="center"><img src="assets/screenshots/ride-third.png" alt="Third-person ride from Munich towards Lake Starnberg with the Alps ahead and live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/ride-first.png" alt="First-person view with handlebar and bike computer between harvested fields"><br><sub>First person</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-first.png" alt="First-person view with handlebar and bike computer on the road up to Sa Calobra"><br><sub>First person</sub></td>
 <td width="50%"><img src="assets/screenshots/ride-workout.png" alt="Workout panel with target watts, actual watts, interval countdown and the next step"><br><sub>Workout in ERG mode</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/screenshots/ride-mallorca.png" alt="Riding past sandstone houses with green shutters in Esporles"><br><sub>Mallorca</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-berlin.png" alt="Riding a tree-lined avenue in Berlin"><br><sub>Berlin</sub></td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-dark.png"><img src="assets/screenshots/dashboard-light.png" alt="Dashboard with totals, recent activities and sensor status"></picture><br><sub>Dashboard</sub></td>
@@ -31,7 +35,8 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 ## Features
 
-- Free ride on **Sa Calobra** on Mallorca, built from real road and elevation data, on five hand-made routes and on reproducible random loops; first and third person, automatic steering
+- Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner and **Munich to Lake Starnberg**, each with the look of its region
+- Five invented routes and reproducible random loops; first and third person, automatic steering
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, five built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
@@ -60,7 +65,7 @@ uv tool install --editable .    # puts `leocycle` on the PATH
 npm run desktop                 # or: npm run desktop:build
 ```
 
-`npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb, dmg) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`.
+`npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb, dmg) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
 
 ### Measure performance
 

@@ -48,7 +48,7 @@ function RouteDetails({ route }: { route: RouteSummary }) {
       <ProfileLine values={route.profile} height={90} marker={start / route.length_m} />
       {data ? <MapView route={data} /> : <Loading error={error} />}
       {data?.attribution?.map((line) => <p key={line} className="muted">{line}</p>)}
-      <div className="row">
+      <div className="row end">
         <label>
           {t.routes.start}
           <select value={start} onChange={(e) => setStart(Number(e.target.value))}>
