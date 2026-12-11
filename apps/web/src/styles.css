@@ -275,8 +275,8 @@ legend input { width: 4rem; }
 .ftp-estimate { border-left: 4px solid var(--accent); }
 .ftp-estimate h2 { margin-top: 0; }
 
-.garmin-cell { width: 1.6rem; padding-left: 0; padding-right: 0; }
-.garmin-icon { display: block; width: 16px; height: 16px; }
+.garmin-cell { width: 2.6rem; padding-left: 0.9rem; padding-right: 0.2rem; }
+.garmin-icon { display: block; width: 20px; height: 20px; }
 .garmin-icon.done { color: var(--success); }
 .garmin-icon.waiting { color: var(--muted); }
 .garmin-icon.failed { color: var(--danger); }

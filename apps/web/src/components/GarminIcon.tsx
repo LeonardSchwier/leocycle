@@ -13,7 +13,7 @@ export function GarminIcon({ status }: { status: string | null | undefined }) {
   if (!state) return null;
   const label = t.garmin.icon[state];
   return (
-    <svg className={`garmin-icon ${state}`} viewBox="0 0 24 24" width="16" height="16" role="img" aria-label={label} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={`garmin-icon ${state}`} viewBox="0 0 24 24" width="20" height="20" role="img" aria-label={label} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <title>{label}</title>
       <path d={CLOUD} />
       <path d={MARKS[state]} />
