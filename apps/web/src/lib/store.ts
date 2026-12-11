@@ -1,4 +1,7 @@
 import type { DeviceStatuses, Telemetry } from "../api/types";
+import { after } from "./scheduler";
+
+const INFO_SECONDS = 5;
 
 export interface Notice {
   id: number;
@@ -30,7 +33,9 @@ export const live = {
   },
   notify(kind: Notice["kind"], message: string) {
     const others = state.notices.filter((notice) => notice.message !== message);
-    live.set({ notices: [...others, { id: nextNotice++, kind, message }].slice(-4) });
+    const id = nextNotice++;
+    live.set({ notices: [...others, { id, kind, message }].slice(-4) });
+    if (kind === "info") after(INFO_SECONDS * 1000, () => live.dismiss(id));
   },
   dismiss(id: number) {
     live.set({ notices: state.notices.filter((notice) => notice.id !== id) });
