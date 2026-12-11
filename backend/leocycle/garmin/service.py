@@ -24,6 +24,12 @@ log = logging.getLogger(__name__)
 TOKEN_NAME = "garmin-session"
 MAX_BACKOFF = 6 * 3600
 RETRYABLE = ("pending", "failed")
+UPLOADED = ("uploaded", "duplicate")
+
+
+def _uploadable(activity: dict) -> bool:
+    finished = activity["status"] in ("completed", "incomplete")
+    return finished and not activity.get("simulated") and bool(activity.get("fit_file_path"))
 
 
 def _status_code(error: BaseException) -> int | None:
@@ -64,8 +70,8 @@ class GarminService:
         return {
             **self.settings,
             "mfa_pending": self._mfa is not None,
-            "pending": sum(e["status"] in RETRYABLE for e in entries),
-            "uploaded": sum(e["status"] in ("uploaded", "duplicate") for e in entries),
+            "pending": sum(_uploadable(a) and a["sync_status"] not in UPLOADED for a in self.database.activities()),
+            "uploaded": sum(e["status"] in UPLOADED for e in entries),
             "last_error": next((e["last_error"] for e in entries if e["last_error"]), None),
         }
 
@@ -128,7 +134,7 @@ class GarminService:
         if not self.settings["connected"]:
             raise GarminError("Garmin ist nicht verbunden.")
         for activity in activities:
-            if activity["status"] in ("completed", "incomplete") and not activity.get("simulated") and activity.get("fit_file_path"):
+            if _uploadable(activity):
                 self.database.queue_sync(activity["id"])
 
     def queue(self, activity: dict) -> None:

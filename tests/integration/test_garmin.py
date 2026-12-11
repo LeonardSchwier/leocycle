@@ -149,3 +149,14 @@ def test_past_rides_can_be_uploaded_later_and_only_once(setup):
         asyncio.run(service.sync(force=True))
     assert len(FakeGarmin.uploads) == 1
     assert {a["id"]: a["sync_status"] for a in database.activities()} == {"a1": "uploaded", "simulated": None}
+
+
+def test_pending_counts_every_ride_that_is_not_on_garmin_yet(setup):
+    service, database, _, activity = setup
+    database.create_activity({**activity, "id": "a2"})
+    database.create_activity({**activity, "id": "simulated", "simulated": True})
+    connect(service, auto=False)
+    assert service.status()["pending"] == 2
+    service.queue(database.activity("a1"))
+    asyncio.run(service.sync(force=True))
+    assert (service.status()["uploaded"], service.status()["pending"]) == (1, 1)
