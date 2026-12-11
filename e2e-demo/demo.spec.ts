@@ -41,17 +41,11 @@ test("the first page shows the demo banner and asks for the rider values", async
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(banner()).toBeVisible();
-  await page.locator(".notice").click();
-});
-
-test("the simulated sensors connect instantly", async () => {
-  await nav("Devices").click();
-  await page.getByRole("button", { name: "Connect all simulated" }).click();
-  await expect(page.getByText("Connected", { exact: true })).toHaveCount(3);
+  await expect(banner()).toBeInViewport();
 });
 
 test("a free ride on a real route shows live values and the map credits", async () => {
-  await nav("Free Ride").click();
+  await nav("World").click();
   await page.getByRole("button", { name: /Sa Calobra/ }).click();
   await expect(page.getByText(/OpenStreetMap/).first()).toBeVisible();
   await page.getByRole("button", { name: "Start Free Ride" }).click();
@@ -67,6 +61,22 @@ test("a free ride on a real route shows live values and the map credits", async 
   await page.getByRole("button", { name: "Save & finish" }).click();
   await expect(page.getByText("FIT export is not available in the demo.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Export FIT" })).toHaveCount(0);
+});
+
+test("the simulated sensors are connected from the start and can be disconnected and connected again", async () => {
+  await nav("Devices").click();
+  await expect(page.getByText("Connected", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Disconnect" }).first().click();
+  await expect(page.getByText("Connected", { exact: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Connect all simulated" }).click();
+  await expect(page.getByText("Connected", { exact: true })).toHaveCount(3);
+});
+
+test("the banner shows on every page", async () => {
+  for (const area of ["Dashboard", "Free Ride", "Workouts", "Activities", "World", "Devices", "Settings"]) {
+    await nav(area).click();
+    await expect(banner()).toBeInViewport();
+  }
 });
 
 test("rides and settings survive a reload and deep links work", async () => {

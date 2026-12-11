@@ -310,6 +310,10 @@ export class FakeBackend {
     return this.deviceStatus();
   }
 
+  connectSimulated(): void {
+    this.simulatedDevices().forEach((device) => this.connect({ device_id: device.id, kind: device.kinds[0] }));
+  }
+
   private emitSimulated(kind: DeviceKind): void {
     const now = this.options.clock.now();
     if (kind === "power_meter" && this.connected.power_meter) {

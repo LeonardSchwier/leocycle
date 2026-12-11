@@ -22,6 +22,7 @@ function backend(): FakeBackend {
     previous = now;
   });
   every(1000 / HUD_HZ, () => created.publishTelemetry());
+  created.connectSimulated();
   instance = created;
   return created;
 }
