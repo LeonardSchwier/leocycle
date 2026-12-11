@@ -104,7 +104,7 @@ def test_websocket_rejects_a_wrong_token_and_a_foreign_origin(client):
 
 def test_routes(client):
     listing = client.get("/api/routes").json()
-    assert {r["id"] for r in listing["routes"]} == {"talrunde", "waldhuegel", "panoramapass", "kuestenstrasse", "gletscherrunde", "sa-calobra", "esporles", "genova", "berlin-mitte", "erkner", "kesselberg", "muenchen-starnberg"}
+    assert {r["id"] for r in listing["routes"]} == {"talrunde", "waldhuegel", "panoramapass", "kuestenstrasse", "gletscherrunde", "sa-calobra", "esporles", "genova", "berlin-mitte", "erkner", "kesselberg", "roth", "muenchen-starnberg"}
     assert {r["region"] for r in listing["routes"]} <= {r["id"] for r in listing["regions"]}
     detail = client.get("/api/routes/gen-3-8-1").json()
     assert len(detail["x"]) == len(detail["y"]) == len(detail["z"])

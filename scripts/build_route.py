@@ -80,6 +80,20 @@ ROUTES = {
         "feature_reach": 150,
         "landmarks": [],
     },
+    "roth": {
+        "waypoints": [
+            (49.2178, 11.1456), (49.1898, 11.1094), (49.1609, 11.1268), (49.1327, 11.1260), (49.1301, 11.1504), (49.1075, 11.1863),
+            (49.1067, 11.2179), (49.0880, 11.2200), (49.0460, 11.3526), (49.0767, 11.3417), (49.1049, 11.3381), (49.1136, 11.3074),
+            (49.1448, 11.2605), (49.1317, 11.2121), (49.1487, 11.2178), (49.1894, 11.1921), (49.1836, 11.2123), (49.1838, 11.2606),
+            (49.2005, 11.2500), (49.1894, 11.1921), (49.2063, 11.1933), (49.2126, 11.1704), (49.2178, 11.1456),
+        ],
+        "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "primary_link", "secondary_link", "tertiary_link"},
+        "out_and_back": False,
+        "elevation": "terrarium",
+        "building_reach": 40,
+        "feature_reach": 80,
+        "landmarks": [],
+    },
     "esporles": {
         "waypoints": [(39.6692, 2.5776), (39.6665, 2.5560), (39.6273, 2.5283), (39.6201, 2.6247), (39.6692, 2.5776)],
         "only": {"primary", "secondary", "tertiary", "unclassified", "residential", "service", "living_street", "primary_link", "secondary_link", "tertiary_link"},
