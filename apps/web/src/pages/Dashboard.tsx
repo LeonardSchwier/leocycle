@@ -1,4 +1,5 @@
 import { api } from "../api/client";
+import { GarminIcon } from "../components/GarminIcon";
 import type { Activity, Dashboard as Data, DeviceKind } from "../api/types";
 import { AchievementsCard, LevelCard } from "../components/Progress";
 import { Dot, Loading, Page, Stat } from "../components/ui";
@@ -7,7 +8,7 @@ import { clock, date, distance, distanceUnit, number } from "../lib/format";
 import { router } from "../lib/router";
 import { t } from "../i18n";
 
-export function ActivityRow({ activity }: { activity: Activity }) {
+export function ActivityRow({ activity, showGarmin = false }: { activity: Activity; showGarmin?: boolean }) {
   return (
     <tr onClick={() => router.go(`/activities/${activity.id}`)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && router.go(`/activities/${activity.id}`)}>
       <td>
@@ -19,6 +20,7 @@ export function ActivityRow({ activity }: { activity: Activity }) {
       <td className="num">{clock(activity.duration_seconds)}</td>
       <td className="num">{distance(activity.distance_meters)} {distanceUnit()}</td>
       <td className="num">{number(activity.average_power)} W</td>
+      {showGarmin && <td className="garmin-cell"><GarminIcon status={activity.sync_status} /></td>}
     </tr>
   );
 }

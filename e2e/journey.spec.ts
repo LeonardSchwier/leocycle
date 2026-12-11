@@ -163,6 +163,7 @@ test("every area opens without console errors", async () => {
   for (const area of ["Dashboard", "Activities", "World", "Settings"]) {
     await nav(area).click();
     await expect(page.locator(".page h1")).toBeVisible();
+    await expect(page.locator(".garmin-icon")).toHaveCount(0);
   }
   await page.getByText("Garmin Connect (optional)").waitFor({ state: "attached" });
   expect(errors).toEqual([]);

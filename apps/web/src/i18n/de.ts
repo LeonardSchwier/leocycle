@@ -117,6 +117,7 @@ export const de: Strings = {
     auto: "Abgeschlossene Aktivitäten automatisch hochladen", sync: "Jetzt synchronisieren", disable: "Deaktivieren und Sitzung löschen",
     email: "E-Mail", password: "Passwort", signingIn: "Anmeldung läuft …", enable: "Garmin aktivieren",
     past: "Vergangene Fahrten", noRides: "Noch keine gespeicherten Fahrten.", simulatedRide: "Simulation, wird nicht hochgeladen", upload: "Hochladen", uploadAll: (count: number) => `Alle ${count} neuen hochladen`,
+    icon: { column: "Garmin Connect", done: "Bei Garmin Connect hochgeladen", waiting: "Wartet auf Upload zu Garmin Connect", failed: "Upload zu Garmin Connect fehlgeschlagen" },
     status: {
       none: "Noch nicht hochgeladen", pending: "Ausstehend", uploading: "Wird hochgeladen", uploaded: "Hochgeladen", duplicate: "Schon bei Garmin vorhanden",
       failed: "Fehlgeschlagen, wird erneut versucht", invalid: "Von Garmin abgelehnt oder Datei fehlt",

@@ -20,9 +20,9 @@ export function Activities() {
         <section className="card">
           <table>
             <thead>
-              <tr><th>{t.activities.name}</th><th>{t.activities.date}</th><th className="num">{t.activities.duration}</th><th className="num">{t.activities.distance}</th><th className="num">{t.activities.averagePower}</th></tr>
+              <tr><th>{t.activities.name}</th><th>{t.activities.date}</th><th className="num">{t.activities.duration}</th><th className="num">{t.activities.distance}</th><th className="num">{t.activities.averagePower}</th><th className="garmin-cell"><span className="sr-only">{t.garmin.icon.column}</span></th></tr>
             </thead>
-            <tbody>{data.activities.map((a) => <ActivityRow key={a.id} activity={a} />)}</tbody>
+            <tbody>{data.activities.map((a) => <ActivityRow key={a.id} activity={a} showGarmin />)}</tbody>
           </table>
         </section>
       ) : (

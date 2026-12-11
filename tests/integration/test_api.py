@@ -115,3 +115,14 @@ def test_only_map_routes_have_scenery(client):
     scenery = client.get("/api/routes/sa-calobra/scenery").json()
     assert scenery["terrain"]["tiles"] and scenery["road"] and scenery["theme"] == "mallorca"
     assert client.get("/api/routes/talrunde/scenery").status_code == 404
+
+
+def test_activities_list_carries_the_garmin_upload_state(client):
+    database = client.app.state.services.database
+    for number, status in enumerate(("uploaded", "failed", None), start=1):
+        database.create_activity({"id": f"a{number}", "status": "completed", "started_at": float(number), "simulated": False})
+        if status:
+            database.queue_sync(f"a{number}")
+            database.update_sync(f"a{number}", status=status)
+    listed = client.get("/api/activities").json()["activities"]
+    assert {a["id"]: a["sync_status"] for a in listed} == {"a1": "uploaded", "a2": "failed", "a3": None}

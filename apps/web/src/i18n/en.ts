@@ -115,6 +115,7 @@ export const en = {
     auto: "Upload finished activities automatically", sync: "Synchronise now", disable: "Disable and delete session",
     email: "Email", password: "Password", signingIn: "Signing in …", enable: "Enable Garmin",
     past: "Past rides", noRides: "No saved rides yet.", simulatedRide: "Simulation, never uploaded", upload: "Upload", uploadAll: (count: number) => `Upload all ${count} new rides`,
+    icon: { column: "Garmin Connect", done: "Uploaded to Garmin Connect", waiting: "Waiting for upload to Garmin Connect", failed: "Upload to Garmin Connect failed" },
     status: {
       none: "Not uploaded yet", pending: "Pending", uploading: "Uploading", uploaded: "Uploaded", duplicate: "Already on Garmin",
       failed: "Failed, will retry", invalid: "Rejected by Garmin or file missing",
