@@ -8,7 +8,7 @@ Local backend (FastAPI)          backend/leocycle/api, security
         ├── cycling_engine/      physics, gradient control, ERG controllers, statistics (pure)
         ├── world/               routes: geometry and elevation (pure)
         ├── workouts/            model, ZWO/ERG/FIT import, executor (pure)
-        ├── devices/             adapters: Bleak (FTMS, power, heart rate) and simulated
+        ├── devices/             adapters: Bleak (FTMS or Wahoo trainer, power, heart rate) and simulated
         ├── fit/  garmin/        export and optional upload
         └── database/            SQLite
 ```

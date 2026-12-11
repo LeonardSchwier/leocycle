@@ -6,7 +6,6 @@ from collections.abc import Callable
 
 from bleak import BleakClient
 
-from . import wahoo_check
 from .devices import ble, parsers, uuids
 from .devices.base import Adapter
 from .models import ConnectionState, DeviceKind, LeocycleError
@@ -18,32 +17,14 @@ async def _dump_services(address: str) -> None:
             print(f"    service {service.uuid}")
             for characteristic in service.characteristics:
                 print(f"      char {characteristic.uuid} [{', '.join(characteristic.properties)}]")
-        if client.services.get_characteristic(uuids.WAHOO_CONTROL_UNVERIFIED):
-            print("    note: Wahoo proprietary control characteristic present (leocycle does not drive it)")
+        if client.services.get_characteristic(uuids.WAHOO_CONTROL):
+            print("    Wahoo control characteristic present")
         if client.services.get_characteristic(uuids.FTMS_FEATURE):
             data = bytes(await client.read_gatt_char(uuids.FTMS_FEATURE))
             simulation, power, resistance = parsers.parse_target_features(data)
             print(f"    FTMS targets: simulation={simulation} target_power={power} resistance={resistance}")
         else:
             print("    no FTMS feature characteristic")
-
-
-def _meter_values(meter: Adapter | None) -> str:
-    if not isinstance(meter, ble.BlePowerMeter):
-        return "no power meter"
-    return f"power={meter.get_power().value} cadence={meter.get_cadence().value}"
-
-
-async def _check_wahoo(address: str, seconds: float, meter: Adapter | None) -> None:
-    try:
-        async with BleakClient(address) as client:
-            if not client.services.get_characteristic(uuids.WAHOO_CONTROL_UNVERIFIED):
-                print("trainer: no Wahoo control characteristic either")
-                return
-            print("testing Wahoo trainer control (unverified): keep pedalling and note what you feel")
-            await wahoo_check.check(client, seconds, lambda: _meter_values(meter))
-    except ble.BLE_ERRORS as exc:
-        print(f"Wahoo control test failed: {exc}")
 
 
 async def run(seconds: float, control: bool) -> int:
@@ -59,7 +40,7 @@ async def run(seconds: float, control: bool) -> int:
         except ble.BLE_ERRORS as exc:
             print(f"    could not read services: {exc}")
 
-    factories: dict[DeviceKind, Callable[[], Adapter]] = {DeviceKind.TRAINER: ble.FtmsTrainer, DeviceKind.POWER_METER: ble.BlePowerMeter, DeviceKind.HEART_RATE: ble.BleHeartRate}
+    factories: dict[DeviceKind, Callable[[], Adapter]] = {DeviceKind.TRAINER: ble.BleTrainer, DeviceKind.POWER_METER: ble.BlePowerMeter, DeviceKind.HEART_RATE: ble.BleHeartRate}
     adapters: dict[DeviceKind, Adapter] = {}
     for kind, factory in factories.items():
         candidates = [d for d in devices if kind in d.kinds]
@@ -77,16 +58,12 @@ async def run(seconds: float, control: bool) -> int:
     trainer = adapters.get(DeviceKind.TRAINER)
     meter = adapters.get(DeviceKind.POWER_METER)
     heart = adapters.get(DeviceKind.HEART_RATE)
-    wahoo_trainer = next((d for d in devices if DeviceKind.TRAINER in d.kinds), None)
+    started = time.monotonic()
     commanded: float | None = None
     try:
-        if control and trainer is None and wahoo_trainer:
-            await _check_wahoo(wahoo_trainer.id, seconds, meter)
-            return 0 if meter else 2
-        started = time.monotonic()
         while (elapsed := time.monotonic() - started) < seconds:
             await asyncio.sleep(1)
-            if control and isinstance(trainer, ble.FtmsTrainer) and trainer.state == ConnectionState.CONNECTED:
+            if control and isinstance(trainer, ble.BleTrainer) and trainer.state == ConnectionState.CONNECTED:
                 grade = (0.0, 3.0, 6.0, 0.0)[int(elapsed / seconds * 4) % 4]
                 if grade != commanded:
                     try:
@@ -101,7 +78,7 @@ async def run(seconds: float, control: bool) -> int:
                 line.append(f"power={meter.get_power().value} cadence={meter.get_cadence().value}")
             if isinstance(heart, ble.BleHeartRate):
                 line.append(f"hr={heart.get_heart_rate().value}")
-            if isinstance(trainer, ble.FtmsTrainer):
+            if isinstance(trainer, ble.BleTrainer):
                 line.append(f"trainer_power={trainer.status.reported_power}")
             print(" ".join(line))
     finally:

@@ -25,7 +25,7 @@ All pictures come from the running app with **simulated sensors** and are regene
 
 Documentation: [specification](docs/SPEC.md) · [progress against the specification](docs/STATUS.md) · [architecture](docs/ARCHITECTURE.md) · [hardware proof of concept](docs/hardware-poc.md) · [roadmap](ROADMAP.md)
 
-> **Trainer control does not work on a KICKR SNAP without FTMS yet.** Such a trainer only speaks Wahoo's own protocol, which `leocycle probe --control` tests; the app does not use it so far. Everything else was verified with simulated sensors. See [hardware proof of concept](docs/hardware-poc.md).
+> **Early on real hardware.** A KICKR SNAP without FTMS obeyed gradient and target power from `leocycle probe`, and a Quarq power meter delivered watts. A whole ride in the app, a heart rate strap and macOS are untested. See [hardware proof of concept](docs/hardware-poc.md).
 
 ## Features
 

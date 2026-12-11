@@ -14,12 +14,12 @@ from ..models import (
     DeviceError,
     DeviceKind,
     DiscoveredDevice,
-    TrainerCapabilities,
     TrainerStatus,
     UnsupportedFeature,
 )
-from . import parsers, uuids
+from . import parsers, uuids, wahoo
 from .base import Adapter, HeartRateAdapter, PowerMeterAdapter, TrainerAdapter
+from .trainer_protocols import FtmsProtocol, TrainerProtocol, WahooProtocol
 
 log = logging.getLogger(__name__)
 
@@ -154,52 +154,60 @@ class BleHeartRate(HeartRateAdapter):
         await self._link.close()
 
 
-class FtmsTrainer(TrainerAdapter):
+class BleTrainer(TrainerAdapter):
     RESPONSE_TIMEOUT = 4.0
 
     def __init__(self) -> None:
         super().__init__()
         self._link = BleConnection(self)
         self._lock = asyncio.Lock()
-        self._pending: tuple[int, asyncio.Future[int]] | None = None
+        self._pending: tuple[int, asyncio.Future[str | None]] | None = None
+        self.protocol: TrainerProtocol | None = None
 
     async def connect(self, device: DiscoveredDevice) -> None:
         self.status = TrainerStatus()
+        self.protocol = None
         await self._link.open(device, self._setup)
 
     async def _setup(self, client: BleakClient) -> None:
-        _require(
-            client,
-            uuids.FTMS_CONTROL_POINT,
-            "Der Trainer bietet kein FTMS (Fitness Machine Service). Firmware in der Wahoo-App "
-            "aktualisieren. Das Wahoo-eigene Protokoll wird noch nicht unterstützt (siehe docs/hardware-poc.md).",
-        )
-        simulation, target_power, resistance = parsers.parse_target_features(
-            bytes(await client.read_gatt_char(uuids.FTMS_FEATURE))
-        )
-        power_range = resistance_range = None
-        if target_power and client.services.get_characteristic(uuids.POWER_RANGE):
-            power_range = parsers.parse_power_range(bytes(await client.read_gatt_char(uuids.POWER_RANGE)))
-        if resistance and client.services.get_characteristic(uuids.RESISTANCE_RANGE):
-            resistance_range = parsers.parse_resistance_range(
-                bytes(await client.read_gatt_char(uuids.RESISTANCE_RANGE))
+        if client.services.get_characteristic(uuids.FTMS_CONTROL_POINT):
+            self.protocol = FtmsProtocol()
+        elif client.services.get_characteristic(uuids.WAHOO_CONTROL):
+            self.protocol = WahooProtocol()
+        else:
+            raise UnsupportedFeature(
+                "Dieser Trainer bietet weder FTMS noch die Wahoo-Steuerung "
+                "(siehe docs/hardware-poc.md)."
             )
-        self.status.capabilities = TrainerCapabilities(simulation, target_power, resistance, power_range, resistance_range)
-        await client.start_notify(uuids.FTMS_CONTROL_POINT, self._response)
+        self.status.capabilities = await self.protocol.read_capabilities(client)
+        await client.start_notify(self.protocol.control, self._response)
         if client.services.get_characteristic(uuids.INDOOR_BIKE_DATA):
             await client.start_notify(uuids.INDOOR_BIKE_DATA, self._bike_data)
-        await self._write(client, bytes([parsers.OP_REQUEST_CONTROL]))
-        await self._write(client, bytes([parsers.OP_START]))
+        elif client.services.get_characteristic(uuids.POWER_MEASUREMENT):
+            await client.start_notify(uuids.POWER_MEASUREMENT, self._trainer_power)
+        if isinstance(self.protocol, WahooProtocol):
+            await self._unlock(client)
+        for command in self.protocol.start():
+            await self._write(client, command)
         self.status.has_control = True
 
-    def _response(self, _: Any, data: bytearray) -> None:
+    async def _unlock(self, client: BleakClient) -> None:
         try:
-            opcode, result = parsers.parse_control_response(bytes(data))
+            await self._write(client, wahoo.unlock())
+        except DeviceError as exc:
+            log.info("trainer did not acknowledge unlock: %s", exc.message)
+        self.status.last_error = None
+
+    def _response(self, _: Any, data: bytearray) -> None:
+        if self.protocol is None:
+            return
+        try:
+            opcode, error = self.protocol.parse_response(bytes(data))
         except parsers.MalformedPacket:
             log.warning("ignored malformed control response")
             return
         if self._pending and self._pending[0] == opcode and not self._pending[1].done():
-            self._pending[1].set_result(result)
+            self._pending[1].set_result(error)
 
     def _bike_data(self, _: Any, data: bytearray) -> None:
         try:
@@ -209,52 +217,61 @@ class FtmsTrainer(TrainerAdapter):
         if power is not None:
             self.status.reported_power = power
 
+    def _trainer_power(self, _: Any, data: bytearray) -> None:
+        try:
+            self.status.reported_power = max(parsers.parse_power(bytes(data)).power, 0)
+        except parsers.MalformedPacket:
+            return
+
     async def _write(self, client: BleakClient, command: bytes) -> None:
+        assert self.protocol is not None
         async with self._lock:
-            future: asyncio.Future[int] = asyncio.get_running_loop().create_future()
+            future: asyncio.Future[str | None] = asyncio.get_running_loop().create_future()
             self._pending = (command[0], future)
             try:
-                await client.write_gatt_char(uuids.FTMS_CONTROL_POINT, command, response=True)
-                result = await asyncio.wait_for(future, self.RESPONSE_TIMEOUT)
+                await client.write_gatt_char(self.protocol.control, command, response=True)
+                error = await asyncio.wait_for(future, self.RESPONSE_TIMEOUT)
             except BLE_ERRORS as exc:
                 self.status.last_error = str(exc) or type(exc).__name__
                 raise DeviceError(f"Trainerbefehl fehlgeschlagen: {self.status.last_error}") from exc
             finally:
                 self._pending = None
-        if result != 0x01:
-            reason = parsers.CONTROL_RESULTS.get(result, f"code {result}")
-            self.status.last_error = reason
-            raise DeviceError(f"Trainer hat den Befehl abgelehnt: {reason}")
-        self.status.last_error = None
+        self.status.last_error = error
+        if error:
+            raise DeviceError(f"Trainer hat den Befehl abgelehnt: {error}")
 
-    async def _command(self, supported: bool, command: bytes) -> None:
+    async def _command(self, supported: bool, build: Callable[[TrainerProtocol], list[bytes]]) -> None:
         if not supported:
             raise UnsupportedFeature("Der Trainer meldet diese Steuerungsfunktion nicht als unterstützt.")
         client = self._link.client
-        if client is None or self.state != ConnectionState.CONNECTED:
+        if client is None or self.protocol is None or self.state != ConnectionState.CONNECTED:
             raise DeviceError("Trainer ist nicht verbunden.")
-        await self._write(client, command)
+        try:
+            for command in build(self.protocol):
+                await self._write(client, command)
+        except DeviceError:
+            self.protocol.forget()
+            raise
 
-    async def set_simulation_grade(self, grade: float, crr: float = 0.004, cw: float = 0.51) -> None:
-        await self._command(self.status.capabilities.simulation, parsers.command_simulation(grade, crr, cw))
+    async def set_simulation_grade(
+        self, grade: float, crr: float = 0.004, cw: float = 0.51, mass_kg: float | None = None
+    ) -> None:
+        await self._command(
+            self.status.capabilities.simulation, lambda protocol: protocol.simulation(grade, crr, cw, mass_kg)
+        )
 
     async def set_target_power(self, watts: int) -> None:
-        bounds = self.status.capabilities.power_range
-        if bounds:
-            watts = min(max(watts, bounds[0]), bounds[1])
-        await self._command(self.status.capabilities.target_power, parsers.command_target_power(watts))
+        await self._command(self.status.capabilities.target_power, lambda protocol: protocol.target_power(watts))
 
     async def set_resistance(self, level: float) -> None:
-        bounds = self.status.capabilities.resistance_range
-        if bounds:
-            level = bounds[0] + (bounds[1] - bounds[0]) * min(max(level, 0.0), 100.0) / 100
-        await self._command(self.status.capabilities.resistance, parsers.command_resistance(level))
+        await self._command(self.status.capabilities.resistance, lambda protocol: protocol.resistance(level))
 
     async def disconnect(self) -> None:
         client = self._link.client
-        if client is not None and self.state == ConnectionState.CONNECTED:
+        if client is not None and self.protocol is not None and self.state == ConnectionState.CONNECTED:
             with contextlib.suppress(DeviceError):
                 await self.make_safe()
-                await self._write(client, bytes([parsers.OP_STOP, 0x01]))
+                for command in self.protocol.stop():
+                    await self._write(client, command)
         self.status.has_control = False
         await self._link.close()

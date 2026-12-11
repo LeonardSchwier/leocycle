@@ -462,7 +462,7 @@ class RideService:
                 grade = self.grade_control.update(ride.route.grade_at(ride.position), now)
                 if grade is not None:
                     cw = 0.5 * AIR_DENSITY * ride.params.cda
-                    await trainer.set_simulation_grade(grade, ride.params.crr, cw)
+                    await trainer.set_simulation_grade(grade, ride.params.crr, cw, ride.params.mass)
         except DeviceError as exc:
             self.grade_control.reset()
             self.erg_control.reset()

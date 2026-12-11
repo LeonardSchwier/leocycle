@@ -75,7 +75,9 @@ class TrainerAdapter(Adapter):
         self.status = TrainerStatus()
 
     @abstractmethod
-    async def set_simulation_grade(self, grade: float, crr: float = 0.004, cw: float = 0.51) -> None: ...
+    async def set_simulation_grade(
+        self, grade: float, crr: float = 0.004, cw: float = 0.51, mass_kg: float | None = None
+    ) -> None: ...
 
     @abstractmethod
     async def set_target_power(self, watts: int) -> None: ...

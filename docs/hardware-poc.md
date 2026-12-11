@@ -1,6 +1,6 @@
 # Hardware proof of concept (spec phase 0)
 
-**Status: discovery run, trainer control open.** The KICKR SNAP has no FTMS. Wahoo control commands have not been sent to it yet.
+**Status: the KICKR SNAP is controllable through Wahoo's protocol, shown by the probe.** The app's own adapter has not run on the trainer yet. Heart rate and macOS are untested.
 
 ## How to run
 
@@ -24,7 +24,18 @@ The KICKR SNAP offers no FTMS (`0x1826`). It has Wahoo's characteristic `a026e00
 
 qdomyos-zwift scales rolling resistance by 1000, the others by 10000. leocycle uses 10000. A response starting `01 <command> 01` is read as accepted.
 
-These commands are sent **only by `leocycle probe --control`**. The app does not use them until the result below shows the trainer obeys them.
+On 2026-12-11 the trainer obeyed these commands, with a Quarq power meter measuring independently:
+
+| Step | Response | Measured |
+|---|---|---|
+| Unlock | `01 20 02` (not accepted) | the later commands work anyway |
+| Simulation mode | `01 43 01 00` | |
+| Gradient 0 % | `01 46 01 00 00 80` | cadence rose to 49 rpm at 57–117 W |
+| Gradient 6 % | `01 46 01 00 ae 87` | cadence fell to 16–24 rpm at 67–158 W |
+| Target 100 W | `01 42 01 00 64 00` | mean 98 W once settled |
+| Target 180 W | `01 42 01 00 b4 00` | mean 171 W once settled, range 142–195 W |
+
+The app uses simulation mode, gradient and target power. Simulation mode is sent again after a target power. Direct resistance (`0x40`), wind speed and wheel circumference were not tested and are not sent.
 
 ## Implemented from the Bluetooth specifications
 
@@ -43,5 +54,5 @@ These commands are sent **only by `leocycle probe --control`**. The app does not
 |---|---|---|---|
 | 2026-12-11 | Fedora | KICKR SNAP | no FTMS; Cycling Power with `a026e005`; other Wahoo services `a026ee01`, `ee03`, `ee06`, `ee0b` |
 | 2026-12-11 | Fedora | KICKR SNAP | its Cycling Power notifications connect; the probe wrongly used them as rider power while the power meter was asleep (fixed) |
-| 2026-12-11 | Fedora | Quarq (SRAM) power meter | Cycling Power service, connects and notifies; only 0 W seen, so watts are not yet confirmed |
+| 2026-12-11 | Fedora | Quarq (SRAM) power meter | Cycling Power service; power and cadence while pedalling |
 | 2026-12-11 | Fedora | Heart rate strap | not found |

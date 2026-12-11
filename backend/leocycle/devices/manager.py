@@ -50,7 +50,7 @@ class DeviceManager:
             }
             return simulated[kind](self.rider)
         real: dict[DeviceKind, Callable[[], Adapter]] = {
-            DeviceKind.TRAINER: ble.FtmsTrainer,
+            DeviceKind.TRAINER: ble.BleTrainer,
             DeviceKind.POWER_METER: ble.BlePowerMeter,
             DeviceKind.HEART_RATE: ble.BleHeartRate,
         }

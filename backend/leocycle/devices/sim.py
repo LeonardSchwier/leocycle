@@ -83,7 +83,9 @@ class SimTrainer(SimulatedAdapter, TrainerAdapter):
         self.commands.append((name, value))
         del self.commands[:-200]
 
-    async def set_simulation_grade(self, grade: float, crr: float = 0.004, cw: float = 0.51) -> None:
+    async def set_simulation_grade(
+        self, grade: float, crr: float = 0.004, cw: float = 0.51, mass_kg: float | None = None
+    ) -> None:
         self._record("grade", grade)
         self.rider.grade = grade
         self.rider.target_power = None
