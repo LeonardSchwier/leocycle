@@ -36,8 +36,8 @@ export class SceneryKit {
   readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   readonly foliage = swaying(0.018, 1);
   readonly blades = swaying(0.22, 0.04);
-  readonly ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide });
-  readonly road = surface("road", this.smooth, this.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
+  readonly ground: THREE.MeshStandardMaterial;
+  readonly road: THREE.MeshStandardMaterial;
   readonly pine = tree("pine", true);
   readonly pineFar = tree("pine", false);
   readonly spruce = tree("spruce", true);
@@ -67,6 +67,11 @@ export class SceneryKit {
     [new THREE.BoxGeometry(0.13, 0.18, 0.13).translate(0, 0.72, 0), 0x23262b],
   ]);
 
+  constructor(readonly fine = true) {
+    this.ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide }, fine);
+    this.road = surface("road", this.smooth, this.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }, fine);
+  }
+
   dispose() {
     Object.values(this).forEach((resource: { dispose?: () => void }) => resource.dispose?.());
   }
@@ -76,14 +81,17 @@ class Strip {
   private positions: number[] = [];
   private colours: number[] = [];
   private uvs: number[] = [];
+  private soils: number[] = [];
   private indices: number[] = [];
 
-  quad(corners: THREE.Vector3[], colour: THREE.Color) {
+  quad(corners: THREE.Vector3[], colour: THREE.Color, soil: Soil = DRY, across?: [number, number]) {
     const base = this.positions.length / 3;
-    corners.forEach((corner) => {
+    corners.forEach((corner, i) => {
       this.positions.push(corner.x, corner.y, corner.z);
       this.colours.push(colour.r, colour.g, colour.b);
-      this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
+      this.soils.push(...soil);
+      if (across) this.uvs.push(across[i % 2], 0);
+      else this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
     });
     this.indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   }
@@ -93,6 +101,7 @@ class Strip {
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(this.colours, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(this.uvs, 2));
+    geometry.setAttribute("soil", new THREE.Float32BufferAttribute(this.soils, 4));
     geometry.setIndex(this.indices);
     geometry.computeVertexNormals();
     return geometry;
@@ -106,22 +115,32 @@ const ROCK = 0x8b8780;
 const SNOW = 0xeef2f5;
 const CROPS = [0xd8b955, 0x93b04a, 0xa8804f, 0xc9c25a, 0x6f9e45];
 
-function groundColour(path: RoadPath, distance: number, lateral: number): THREE.Color {
+type Soil = [number, number, number, number];
+const DRY: Soil = [0, 0, 0, 1];
+const SOILS: Record<number, Soil> = { [SAND]: [0, 1, 0, 1], [SEA]: [0, 0, 0, 0], [ROCK]: [0, 0.2, 0.9, 1], [SNOW]: [0, 0, 0.6, 1] };
+
+export function groundColour(path: RoadPath, distance: number, lateral: number): [THREE.Color, Soil] {
   const away = Math.abs(lateral);
-  if (away <= 3.8) return new THREE.Color(0x9a927f);
+  if (away <= 3.8) return [new THREE.Color(0x9a927f), [0, 0.8, 0, 1]];
   const kind = path.biome(distance);
   let hex = GROUND[kind];
+  let soil = SOILS[hex] ?? DRY;
   if (kind === "coast" && lateral < -8) {
     const underWater = path.ground(distance, lateral).y <= path.lowest - SEA_DEPTH + 2.5;
     hex = underWater ? SEA : SAND;
+    soil = SOILS[hex];
   }
-  if (kind === "alpine" && away > 28) hex = Math.sin(distance * 0.021 + lateral * 0.05) > 0.45 || away > 150 ? SNOW : ROCK;
+  if (kind === "alpine" && away > 28) {
+    hex = Math.sin(distance * 0.021 + lateral * 0.05) > 0.45 || away > 150 ? SNOW : ROCK;
+    soil = SOILS[hex];
+  }
   if (kind === "field" && away > 8) {
     const patch = Math.floor(distance / 80) * 7 + Math.floor(away / 45) * 3 + (lateral > 0 ? 1 : 0);
     hex = CROPS[Math.abs(patch) % CROPS.length];
+    soil = [0, 0.45, 0, 1];
   }
   const shade = 0.93 + 0.1 * Math.abs(Math.sin(distance * 0.043 + lateral * 0.19));
-  return new THREE.Color(hex).multiplyScalar(shade);
+  return [new THREE.Color(hex).multiplyScalar(shade), soil];
 }
 
 function terrain(path: RoadPath, from: number, to: number): THREE.BufferGeometry {
@@ -133,8 +152,8 @@ function terrain(path: RoadPath, from: number, to: number): THREE.BufferGeometry
     const b = a + length;
     for (let j = 0; j < LATERAL.length - 1; j++) {
       const [left, right] = [LATERAL[j], LATERAL[j + 1]];
-      const colour = groundColour(path, a, Math.abs(left) < Math.abs(right) ? right : left);
-      strip.quad([path.ground(a, left), path.ground(a, right), path.ground(b, left), path.ground(b, right)], colour);
+      const [colour, soil] = groundColour(path, a, Math.abs(left) < Math.abs(right) ? right : left);
+      strip.quad([path.ground(a, left), path.ground(a, right), path.ground(b, left), path.ground(b, right)], colour, soil);
     }
   }
   return strip.build();
@@ -150,7 +169,7 @@ function tarmac(path: RoadPath, from: number, to: number): THREE.BufferGeometry 
     return point;
   };
   const band = (a: number, b: number, left: number, right: number, lift: number, colour: THREE.Color) =>
-    strip.quad([at(a, left, lift), at(a, right, lift), at(b, left, lift), at(b, right, lift)], colour);
+    strip.quad([at(a, left, lift), at(a, right, lift), at(b, left, lift), at(b, right, lift)], colour, DRY, [left, right]);
   const white = new THREE.Color(0xe9e9e4);
   for (let i = 0; i < steps; i++) {
     const a = from + i * length;
