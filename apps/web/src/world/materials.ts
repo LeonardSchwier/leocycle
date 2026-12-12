@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { leafAtlas } from "./leaves";
+import { SUN } from "./sky";
 import asphaltColour from "./assets/asphalt-colour.webp";
 import asphaltSurface from "./assets/asphalt-surface.webp";
 import grassColour from "./assets/grass-colour.webp";
@@ -9,6 +11,8 @@ import rockColour from "./assets/rock-colour.webp";
 import rockSurface from "./assets/rock-surface.webp";
 
 export const wind = { value: 0 };
+
+const sunVector = () => `vec3(${SUN.x.toFixed(4)}, ${SUN.y.toFixed(4)}, ${SUN.z.toFixed(4)})`;
 
 const PICTURES = {
   asphalt: { colour: asphaltColour, surface: asphaltSurface, mean: [0.1141, 0.1124, 0.1002] },
@@ -220,11 +224,28 @@ export function surface(kind: keyof typeof COLOUR, smooth: THREE.Texture, grain:
   return material;
 }
 
-export function swaying(reach: number, start: number): THREE.MeshStandardMaterial {
+export function swaying(reach: number, start: number, leafy = false): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-  material.customProgramCacheKey = () => `sway:${reach}:${start}`;
+  if (leafy) Object.assign(material, { map: leafAtlas(), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
+  material.customProgramCacheKey = () => `sway:${reach}:${start}:${leafy}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <normal_fragment_begin>",
+      `#include <normal_fragment_begin>
+#ifdef DOUBLE_SIDED
+normal *= faceDirection;
+#endif
+#ifdef USE_MAP
+float backlit = pow(max(dot(normalize(-vViewPosition), normalize((viewMatrix * vec4(${sunVector()}, 0.0)).xyz)), 0.0), 3.0);
+#endif`,
+    ).replace(
+      "#include <lights_fragment_end>",
+      `#include <lights_fragment_end>
+#ifdef USE_MAP
+reflectedLight.indirectDiffuse += diffuseColor.rgb * backlit * 0.6;
+#endif`,
+    );
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float wind;").replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
