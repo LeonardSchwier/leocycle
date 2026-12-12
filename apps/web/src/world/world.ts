@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
-import { nextDetail } from "./detail";
+import { nextDetail, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
 import { RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
@@ -83,13 +83,14 @@ export class World {
     route: RouteDetail,
     options: { quality: Profile["graphics_quality"]; camera: Camera; position: number; scenery: Scenery | null; onContext: (lost: boolean) => void },
   ) {
-    this.quality = QUALITY[options.quality];
-    this.kit = new SceneryKit(options.quality !== "low");
+    const quality = softwareRenderer(rendererName()) ? "low" : options.quality;
+    this.quality = QUALITY[quality];
+    this.kit = new SceneryKit(quality !== "low");
     this.view = options.camera;
     this.distance = options.position;
     this.path = new RoadPath(route);
     this.lane = route.lane ?? 1.4;
-    this.renderer = new THREE.WebGLRenderer({ antialias: options.quality !== "low", powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ antialias: quality !== "low", powerPreference: "high-performance" });
     this.ratio = Math.min(window.devicePixelRatio, this.quality.ratio);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
@@ -104,7 +105,7 @@ export class World {
     });
     canvas.addEventListener("webglcontextrestored", () => options.onContext(false));
     container.appendChild(canvas);
-    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), options.quality === "low" ? 4 : 8));
+    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), quality === "low" ? 4 : 8));
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });
