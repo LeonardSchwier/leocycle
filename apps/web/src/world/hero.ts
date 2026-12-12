@@ -127,7 +127,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   scene.add(ground, road, edges, dashes, posts);
 
   const random = seeded(29);
-  const foliage = swaying(0.022, 1);
+  const foliage = swaying(0.022, 1, true);
   const kinds: [THREE.BufferGeometry, number][] = [
     [tree("spruce", true), 70],
     [tree("oak", true), 34],

@@ -34,7 +34,7 @@ export class SceneryKit {
   readonly asphalt = grain(9, 172, 0.15);
   readonly smooth = grain(13, 0, 1);
   readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  readonly foliage = swaying(0.018, 1);
+  readonly foliage = swaying(0.018, 1, true);
   readonly blades = swaying(0.22, 0.04);
   readonly ground: THREE.MeshStandardMaterial;
   readonly road: THREE.MeshStandardMaterial;

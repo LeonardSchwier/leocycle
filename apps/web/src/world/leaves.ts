@@ -1,0 +1,99 @@
+import * as THREE from "three";
+import { seeded } from "./path";
+
+export const ATLAS = { width: 512, height: 256 };
+export const SOLID: [number, number] = [0.006, 0.012];
+export const BROAD: [number, number, number, number] = [0.03, 0.03, 0.47, 0.97];
+export const NEEDLE: [number, number, number, number] = [0.53, 0.03, 0.97, 0.97];
+
+type Paint = (x: number, y: number, shade: number) => void;
+
+function leaf(paint: Paint, cx: number, cy: number, length: number, angle: number, shade: number) {
+  const width = length * 0.42;
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const reach = Math.ceil(length / 2 + 1);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      const u = (dx * c + dy * s) / length;
+      const v = (-dx * s + dy * c) / width;
+      if (Math.abs(u) > 0.5) continue;
+      const edge = Math.sin(Math.PI * (u + 0.5)) ** 0.8 * 0.5;
+      if (Math.abs(v) > edge) continue;
+      const rib = Math.abs(v) < 0.06 ? 0.82 : 1;
+      paint(Math.round(cx + dx), Math.round(cy + dy), shade * rib * (0.88 + 0.12 * (1 - Math.abs(v) / Math.max(edge, 0.01))));
+    }
+  }
+}
+
+function needle(paint: Paint, x0: number, y0: number, x1: number, y1: number, thickness: number, shade: number) {
+  const length = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const steps = Math.ceil(length * 2);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const [x, y] = [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+    const r = thickness * (1 - t * 0.5);
+    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++)
+      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) if (dx * dx + dy * dy <= r * r + 0.25) paint(Math.round(x + dx), Math.round(y + dy), shade);
+  }
+}
+
+export function leafPixels(): Uint8Array {
+  const { width, height } = ATLAS;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) pixels.set([150, 160, 140, 0], i * 4);
+  const random = seeded(71);
+  const box = (area: [number, number, number, number]): Paint => {
+    const [x0, y0, x1, y1] = [area[0] * width, area[1] * height, area[2] * width, area[3] * height];
+    return (x, y, shade) => {
+      if (x < x0 || y < y0 || x >= x1 || y >= y1) return;
+      const value = Math.round(Math.min(Math.max(shade, 0), 1) * 255);
+      pixels.set([value, Math.min(value + 6, 255), Math.max(value - 18, 0), 255], (y * width + x) * 4);
+    };
+  };
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) pixels.set([255, 255, 255, 255], (y * width + x) * 4);
+  const broad = box(BROAD);
+  const [bx, by] = [((BROAD[0] + BROAD[2]) / 2) * width, ((BROAD[1] + BROAD[3]) / 2) * height];
+  const radius = ((BROAD[2] - BROAD[0]) / 2) * width;
+  for (let i = 0; i < 260; i++) {
+    const away = Math.sqrt(random()) * radius * 0.9;
+    const turn = random() * Math.PI * 2;
+    const out = away / radius;
+    leaf(broad, bx + Math.cos(turn) * away, by + Math.sin(turn) * away, 16 + random() * 12, turn + (random() - 0.5) * 1.6, (0.5 + 0.5 * out) * (0.72 + 0.28 * random()));
+  }
+  const sprig = box(NEEDLE);
+  const [nx, ny] = [((NEEDLE[0] + NEEDLE[2]) / 2) * width, ((NEEDLE[1] + NEEDLE[3]) / 2) * height];
+  for (let i = 0; i < 26; i++) {
+    const turn = random() * Math.PI * 2;
+    const from = random() * radius * 0.3;
+    const to = radius * (0.6 + random() * 0.35);
+    const [sx, sy] = [nx + Math.cos(turn) * from, ny + Math.sin(turn) * from];
+    const [ex, ey] = [nx + Math.cos(turn) * to, ny + Math.sin(turn) * to];
+    needle(sprig, sx, sy, ex, ey, 1.4, 0.35);
+    for (let t = 0.1; t < 1; t += 0.045) {
+      const [px, py] = [sx + (ex - sx) * t, sy + (ey - sy) * t];
+      const shade = (0.55 + 0.4 * t) * (0.8 + 0.2 * random());
+      for (const side of [-1, 1]) {
+        const angle = turn + side * (0.75 + random() * 0.3);
+        const size = 9 + random() * 4;
+        needle(sprig, px, py, px + Math.cos(angle) * size, py + Math.sin(angle) * size, 0.95, shade);
+      }
+    }
+  }
+  return pixels;
+}
+
+let atlas: THREE.DataTexture | null = null;
+
+export function leafAtlas(): THREE.DataTexture {
+  if (!atlas) {
+    atlas = new THREE.DataTexture(leafPixels(), ATLAS.width, ATLAS.height);
+    atlas.colorSpace = THREE.SRGBColorSpace;
+    atlas.wrapS = atlas.wrapT = THREE.ClampToEdgeWrapping;
+    atlas.magFilter = THREE.LinearFilter;
+    atlas.minFilter = THREE.LinearMipmapLinearFilter;
+    atlas.generateMipmaps = true;
+    atlas.anisotropy = 4;
+    atlas.needsUpdate = true;
+  }
+  return atlas;
+}

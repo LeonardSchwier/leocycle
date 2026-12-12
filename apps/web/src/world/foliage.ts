@@ -1,14 +1,18 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { BROAD, NEEDLE, SOLID } from "./leaves";
 import { seeded } from "./path";
 
 type Triple = [number, number, number];
 
-function coloured(positions: number[], normals: number[], colours: number[]): THREE.BufferGeometry {
+function coloured(positions: number[], normals: number[], colours: number[], uvs: number[] = []): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  const count = positions.length / 3;
+  const filled = uvs.length ? uvs : Array.from({ length: count * 2 }, (_, i) => SOLID[i % 2]);
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(filled, 2));
   return geometry;
 }
 
@@ -26,16 +30,56 @@ function wood(bottom: number, top: number, from: Triple, to: Triple, hex: number
   cylinder.translate(...from);
   const flat = cylinder.toNonIndexed();
   cylinder.dispose();
-  flat.deleteAttribute("uv");
   const colour = new THREE.Color(hex);
   const count = flat.getAttribute("position").count;
   const colours = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) colour.toArray(colours, i * 3);
   flat.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  flat.setAttribute("uv", new THREE.Float32BufferAttribute(Array.from({ length: count * 2 }, (_, i) => SOLID[i % 2]), 2));
   return flat;
 }
 
-function clump(centre: Triple, radii: Triple, hex: number, seed: number, detail: number, leaves: number): THREE.BufferGeometry {
+function cards(centre: Triple, radii: Triple, hex: number, seed: number, count: number, region: [number, number, number, number], size: number): THREE.BufferGeometry {
+  const random = seeded(seed * 31 + 7);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colours: number[] = [];
+  const uvs: number[] = [];
+  const base = new THREE.Color(hex);
+  const middle = new THREE.Vector3(...centre);
+  const corner = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+  const [u0, v0, u1, v1] = region;
+  for (let i = 0; i < count; i++) {
+    const unit = new THREE.Vector3(random() * 2 - 1, random() * 1.6 - 0.6, random() * 2 - 1).normalize();
+    const depth = 0.55 + 0.45 * Math.sqrt(random());
+    const at = new THREE.Vector3(unit.x * radii[0] * depth, unit.y * radii[1] * depth, unit.z * radii[2] * depth).add(middle);
+    const facing = new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(1.4).add(unit).normalize();
+    const side = new THREE.Vector3().crossVectors(facing, Math.abs(facing.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+    const turn = random() * Math.PI * 2;
+    side.applyAxisAngle(facing, turn);
+    const up = new THREE.Vector3().crossVectors(side, facing).normalize();
+    const half = size * (0.75 + 0.5 * random()) * 0.5;
+    const normal = at.clone().sub(middle).normalize().add(new THREE.Vector3(0, 0.35, 0)).normalize();
+    const shade = (0.55 + 0.45 * depth) * (0.85 + 0.3 * random()) * (0.9 + 0.2 * Math.max(unit.y, 0));
+    for (const [a, b] of corner) {
+      const point = at.clone().addScaledVector(side, a * half).addScaledVector(up, b * half);
+      positions.push(point.x, point.y, point.z);
+      normals.push(normal.x, normal.y, normal.z);
+      colours.push(base.r * shade, base.g * shade, base.b * shade);
+      uvs.push(a < 0 ? u0 : u1, b < 0 ? v0 : v1);
+    }
+  }
+  return coloured(positions, normals, colours, uvs);
+}
+
+function clump(centre: Triple, radii: Triple, hex: number, seed: number, detail: number, leaves: number, needles = false): THREE.BufferGeometry {
+  if (leaves) {
+    const inner = clump(centre, [radii[0] * 0.72, radii[1] * 0.72, radii[2] * 0.72], new THREE.Color(hex).multiplyScalar(0.62).getHex(), seed, detail, 0);
+    const area = radii[0] * radii[2] + radii[1] * (radii[0] + radii[2]);
+    const size = (Math.min(...radii) * (needles ? 1.25 : 1.05) + 0.35) / Math.sqrt(leaves);
+    const leafy = cards(centre, radii, hex, seed, Math.round(area * (needles ? 7 : 5.5) * leaves), needles ? NEEDLE : BROAD, size);
+    return merge([inner, leafy]);
+  }
   const random = seeded(seed);
   const source = new THREE.IcosahedronGeometry(1, detail);
   const shape = source.getAttribute("position");
@@ -103,15 +147,18 @@ export type Foliage = "pine" | "spruce" | "oak" | "olive" | "scots" | "bush" | "
 
 export function tree(kind: Foliage, near: boolean): THREE.BufferGeometry {
   const detail = near ? 1 : 0;
-  const leaves = near ? 18 : 0;
+  const leaves = near ? 1 : 0.3;
   const parts: THREE.BufferGeometry[] = [];
-  const crown = (centre: Triple, radii: Triple, hex: number, seed: number) => parts.push(clump(centre, radii, hex, seed, detail, leaves));
+  const needles = kind === "pine" || kind === "scots" || kind === "cypress";
+  const crown = (centre: Triple, radii: Triple, hex: number, seed: number) => parts.push(clump(centre, radii, hex, seed, detail, leaves, needles));
   if (kind === "spruce") {
     const tiers = near ? 6 : 3;
     parts.push(wood(0.24, 0.1, [0, 0, 0], [0, 2.2, 0], 0x4c3626));
     for (let i = 0; i < tiers; i++) {
       const share = i / tiers;
-      parts.push(skirt(1.3 + share * 5.6, 2.1 * (1 - share * 0.75), 2.4 - share, i % 2 ? 0x25533a : 0x1f4732, 11 + i, near ? 18 : 8));
+      const [y, radius, height, hex] = [1.3 + share * 5.6, 2.1 * (1 - share * 0.75), 2.4 - share, i % 2 ? 0x25533a : 0x1f4732];
+      parts.push(skirt(y, radius, height, new THREE.Color(hex).multiplyScalar(0.7).getHex(), 11 + i, near ? 18 : 8));
+      parts.push(cards([0, y + height * 0.3, 0], [radius * 1.05, height * 0.42, radius * 1.05], hex, 11 + i, Math.round((radius * radius * 6 + 6) * leaves), NEEDLE, (radius * 0.55 + 0.55) / Math.sqrt(leaves)));
     }
   } else if (kind === "pine") {
     parts.push(wood(0.3, 0.2, [0, 0, 0], [0.35, 2.8, 0], 0x6d5140), wood(0.2, 0.1, [0.35, 2.8, 0], [-0.5, 4.2, 0.3], 0x6d5140));
@@ -158,7 +205,18 @@ export function tuft(bloom: boolean): THREE.BufferGeometry {
       }
     }
   };
-  for (let i = 0; i < (bloom ? 4 : 14); i++) {
+  const blade = (x: number, z: number, height: number, lean: number, turn: number, width: number) => {
+    const [dx, dz] = [Math.cos(turn), Math.sin(turn)];
+    const at = (t: number, side: number): Triple => [x + dx * lean * t * t - dz * side * width * (1 - t), height * t * (1 - 0.25 * lean * t), z + dz * lean * t * t + dx * side * width * (1 - t)];
+    const steps = 3;
+    for (let k = 0; k < steps; k++) {
+      const [t0, t1] = [k / steps, (k + 1) / steps];
+      const [s0, s1] = [0.35 + 0.7 * t0, 0.35 + 0.7 * t1];
+      triangle([at(t0, -1), at(t0, 1), at(t1, -1)], [s0, s0, s1]);
+      if (k < steps - 1) triangle([at(t0, 1), at(t1, 1), at(t1, -1)], [s0, s1, s1]);
+    }
+  };
+  for (let i = 0; i < (bloom ? 4 : 22); i++) {
     const [x, z] = [(random() - 0.5) * 0.5, (random() - 0.5) * 0.5];
     const height = 0.14 + random() * 0.2;
     const [lx, lz] = [(random() - 0.5) * 0.16, (random() - 0.5) * 0.16];
@@ -166,7 +224,7 @@ export function tuft(bloom: boolean): THREE.BufferGeometry {
       const y = height + 0.06;
       triangle([[x - 0.022, y, z - 0.018], [x + 0.022, y, z - 0.018], [x, y + 0.012, z + 0.022]], [1, 1, 1]);
       triangle([[x - 0.004, 0, z], [x + 0.004, 0, z], [x, y, z]], [0.25, 0.25, 0.3]);
-    } else triangle([[x - 0.025, 0, z], [x + 0.025, 0, z], [x + lx, height, z + lz]], [0.75, 0.75, 1.3]);
+    } else blade(x, z, height * 1.15, Math.hypot(lx, lz) * 0.9 + 0.03, Math.atan2(lz, lx), 0.012 + random() * 0.01);
   }
   return coloured(positions, normals, colours);
 }
