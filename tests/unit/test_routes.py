@@ -91,3 +91,33 @@ def test_a_one_way_route_runs_from_start_to_a_different_finish_without_wrapping(
     assert route.elevation_at(-1000) == route.elevation_at(0)
     assert route.detail()["kind"] == "one_way"
     assert route.ascent_per_lap == pytest.approx(sum(max(b - a, 0) for a, b in zip(route.y, route.y[1:], strict=False)))
+
+
+STAGES = {
+    "transalp-1": {"km": (118, 126), "start": (560, 585), "end": (555, 575), "spot": (91745, (930, 960)), "peak": (940, 975)},
+    "transalp-2": {"km": (90, 95), "start": (555, 575), "end": (940, 960), "spot": (76610, (1360, 1380)), "peak": (1365, 1390)},
+    "transalp-3": {"km": (74, 77), "start": (940, 955), "end": (265, 280), "spot": (46116, (545, 565)), "peak": (970, 990)},
+    "transalp-4": {"km": (114, 118), "start": (268, 278), "end": (75, 90), "spot": (18385, (230, 250)), "peak": (780, 830)},
+}
+
+
+@pytest.mark.parametrize("route_id", STAGES)
+def test_the_transalp_stages_have_the_stated_length_and_heights(route_id):
+    stage = STAGES[route_id]
+    route = load_route(route_id)
+    assert stage["km"][0] < route.spec.length_m / 1000 < stage["km"][1]
+    assert stage["start"][0] < route.elevation_at(0) < stage["start"][1]
+    assert stage["end"][0] < route.elevation_at(route.spec.length_m) < stage["end"][1]
+    at, (low, high) = stage["spot"]
+    assert low < route.elevation_at(at) < high
+    assert stage["peak"][0] < max(route.y) < stage["peak"][1]
+    assert max(abs(g) for g in route.grades) < 12.1
+    credits = " ".join(route.attribution)
+    assert "OpenStreetMap" in credits
+    assert ("Austria terrain data" in credits) == (route_id in ("transalp-1", "transalp-2"))
+
+
+def test_each_transalp_stage_starts_where_the_last_one_ends():
+    stages = [load_route(f"transalp-{n}") for n in (1, 2, 3, 4)]
+    for before, after in zip(stages, stages[1:], strict=False):
+        assert before.elevation_at(before.spec.length_m) == pytest.approx(after.elevation_at(0), abs=12)

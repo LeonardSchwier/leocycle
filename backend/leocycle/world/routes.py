@@ -196,6 +196,26 @@ REAL = (
         N_("The course of Hamburg's big amateur road race, from the city centre out into the countryside and back."),
         69, False, ((N_("City centre"), 0.0),),
     ),
+    _real(
+        "transalp-1", N_("Transalp 1: Munich to Achensee"), "bavaria",
+        N_("Out of Munich along the Isar to Bad Tölz, past Lake Tegernsee and over the Achenpass to Jenbach. One way."),
+        67, False, ((N_("Munich"), 0.0), (N_("Achenpass"), 0.75)), one_way=True,
+    ),
+    _real(
+        "transalp-2", N_("Transalp 2: Jenbach to Sterzing"), "tyrol",
+        N_("Through the Inn valley to Innsbruck, then up the old Brenner road to the pass and down to Sterzing. One way."),
+        68, False, ((N_("Jenbach"), 0.0), (N_("Innsbruck"), 0.43), (N_("Brenner Pass"), 0.83)), one_way=True,
+    ),
+    _real(
+        "transalp-3", N_("Transalp 3: Sterzing to Bolzano"), "tyrol",
+        N_("Down the Eisack valley past Brixen and Klausen to Bolzano on ordinary roads and cycle paths. One way."),
+        69, False, ((N_("Sterzing"), 0.0), (N_("Brixen"), 0.43)), one_way=True,
+    ),
+    _real(
+        "transalp-4", N_("Transalp 4: Bolzano to Lake Garda"), "garda",
+        N_("From Bolzano along the wine road and the Adige valley past Trento and up the Sarca valley to Riva del Garda. One way."),
+        70, False, ((N_("Bolzano"), 0.0), (N_("Trento"), 0.56), (N_("Riva del Garda"), 0.97)), one_way=True,
+    ),
     _real("muenchen-starnberg", N_("Munich to Lake Starnberg"), "bavaria", N_("From Munich through the forests to Lake Starnberg, and back."), 66, True, ((N_("Munich"), 0.0), (N_("Starnberg"), 0.5))),
 )
 

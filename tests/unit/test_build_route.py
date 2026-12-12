@@ -39,7 +39,20 @@ def test_gentle_does_not_blend_the_two_ends_of_an_open_line():
 def test_every_step_of_an_open_line_stays_under_the_steepest_grade():
     rough = [0.0] * 30 + [80.0] * 30
     smooth = build.gentle(rough, 5.0, 0.12, closed=False)
-    assert max(abs(b - a) for a, b in zip(smooth, smooth[1:], strict=False)) <= 0.12 * 5.0 + 0.01
+    assert max(abs(b - a) for a, b in zip(smooth, smooth[1:], strict=False)) <= 0.12 * 5.0 + 1e-9
+
+
+def test_a_long_steep_open_line_is_brought_under_the_limit_without_drifting_away():
+    ramp = [i * 0.9 for i in range(100)] + [89.1] * 400
+    smooth = build.gentle(ramp, 5.0, 0.12, closed=False)
+    assert max(abs(b - a) for a, b in zip(smooth, smooth[1:], strict=False)) <= 0.12 * 5.0 + 1e-9
+    assert smooth[0] == pytest.approx(0.0, abs=16)
+    assert smooth[-1] == pytest.approx(89.1, abs=16)
+
+
+def test_a_line_that_is_gentle_already_is_kept():
+    flat = [100.0 + 0.3 * i for i in range(50)]
+    assert build.within_slope(flat, 0.6) == pytest.approx(flat)
 
 
 def test_a_one_way_line_is_ridden_once_from_start_to_finish():
@@ -95,3 +108,22 @@ def test_merged_results_keep_each_element_once():
     first = [{"type": "way", "id": 1}, {"type": "node", "id": 1}]
     second = [{"type": "way", "id": 1}, {"type": "way", "id": 2}]
     assert build.merged([first, second]) == [{"type": "way", "id": 1}, {"type": "node", "id": 1}, {"type": "way", "id": 2}]
+
+
+def test_only_paved_cycle_ways_and_signed_tracks_are_ridden_when_tracks_are_allowed():
+    assert build.cycle_track({"highway": "primary"})
+    assert build.cycle_track({"highway": "cycleway", "surface": "asphalt"})
+    assert build.cycle_track({"highway": "cycleway"})
+    assert not build.cycle_track({"highway": "cycleway", "surface": "gravel"})
+    assert build.cycle_track({"highway": "track", "surface": "asphalt", "bicycle": "designated"})
+    assert not build.cycle_track({"highway": "track", "surface": "asphalt"})
+    assert not build.cycle_track({"highway": "track", "surface": "ground", "bicycle": "yes"})
+    assert not build.cycle_track({"highway": "path", "bicycle": "yes"})
+
+
+def test_the_stages_are_one_way_routes_from_munich_to_riva():
+    stages = {k: v for k, v in build.ROUTES.items() if k.startswith("transalp-")}
+    assert sorted(stages) == ["transalp-1", "transalp-2", "transalp-3", "transalp-4"]
+    assert all(s["one_way"] and not s["out_and_back"] for s in stages.values())
+    for a, b in zip(sorted(stages), sorted(stages)[1:], strict=False):
+        assert math.dist(stages[a]["waypoints"][-1], stages[b]["waypoints"][0]) < 0.02

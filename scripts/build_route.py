@@ -37,6 +37,7 @@ CORRIDOR_PIECE = 50
 TREE_GAP = 11.0
 CORNER_POINTS = 3
 NEAR_STEP = 10.0
+NEAR_REACH = 150.0
 NEAR_TILE = 320.0
 FAR_STEP = 80.0
 FAR_TILE = 1280.0
@@ -49,6 +50,12 @@ HIGHWAY_COST = {
 PAVED = {"asphalt", "paved", "concrete", "paving_stones"}
 ROAD_WIDTH = {"primary": 9.0, "secondary": 8.0, "tertiary": 7.0, "residential": 6.0, "unclassified": 5.5,
               "living_street": 5.0, "service": 4.0, "cycleway": 2.5, "pedestrian": 5.0, "track": 3.0, "path": 1.8, "footway": 1.8}
+
+CREDIT_AUSTRIA = "Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich, CC BY 3.0 AT"
+STAGE_ROADS = {
+    "primary", "secondary", "tertiary", "unclassified", "residential", "primary_link", "secondary_link", "tertiary_link",
+    "track", "service",
+}
 
 ROUTES = {
     "sa-calobra": {
@@ -154,6 +161,79 @@ ROUTES = {
         "elevation": "terrarium",
         "building_reach": 70,
         "feature_reach": 150,
+        "landmarks": [],
+    },
+    "transalp-1": {
+        "waypoints": [
+        (48.072, 11.532), (47.9105, 11.4266), (47.8164, 11.4805), (47.761, 11.5596), (47.7508, 11.739),
+        (47.7099, 11.7543), (47.6445, 11.7449), (47.6118, 11.6501), (47.6046, 11.6359), (47.5276, 11.7056),
+        (47.46, 11.7149), (47.4239, 11.7498), (47.3915, 11.7717),
+        ],
+        "only": STAGE_ROADS,
+        "paved_tracks": True,
+        "out_and_back": False,
+        "one_way": True,
+        "elevation": "terrarium",
+        "building_reach": 60,
+        "feature_reach": 100,
+        "tree_gap": 24,
+        "near_reach": 25,
+        "near_tile": 160.0,
+        "credit": [CREDIT_AUSTRIA],
+        "landmarks": [],
+    },
+    "transalp-2": {
+        "waypoints": [
+        (47.3915, 11.7717), (47.345, 11.7084), (47.2936, 11.5907), (47.2817, 11.5075), (47.2654, 11.3928),
+        (47.1863, 11.404), (47.1312, 11.4537), (47.0908, 11.4666), (47.038, 11.4798), (47.0074, 11.5067),
+        (46.8963, 11.4319),
+        ],
+        "only": STAGE_ROADS,
+        "paved_tracks": True,
+        "out_and_back": False,
+        "one_way": True,
+        "elevation": "terrarium",
+        "building_reach": 60,
+        "feature_reach": 100,
+        "tree_gap": 24,
+        "near_reach": 25,
+        "near_tile": 160.0,
+        "credit": [CREDIT_AUSTRIA],
+        "landmarks": [],
+    },
+    "transalp-3": {
+        "waypoints": [
+        (46.8963, 11.4319), (46.7865, 11.6129), (46.7164, 11.6578), (46.6399, 11.5663), (46.5983, 11.5319),
+        (46.5341, 11.492), (46.4985, 11.3547),
+        ],
+        "only": STAGE_ROADS | {"cycleway"},
+        "paved_tracks": True,
+        "out_and_back": False,
+        "one_way": True,
+        "elevation": "terrarium",
+        "building_reach": 60,
+        "feature_reach": 100,
+        "tree_gap": 24,
+        "near_reach": 25,
+        "near_tile": 160.0,
+        "landmarks": [],
+    },
+    "transalp-4": {
+        "waypoints": [
+        (46.4985, 11.3547), (46.4135, 11.2469), (46.3864, 11.2549), (46.3415, 11.2423), (46.3135, 11.2235),
+        (46.2396, 11.211), (46.2154, 11.1207), (46.1397, 11.1102), (46.0664, 11.1257), (46.0788, 10.9994),
+        (46.0458, 10.9515), (45.9615, 10.9111), (45.9181, 10.886), (45.8881, 10.8397),
+        ],
+        "only": STAGE_ROADS,
+        "paved_tracks": True,
+        "out_and_back": False,
+        "one_way": True,
+        "elevation": "terrarium",
+        "building_reach": 60,
+        "feature_reach": 100,
+        "tree_gap": 24,
+        "near_reach": 25,
+        "near_tile": 160.0,
         "landmarks": [],
     },
 }
@@ -389,7 +469,10 @@ def largest_network(edges: dict[int, list]) -> set[int]:
 
 
 def cycle_track(tags: dict) -> bool:
-    return tags.get("highway") not in ("track", "path") or (tags.get("surface") in PAVED and tags.get("bicycle") in ("designated", "yes"))
+    kind = tags.get("highway")
+    if kind == "cycleway":
+        return tags.get("surface", "asphalt") in PAVED
+    return kind not in ("track", "path") or (tags.get("surface") in PAVED and tags.get("bicycle") in ("designated", "yes"))
 
 
 def shortest_path(
@@ -567,16 +650,27 @@ def ridden_line(line: list, heights: list[float], out_and_back: bool, one_way: b
     return out + turn(out[-1], back[0], forward) + back + turn(back[-1], out[0], backward)
 
 
+def within_slope(values: list[float], limit: float) -> list[float]:
+    high, low = list(values), list(values)
+    for i in range(1, len(values)):
+        high[i] = min(high[i], high[i - 1] + limit)
+        low[i] = max(low[i], low[i - 1] - limit)
+    for i in range(len(values) - 2, -1, -1):
+        high[i] = min(high[i], high[i + 1] + limit)
+        low[i] = max(low[i], low[i + 1] - limit)
+    return [(a + b) / 2 for a, b in zip(high, low, strict=True)]
+
+
 def gentle(heights: list[float], spacing: float, steepest: float, closed: bool = True) -> list[float]:
     count = len(heights)
     if closed:
         out = [sum(heights[(i + k) % count] for k in range(-4, 5)) / 9 for i in range(count)]
     else:
-        out = averaged(heights, 4)
+        return within_slope(averaged(heights, 4), steepest * spacing)
     limit = steepest * spacing
     for _ in range(5000):
         changed = False
-        for i in range(0 if closed else 1, count):
+        for i in range(count):
             rise = out[i] - out[i - 1]
             if abs(rise) > limit + 0.001:
                 excess = (abs(rise) - limit) / 2 * math.copysign(1, rise)
@@ -718,7 +812,7 @@ def rings_of(element: dict, projection: Projection) -> list[list[tuple[float, fl
     return rings
 
 
-def terrain(near_road: Nearby, path: list, projection: Projection, ground, cover: Cover, sea: bool) -> dict:
+def terrain(near_road: Nearby, path: list, projection: Projection, ground, cover: Cover, sea: bool, near_reach: float = NEAR_REACH, near_tile: float = NEAR_TILE) -> dict:
     default = GROUND["scrub"] if sea else GROUND["grass"]
 
     def sample(x: float, z: float, step: float) -> tuple[int, int]:
@@ -752,7 +846,7 @@ def terrain(near_road: Nearby, path: list, projection: Projection, ground, cover
     def around(size: float, reach: float) -> set[tuple[int, int]]:
         keys = set()
         span = math.ceil(reach / size)
-        for x, z, _ in path[::10]:
+        for x, z, _ in path[::5]:
             cx, cz = math.floor(x / size), math.floor(z / size)
             for i in range(cx - span, cx + span + 1):
                 for j in range(cz - span, cz + span + 1):
@@ -762,12 +856,12 @@ def terrain(near_road: Nearby, path: list, projection: Projection, ground, cover
                         keys.add((i, j))
         return keys
 
-    near = around(NEAR_TILE, 150.0)
+    near = around(near_tile, near_reach)
     far = around(FAR_TILE, 2200.0)
     n = round(FAR_TILE / FAR_STEP)
-    per = round(NEAR_TILE / FAR_STEP)
-    tiles = [tile(i * NEAR_TILE, j * NEAR_TILE, NEAR_TILE, NEAR_STEP) for i, j in sorted(near)]
-    ratio = round(FAR_TILE / NEAR_TILE)
+    per = round(near_tile / FAR_STEP)
+    tiles = [tile(i * near_tile, j * near_tile, near_tile, NEAR_STEP) for i, j in sorted(near)]
+    ratio = round(FAR_TILE / near_tile)
     for i, j in sorted(far):
         covered = frozenset(
             row * n + col
@@ -919,9 +1013,9 @@ def build(route_id: str) -> None:
         "z": [round(v, 2) for v in zs],
         "attribution": ["Map data © OpenStreetMap contributors (ODbL)", ground.CREDIT, *definition.get("credit", [])],
         "scenery": {
-            "road": [round(v, 2) for point in beside(line, heights, 0.0) for v in point],
+            "road": [round(v, 2) for point in (path if one_way else beside(line, heights, 0.0)) for v in point],
             "sea": definition["elevation"] == "ign",
-            "terrain": terrain(near_road, path, projection, ground, cover, definition["elevation"] == "ign"),
+            "terrain": terrain(near_road, path, projection, ground, cover, definition["elevation"] == "ign", definition.get("near_reach", NEAR_REACH), definition.get("near_tile", NEAR_TILE)),
             "buildings": buildings,
             "walls": walls,
             "trees": trees,
