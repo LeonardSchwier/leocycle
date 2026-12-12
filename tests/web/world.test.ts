@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
-import { MAX_STEP, nextDetail, RATIO_FLOOR } from "../../apps/web/src/world/detail";
+import { MAX_STEP, nextDetail, RATIO_FLOOR, softwareRenderer } from "../../apps/web/src/world/detail";
 import { GroundHeight, landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
 import { themeFor } from "../../apps/web/src/world/themes";
 import { keepInView } from "../../apps/web/src/world/world";
@@ -122,6 +122,13 @@ describe("automatic detail", () => {
     for (let i = 0; i < 5; i++) detail = nextDetail(10, 30, 1, detail);
     expect(detail.step).toBe(MAX_STEP);
     expect(nextDetail(60, 30, 1, detail).ratio).toBeGreaterThan(RATIO_FLOOR);
+  });
+
+  it("recognises software rendering, where the ride falls back to low graphics", () => {
+    expect(softwareRenderer("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)")).toBe(true);
+    expect(softwareRenderer("llvmpipe (LLVM 19.1.0, 256 bits)")).toBe(true);
+    expect(softwareRenderer("ANGLE (Intel, Mesa Intel(R) Graphics (RPL-U), OpenGL ES 3.2)")).toBe(false);
+    expect(softwareRenderer("")).toBe(false);
   });
 });
 

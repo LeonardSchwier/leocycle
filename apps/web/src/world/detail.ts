@@ -19,9 +19,17 @@ export function dropFinish(fps: number, target: number, active: boolean): boolea
   return active && fps < target - 4;
 }
 
-export type QualityName = "auto" | "low" | "balanced" | "high";
+export function softwareRenderer(name: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software/i.test(name);
+}
 
-export function chooseQuality(wanted: QualityName, gpu: string): QualityName {
-  if (wanted !== "auto") return wanted;
-  return /swiftshader|llvmpipe|softpipe|software/i.test(gpu) ? "low" : "auto";
+let probed: string | null = null;
+
+export function rendererName(): string {
+  if (probed !== null) return probed;
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const named = gl?.getExtension("WEBGL_debug_renderer_info");
+  probed = gl && named ? String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) : "";
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return probed;
 }
