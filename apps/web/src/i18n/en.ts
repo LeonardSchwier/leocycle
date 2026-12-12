@@ -26,7 +26,7 @@ export const en = {
     maxSpeed: "Maximum virtual speed (km/h)", camera: "Camera", rolling: "Rolling resistance", position: "Riding position", graphics: "Graphics quality",
     units: "Units", metric: "Kilometres, km/h", imperial: "Miles, mph",
     asphalt: "Asphalt", roughAsphalt: "Rough asphalt", gravel: "Gravel", hoods: "Hoods", drops: "Drops", upright: "Upright",
-    balanced: "Balanced", low: "Low", high: "High", saved: "Profile saved.",
+    auto: "Automatic", balanced: "Balanced", low: "Low", high: "High", saved: "Profile saved.",
     gamification: "Levels, achievements and personal bests",
     gamificationHint: "Optional. Shows a level, achievements and your best climb times, earned from your recorded rides. Everything stays on this computer.",
   },

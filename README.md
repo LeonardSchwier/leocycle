@@ -76,7 +76,7 @@ npm run desktop                 # or: npm run desktop:build
 ### Measure performance
 
 ```sh
-npm run measure -- --minutes 30 --headed    # also --quality low|balanced|high
+npm run measure -- --minutes 30 --headed    # also --quality auto|low|balanced|high
 ```
 
 A simulated ride in a real browser; frame rate and memory per minute are written to `measurements/`. The browser comes from `npx playwright install chromium`.

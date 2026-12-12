@@ -11,7 +11,7 @@ const PORT = 3210;
 const { values } = parseArgs({
   options: {
     minutes: { type: "string", default: "30" },
-    quality: { type: "string", default: "balanced" },
+    quality: { type: "string", default: "auto" },
     route: { type: "string", default: "waldhuegel" },
     headed: { type: "boolean", default: false },
   },

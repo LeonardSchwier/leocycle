@@ -28,7 +28,7 @@ export const de: Strings = {
     maxSpeed: "Maximale virtuelle Geschwindigkeit (km/h)", camera: "Kamera", rolling: "Rollwiderstand", position: "Sitzposition", graphics: "Grafikqualität",
     units: "Einheiten", metric: "Kilometer, km/h", imperial: "Meilen, mph",
     asphalt: "Asphalt", roughAsphalt: "Rauer Asphalt", gravel: "Schotter", hoods: "Griffe", drops: "Unterlenker", upright: "Aufrecht",
-    balanced: "Ausgewogen", low: "Niedrig", high: "Hoch", saved: "Profil gespeichert.",
+    auto: "Automatisch", balanced: "Ausgewogen", low: "Niedrig", high: "Hoch", saved: "Profil gespeichert.",
     gamification: "Level, Erfolge und Bestzeiten",
     gamificationHint: "Optional. Zeigt ein Level, Erfolge und deine besten Anstiegszeiten, erarbeitet aus deinen aufgezeichneten Fahrten. Alles bleibt auf diesem Rechner.",
   },

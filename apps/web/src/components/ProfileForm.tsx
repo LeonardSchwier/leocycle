@@ -22,7 +22,7 @@ const choices = (): Choice[] => [
   { key: "preferred_camera", label: t.profile.camera, options: [["third", t.camera.third], ["first", t.camera.first]] },
   { key: "rolling_profile", label: t.profile.rolling, options: [["asphalt", t.profile.asphalt], ["rough_asphalt", t.profile.roughAsphalt], ["gravel", t.profile.gravel]] },
   { key: "aero_profile", label: t.profile.position, options: [["hoods", t.profile.hoods], ["drops", t.profile.drops], ["upright", t.profile.upright]] },
-  { key: "graphics_quality", label: t.profile.graphics, options: [["balanced", t.profile.balanced], ["low", t.profile.low], ["high", t.profile.high]] },
+  { key: "graphics_quality", label: t.profile.graphics, options: [["auto", t.profile.auto], ["balanced", t.profile.balanced], ["low", t.profile.low], ["high", t.profile.high]] },
 ];
 
 export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
@@ -35,7 +35,7 @@ export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onS
     preferred_camera: profile?.preferred_camera ?? "third",
     rolling_profile: profile?.rolling_profile ?? "asphalt",
     aero_profile: profile?.aero_profile ?? "hoods",
-    graphics_quality: profile?.graphics_quality ?? "balanced",
+    graphics_quality: profile?.graphics_quality ?? "auto",
     units: profile?.units ?? "metric",
   }));
   const [gamification, setGamification] = useState(profile?.gamification ?? false);

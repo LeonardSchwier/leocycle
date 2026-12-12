@@ -264,7 +264,7 @@ export class FakeBackend {
       ["rolling_profile", choice("rolling_profile", ["asphalt", "rough_asphalt", "gravel"], "asphalt") ?? undefined],
       ["aero_profile", choice("aero_profile", ["drops", "hoods", "upright"], "hoods") ?? undefined],
       ["max_speed_kmh", between(input.max_speed_kmh ?? 80, 30, 120) ? (input.max_speed_kmh ?? 80) : undefined],
-      ["graphics_quality", choice("graphics_quality", ["low", "balanced", "high"], "balanced") ?? undefined],
+      ["graphics_quality", choice("graphics_quality", ["auto", "low", "balanced", "high"], "auto") ?? undefined],
       ["gamification", typeof input.gamification === "boolean" || input.gamification === undefined ? (input.gamification ?? false) : undefined],
     ];
     const bad = fields.filter(([, value]) => value === undefined).map(([key]) => key);

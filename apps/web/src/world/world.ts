@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
-import { nextDetail } from "./detail";
+import { chooseQuality, dropFinish, nextDetail } from "./detail";
 import { RoadPath } from "./path";
 import { RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
 import { breathe } from "./atmosphere";
+import { Finish } from "./post";
 import { mountains } from "./backdrop";
 import { DAYLIGHT, photoSky, skyPicture, SUN, SUN_COLOUR, surroundings } from "./sky";
 import { themeFor } from "./themes";
@@ -19,10 +20,11 @@ export interface Motion {
   moving: boolean;
 }
 
-const QUALITY = {
-  low: { ratio: 0.75, shadow: 0, density: 0.35, ahead: 500, fps: 30 },
-  balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30 },
-  high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50 },
+export const QUALITY = {
+  low: { ratio: 0.75, shadow: 0, density: 0.35, ahead: 500, fps: 30, post: false },
+  balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30, post: false },
+  high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50, post: true },
+  auto: { ratio: 1.5, shadow: 2048, density: 0.85, ahead: 900, fps: 30, post: false },
 };
 
 const MAX_LOOK_ASIDE = 0.35;
@@ -58,6 +60,7 @@ export class World {
   private path: RoadPath;
   private kit: SceneryKit;
   private releasePictures: () => void;
+  private finish: Finish;
   private chunks: ChunkStreamer | null = null;
   private real: RealScenery | null = null;
   private lane: number;
@@ -77,19 +80,24 @@ export class World {
   private step = 0;
   private frames = 0;
   private measured = 0;
+  private settled = false;
 
   constructor(
     private container: HTMLElement,
     route: RouteDetail,
     options: { quality: Profile["graphics_quality"]; camera: Camera; position: number; scenery: Scenery | null; onContext: (lost: boolean) => void },
   ) {
-    this.quality = QUALITY[options.quality];
-    this.kit = new SceneryKit(options.quality !== "low");
+    this.renderer = new THREE.WebGLRenderer({ antialias: options.quality !== "low", powerPreference: "high-performance" });
+    const gl = this.renderer.getContext();
+    const named = gl.getExtension("WEBGL_debug_renderer_info");
+    const chosen = chooseQuality(options.quality, named ? String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) : "");
+    this.quality = QUALITY[chosen];
+    container.dataset.quality = chosen;
+    this.kit = new SceneryKit(chosen !== "low");
     this.view = options.camera;
     this.distance = options.position;
     this.path = new RoadPath(route);
     this.lane = route.lane ?? 1.4;
-    this.renderer = new THREE.WebGLRenderer({ antialias: options.quality !== "low", powerPreference: "high-performance" });
     this.ratio = Math.min(window.devicePixelRatio, this.quality.ratio);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
@@ -97,6 +105,8 @@ export class World {
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = DAYLIGHT.exposure;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.info.autoReset = false;
+    this.finish = new Finish(this.renderer, this.scene, this.camera, this.quality.post);
     const canvas = this.renderer.domElement;
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -104,7 +114,7 @@ export class World {
     });
     canvas.addEventListener("webglcontextrestored", () => options.onContext(false));
     container.appendChild(canvas);
-    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), options.quality === "low" ? 4 : 8));
+    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), chosen === "low" ? 4 : 8));
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });
@@ -160,6 +170,7 @@ export class World {
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
     this.renderer.setSize(width, height);
+    this.finish.resize(width, height, this.ratio);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -183,6 +194,15 @@ export class World {
     this.container.dataset.detail = String(this.step);
     this.container.dataset.triangles = String(this.renderer.info.render.triangles);
     this.container.dataset.calls = String(this.renderer.info.render.calls);
+    this.container.dataset.post = String(this.finish.active);
+    if (!this.settled) {
+      this.settled = true;
+      return;
+    }
+    if (dropFinish(fps, this.quality.fps, this.finish.active)) {
+      this.finish.stop();
+      return;
+    }
     const ceiling = Math.min(window.devicePixelRatio, this.quality.ratio);
     const next = nextDetail(fps, this.quality.fps, ceiling, { ratio: this.ratio, step: this.step });
     if (next.step > this.step) this.simplify(next.step);
@@ -236,12 +256,14 @@ export class World {
     this.floor.position.set(here.x, here.y - 45, here.z);
     this.sun.position.copy(here).addScaledVector(SUN, 130);
     this.sun.target.position.copy(here);
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.info.reset();
+    this.finish.render(seconds);
     this.adapt(seconds);
   }
 
   dispose() {
     this.observer.disconnect();
+    this.finish.stop();
     this.chunks?.dispose();
     this.real?.dispose();
     this.floor.geometry.dispose();

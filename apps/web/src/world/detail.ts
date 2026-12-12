@@ -14,3 +14,14 @@ export function nextDetail(fps: number, target: number, ceiling: number, current
   if (fps > target + 12) return { ...current, ratio: Math.min(current.ratio + 0.1, ceiling) };
   return current;
 }
+
+export function dropFinish(fps: number, target: number, active: boolean): boolean {
+  return active && fps < target - 4;
+}
+
+export type QualityName = "auto" | "low" | "balanced" | "high";
+
+export function chooseQuality(wanted: QualityName, gpu: string): QualityName {
+  if (wanted !== "auto") return wanted;
+  return /swiftshader|llvmpipe|softpipe|software/i.test(gpu) ? "low" : "auto";
+}

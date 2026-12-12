@@ -24,7 +24,7 @@ Local backend (FastAPI)          backend/leocycle/api, security
 | Recording | 1 per second of ride time |
 | Gradient command | at most 1 per second, only on a change of 0.2 % or more |
 | ERG command | every 2 seconds |
-| Rendering | display rate, resolution adapts to the frame rate |
+| Rendering | display rate; below the target frame rate the post-processing goes first, then the resolution, then shadows and scenery |
 
 ## Decisions
 
