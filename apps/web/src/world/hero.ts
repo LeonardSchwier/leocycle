@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { frameLoop } from "../lib/scheduler";
 import { Cyclist } from "./cyclist";
 import { tree } from "./foliage";
-import { surface, swaying, wind } from "./materials";
+import { loadPictures, surface, swaying, wind } from "./materials";
 import { seeded } from "./path";
 import { sky } from "./sky";
 import { grain } from "./texture";
@@ -69,6 +69,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
+  const releasePictures = loadPictures(Math.min(renderer.capabilities.getMaxAnisotropy(), 8));
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xf2b48c, 45, AHEAD);
@@ -90,7 +91,10 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   const asphalt = grain(9, 172, 0.15);
   const smooth = grain(13, 0, 1);
   const ground = new THREE.Mesh(painted(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), 0x7d8a4c), surface("ground", smooth, fine, {}));
-  const road = new THREE.Mesh(painted(new THREE.PlaneGeometry(6.4, SPAN).rotateX(-Math.PI / 2).translate(0, 0.02, (AHEAD - BEHIND) / 2), 0x55575c), surface("road", smooth, asphalt, { polygonOffset: true, polygonOffsetFactor: -1 }));
+  const tarmac = painted(new THREE.PlaneGeometry(6.4, SPAN).rotateX(-Math.PI / 2).translate(0, 0.02, (AHEAD - BEHIND) / 2), 0x55575c);
+  const across = tarmac.getAttribute("uv");
+  for (let i = 0; i < across.count; i++) across.setXY(i, (across.getX(i) - 0.5) * 6.4, 0);
+  const road = new THREE.Mesh(tarmac, surface("road", smooth, asphalt, { polygonOffset: true, polygonOffsetFactor: -1 }));
   ground.receiveShadow = road.receiveShadow = true;
   const white = new THREE.MeshLambertMaterial({ color: 0xeeeeea });
   const edges = new THREE.Group();
@@ -215,6 +219,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
       }
     });
     [fine, asphalt, smooth].forEach((texture) => texture.dispose());
+    releasePictures();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();

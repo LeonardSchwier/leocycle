@@ -5,13 +5,19 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps" / "web" / "src" / "world" / "assets"
 API = "https://api.polyhaven.com/files/"
 SKY = "kloofendal_48d_partly_cloudy_puresky"
 LOWEST = -10.0
+TEXTURES = {
+    "asphalt": ("asphalt_02", True),
+    "grass": ("leafy_grass", False),
+    "gravel": ("rocky_trail", False),
+    "rock": ("rock_face_03", False),
+}
 
 
 def fetch(url: str, target: Path) -> Path:
@@ -85,13 +91,56 @@ def sky(cache: Path, width: int) -> dict:
     return {"sun": [round(float(v), 4) for v in sun], "horizon": [round(float(v), 4) for v in horizon]}
 
 
+def linear(colour: np.ndarray) -> np.ndarray:
+    return np.where(colour <= 0.04045, colour / 12.92, ((colour + 0.055) / 1.055) ** 2.4)
+
+
+def cracks(colour: Image.Image) -> Image.Image:
+    grey = np.asarray(colour.convert("L").filter(ImageFilter.GaussianBlur(2)), dtype=np.float64) / 255
+    soft = np.asarray(colour.convert("L").filter(ImageFilter.GaussianBlur(14)), dtype=np.float64) / 255
+    found = Image.fromarray(((soft - grey) > 0.045).astype(np.uint8) * 255)
+    return found.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))
+
+
+def without_cracks(colour: Image.Image, normal: Image.Image) -> tuple[Image.Image, Image.Image]:
+    for shift in (colour.width * 3 // 20, colour.width * 11 // 20):
+        mask = cracks(colour)
+        moved = np.roll(np.asarray(colour), shift, axis=1)
+        clear = np.asarray(cracks(Image.fromarray(moved)), dtype=np.float64) < 40
+        mask = Image.fromarray((np.asarray(mask) * clear).astype(np.uint8))
+        colour = Image.composite(Image.fromarray(moved), colour, mask)
+        normal = Image.composite(Image.fromarray(np.roll(np.asarray(normal), shift, axis=1)), normal, mask)
+    return colour, normal
+
+
+def texture(name: str, asset: str, clean: bool, cache: Path, size: int) -> dict:
+    found = files(asset, cache)
+    maps = {}
+    for key, part in (("Diffuse", "diff"), ("nor_gl", "nor_gl"), ("Rough", "rough")):
+        url = found[key]["1k"]["jpg"]["url"]
+        maps[part] = Image.open(fetch(url, cache / f"{asset}_{part}_1k.jpg")).resize((size, size), Image.Resampling.LANCZOS)
+    colour, normal = maps["diff"].convert("RGB"), maps["nor_gl"].convert("RGB")
+    if clean:
+        colour, normal = without_cracks(colour, normal)
+    packed = np.asarray(normal).copy()
+    packed[..., 2] = np.asarray(maps["rough"].convert("L"))
+    colour.save(OUT / f"{name}-colour.webp", "WEBP", quality=80, method=6)
+    Image.fromarray(packed).save(OUT / f"{name}-surface.webp", "WEBP", quality=85, method=6)
+    mean = linear(np.asarray(colour, dtype=np.float64) / 255).reshape(-1, 3).mean(axis=0)
+    return {"mean": [round(float(v), 4) for v in mean]}
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Download the CC0 sky from Poly Haven and write the bundled picture.")
+    parser = argparse.ArgumentParser(description="Download the CC0 sky and ground textures from Poly Haven and write the bundled pictures.")
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "leocycle-world-assets")
     parser.add_argument("--width", type=int, default=4096)
+    parser.add_argument("--size", type=int, default=1024)
     arguments = parser.parse_args()
     arguments.cache.mkdir(parents=True, exist_ok=True)
-    print(json.dumps({"sky": sky(arguments.cache, arguments.width)}))
+    report = {"sky": sky(arguments.cache, arguments.width)}
+    for name, (asset, clean) in TEXTURES.items():
+        report[name] = texture(name, asset, clean, arguments.cache, arguments.size)
+    print(json.dumps(report))
 
 
 if __name__ == "__main__":

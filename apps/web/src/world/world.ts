@@ -2,10 +2,11 @@ import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
 import { nextDetail } from "./detail";
-import { RoadPath, seeded } from "./path";
+import { RoadPath } from "./path";
 import { RealScenery } from "./real";
-import { wind } from "./materials";
+import { loadPictures, wind } from "./materials";
 import { breathe } from "./atmosphere";
+import { mountains } from "./backdrop";
 import { DAYLIGHT, photoSky, skyPicture, SUN, SUN_COLOUR, surroundings } from "./sky";
 import { themeFor } from "./themes";
 import { ChunkStreamer, SceneryKit } from "./scenery";
@@ -23,28 +24,6 @@ const QUALITY = {
   balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30 },
   high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50 },
 };
-
-function mountains(seed: number, radius: number, height: number, colour: number, haze: number): THREE.Mesh {
-  const random = seeded(seed);
-  const segments = 96;
-  const geometry = new THREE.CylinderGeometry(radius, radius, 1, segments, 1, true);
-  const positions = geometry.getAttribute("position");
-  const peaks = Array.from({ length: segments }, (_, i) => height * (0.45 + 0.35 * Math.sin(i * 0.37 + seed) + 0.4 * random()));
-  const top = new THREE.Color(colour).multiplyScalar(DAYLIGHT.sky * 0.42).lerp(DAYLIGHT.horizon, haze);
-  const foot = top.clone().lerp(DAYLIGHT.horizon, 0.7);
-  const colours = new Float32Array(positions.count * 3);
-  for (let i = 0; i < positions.count; i++) {
-    const column = (i % (segments + 1)) % segments;
-    const upper = positions.getY(i) > 0;
-    positions.setY(i, upper ? peaks[column] : -700);
-    (upper ? top : foot).toArray(colours, i * 3);
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.renderOrder = -1;
-  return mesh;
-}
 
 const MAX_LOOK_ASIDE = 0.35;
 
@@ -77,7 +56,8 @@ export class World {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(62, 1, 0.08, 4000);
   private path: RoadPath;
-  private kit = new SceneryKit();
+  private kit: SceneryKit;
+  private releasePictures: () => void;
   private chunks: ChunkStreamer | null = null;
   private real: RealScenery | null = null;
   private lane: number;
@@ -104,6 +84,7 @@ export class World {
     options: { quality: Profile["graphics_quality"]; camera: Camera; position: number; scenery: Scenery | null; onContext: (lost: boolean) => void },
   ) {
     this.quality = QUALITY[options.quality];
+    this.kit = new SceneryKit(options.quality !== "low");
     this.view = options.camera;
     this.distance = options.position;
     this.path = new RoadPath(route);
@@ -123,6 +104,7 @@ export class World {
     });
     canvas.addEventListener("webglcontextrestored", () => options.onContext(false));
     container.appendChild(canvas);
+    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), options.quality === "low" ? 4 : 8));
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });
@@ -146,10 +128,10 @@ export class World {
       this.sun.shadow.radius = 2;
     }
     this.backdrop.add(photoSky(this.picture));
-    if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x92b0cd, 0.55), mountains(route.seed + 2, 1500, 140, 0x6f92a8, 0.35));
+    if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x7d8a96, 0.5, 1), mountains(route.seed + 2, 1500, 140, 0x5d6a58, 0.3));
     else {
       const { peaks, treeline } = themeFor(options.scenery.theme);
-      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.snow, 0.5), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock, 0.35));
+      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.rock, 0.45, 1, peaks.snow), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock, 0.3, 0.4));
       if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline, 0.45));
     }
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5f8a42, roughness: 1 }));
@@ -272,6 +254,7 @@ export class World {
       }
     });
     this.kit.dispose();
+    this.releasePictures();
     this.reflections?.dispose();
     this.picture.dispose();
     this.renderer.dispose();

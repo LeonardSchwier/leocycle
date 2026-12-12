@@ -5,5 +5,11 @@ All pictures here come from [Poly Haven](https://polyhaven.com) and are dedicate
 | File | Source | Authors | Changes |
 |---|---|---|---|
 | `sky.webp` | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), 4k HDR | Greg Zaal, Jarod Guest | upper hemisphere down to 10° below the horizon, scaled so the brightest clouds are white, 4096 × 1136 WebP |
+| `asphalt-colour.webp`, `asphalt-surface.webp` | [Asphalt 02](https://polyhaven.com/a/asphalt_02), 1k | Rob Tuytel | cracks filled with neighbouring asphalt |
+| `grass-colour.webp`, `grass-surface.webp` | [Leafy Grass](https://polyhaven.com/a/leafy_grass), 1k | Charlotte Baglioni | |
+| `gravel-colour.webp`, `gravel-surface.webp` | [Rocky Trail](https://polyhaven.com/a/rocky_trail), 1k | Amal Kumar | |
+| `rock-colour.webp`, `rock-surface.webp` | [Rock Face 03](https://polyhaven.com/a/rock_face_03), 1k | Dario Barresi, Rico Cilliers | |
 
-`uv run --with numpy --with pillow python scripts/build_world_assets.py` downloads the originals and writes these files again. It prints the sun direction it found in the sky, which `apps/web/src/world/sky.ts` uses for the sunlight.
+Each `*-colour.webp` is the colour map (WebP quality 80). Each `*-surface.webp` packs the OpenGL normal map into red and green and the roughness map into blue (WebP quality 85). Together the ten files are about 3 MB.
+
+`uv run --with numpy --with pillow python scripts/build_world_assets.py` downloads the originals and writes these files again. It prints the sun direction it found in the sky, which `apps/web/src/world/sky.ts` uses for the sunlight, and the mean linear colour of each ground picture, which `apps/web/src/world/materials.ts` uses to tint the pictures to the colours of each region.

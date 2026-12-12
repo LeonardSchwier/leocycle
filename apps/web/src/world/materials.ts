@@ -1,6 +1,64 @@
 import * as THREE from "three";
+import asphaltColour from "./assets/asphalt-colour.webp";
+import asphaltSurface from "./assets/asphalt-surface.webp";
+import grassColour from "./assets/grass-colour.webp";
+import grassSurface from "./assets/grass-surface.webp";
+import gravelColour from "./assets/gravel-colour.webp";
+import gravelSurface from "./assets/gravel-surface.webp";
+import rockColour from "./assets/rock-colour.webp";
+import rockSurface from "./assets/rock-surface.webp";
 
 export const wind = { value: 0 };
+
+const PICTURES = {
+  asphalt: { colour: asphaltColour, surface: asphaltSurface, mean: [0.1141, 0.1124, 0.1002] },
+  grass: { colour: grassColour, surface: grassSurface, mean: [0.3198, 0.2357, 0.1061] },
+  gravel: { colour: gravelColour, surface: gravelSurface, mean: [0.2988, 0.2235, 0.1512] },
+  rock: { colour: rockColour, surface: rockSurface, mean: [0.2323, 0.1455, 0.0838] },
+};
+
+type Picture = keyof typeof PICTURES;
+
+function flat(r: number, g: number, b: number, colour: boolean): THREE.DataTexture {
+  const texture = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+  if (colour) texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const uniforms = Object.fromEntries(
+  (Object.keys(PICTURES) as Picture[]).flatMap((name) => {
+    const [r, g, b] = PICTURES[name].mean;
+    const hex = new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace).getHex(THREE.SRGBColorSpace);
+    return [
+      [`${name}Colour`, { value: flat(hex >> 16, (hex >> 8) & 255, hex & 255, true) as THREE.Texture }],
+      [`${name}Surface`, { value: flat(128, 128, 200, false) as THREE.Texture }],
+      [`${name}Mean`, { value: new THREE.Vector3(r, g, b) }],
+    ];
+  }),
+) as Record<string, { value: THREE.Texture | THREE.Vector3 }>;
+
+let loaded: THREE.Texture[] = [];
+
+export function loadPictures(anisotropy: number): () => void {
+  if (loaded.length) return () => undefined;
+  const loader = new THREE.TextureLoader();
+  for (const name of Object.keys(PICTURES) as Picture[]) {
+    for (const part of ["colour", "surface"] as const) {
+      const texture = loader.load(PICTURES[name][part], () => {
+        uniforms[`${name}${part === "colour" ? "Colour" : "Surface"}`].value = texture;
+      });
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = anisotropy;
+      texture.colorSpace = part === "colour" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      loaded.push(texture);
+    }
+  }
+  return () => {
+    loaded.forEach((texture) => texture.dispose());
+    loaded = [];
+  };
+}
 
 const WORLD = `
 #include <project_vertex>
@@ -8,38 +66,156 @@ vec4 placed = vec4(transformed, 1.0);
 #ifdef USE_INSTANCING
 placed = instanceMatrix * placed;
 #endif
-vWorld = (modelMatrix * placed).xyz;`;
+vWorld = (modelMatrix * placed).xyz;
+vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+vSoil = soil;
+vRoad = uv;`;
 
-const SURFACES = {
+const SAMPLERS = `
+varying vec3 vWorld;
+varying vec3 vWorldNormal;
+varying vec4 vSoil;
+varying vec2 vRoad;
+uniform sampler2D detailSmooth;
+uniform sampler2D detailGrain;
+uniform float wind;
+${(Object.keys(PICTURES) as Picture[]).map((name) => `uniform sampler2D ${name}Colour;\nuniform sampler2D ${name}Surface;\nuniform vec3 ${name}Mean;`).join("\n")}
+vec3 tri(sampler2D map, vec3 p, vec3 w, float scale) {
+  return texture2D(map, p.zy / scale).rgb * w.x + texture2D(map, p.xz / scale).rgb * w.y + texture2D(map, p.xy / scale).rgb * w.z;
+}
+vec3 triSlope(sampler2D map, vec3 p, vec3 w, float scale) {
+  vec2 a = texture2D(map, p.zy / scale).rg * 2.0 - 1.0;
+  vec2 b = texture2D(map, p.xz / scale).rg * 2.0 - 1.0;
+  vec2 c = texture2D(map, p.xy / scale).rg * 2.0 - 1.0;
+  return vec3(0.0, a.y, a.x) * w.x + vec3(b.x, 0.0, b.y) * w.y + vec3(c.x, c.y, 0.0) * w.z;
+}`;
+
+const COLOUR = {
   ground: `
-float macro = texture2D(detailSmooth, vWorld.xz / 211.0).r;
-float middle = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * vWorld.xz / 31.0).r;
-float fine = texture2D(detailGrain, vWorld.xz / 3.1).r;
-diffuseColor.rgb *= mix(0.66, 1.2, macro) * mix(0.8, 1.14, middle) * mix(0.76, 1.12, fine);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.18, 1.05, 0.72), smoothstep(0.55, 0.85, middle) * 0.75);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.82), smoothstep(0.6, 0.2, macro) * 0.5);
+vec2 spot = vWorld.xz;
+float macro = texture2D(detailSmooth, spot / 211.0).r;
+float middle = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * spot / 31.0).r;
+vec3 up = normalize(vWorldNormal);
+float water = 1.0 - vSoil.w;
+float rocky = clamp(vSoil.z + smoothstep(0.84, 0.6, up.y), 0.0, 1.0) * (1.0 - water);
+float bare = clamp(vSoil.y, 0.0, 1.0) * (1.0 - rocky);
+float green = max(1.0 - rocky - bare - water, 0.0);
+vec3 weights = pow(abs(up), vec3(4.0));
+weights /= weights.x + weights.y + weights.z;
+vec2 nearUv = spot / 2.3;
+vec2 farUv = mat2(0.6, 0.8, -0.8, 0.6) * spot / 8.9;
+float blend = smoothstep(0.35, 0.65, middle);
+vec3 grassTone = vec3(1.0);
+vec3 gravelTone = vec3(1.0);
+vec3 grassFeel = vec3(0.5, 0.5, 0.7);
+vec3 gravelFeel = vec3(0.5, 0.5, 0.65);
+if (green > 0.01) {
+  grassTone = texture2D(grassColour, nearUv).rgb;
+#ifdef FINE
+  grassTone = mix(grassTone, texture2D(grassColour, farUv).rgb, blend);
+#endif
+  grassTone /= grassMean;
+  grassFeel = texture2D(grassSurface, nearUv).rgb;
+}
+if (bare > 0.01) {
+  gravelTone = texture2D(gravelColour, nearUv * 0.8).rgb;
+#ifdef FINE
+  gravelTone = mix(gravelTone, texture2D(gravelColour, farUv).rgb, blend);
+#endif
+  gravelTone /= gravelMean;
+  gravelFeel = texture2D(gravelSurface, nearUv * 0.8).rgb;
+}
+vec3 rockTone = vec3(1.0);
+if (rocky > 0.01) rockTone = tri(rockColour, vWorld, weights, 5.5) / rockMean;
+vec3 tone = grassTone * green + gravelTone * bare + rockTone * rocky + vec3(1.0) * water;
+float bright = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+vec3 natural = grassTone * grassMean * bright / dot(grassMean, vec3(0.2126, 0.7152, 0.0722));
+diffuseColor.rgb *= mix(vec3(1.0), tone, 0.9);
+diffuseColor.rgb = mix(diffuseColor.rgb, natural * 0.9, green * 0.45);
+diffuseColor.rgb *= mix(0.72, 1.16, macro) * mix(0.86, 1.1, middle);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.04, 0.74), smoothstep(0.55, 0.85, middle) * 0.6 * green);
 float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-diffuseColor.rgb = mix(vec3(grey), diffuseColor.rgb, 0.85);`,
+diffuseColor.rgb = mix(vec3(grey), diffuseColor.rgb, 0.82);
+diffuseColor.rgb *= 1.0 - water * 0.55;`,
   road: `
-float patches = texture2D(detailSmooth, vWorld.xz / 47.0).r;
-float fine = texture2D(detailGrain, vWorld.xz / 1.3).r;
-diffuseColor.rgb *= mix(0.84, 1.08, patches) * mix(0.8, 1.12, fine);`,
+vec2 spot = vWorld.xz;
+float patches = texture2D(detailSmooth, spot / 47.0).r;
+float stains = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * spot / 9.0).r;
+float across = abs(vRoad.x);
+float tracks = exp(-pow((across - 0.85) / 0.32, 2.0)) + exp(-pow((across - 2.35) / 0.32, 2.0));
+vec3 asphalt = texture2D(asphaltColour, spot / 3.1).rgb;
+#ifdef FINE
+asphalt = mix(asphalt, texture2D(asphaltColour, mat2(0.6, 0.8, -0.8, 0.6) * spot / 7.7).rgb, smoothstep(0.3, 0.7, patches));
+#endif
+asphalt /= asphaltMean;
+vec3 feel = texture2D(asphaltSurface, spot / 3.1).rgb;
+float paint = smoothstep(0.35, 0.6, dot(diffuseColor.rgb, vec3(0.33)));
+diffuseColor.rgb *= mix(asphalt, mix(vec3(1.0), asphalt, 0.35), paint);
+diffuseColor.rgb *= mix(0.84, 1.1, patches) * (1.0 - tracks * 0.12 * (1.0 - paint));
+float damp = smoothstep(0.62, 0.8, stains) * smoothstep(0.4, 0.7, patches);
+diffuseColor.rgb *= 1.0 - damp * 0.25;`,
   wall: `
 float fine = texture2D(detailGrain, vec2(vWorld.x + vWorld.z, vWorld.y) / 1.7).r;
 float weather = texture2D(detailSmooth, vec2(vWorld.x - vWorld.z, vWorld.y * 3.0) / 19.0).r;
 diffuseColor.rgb *= mix(0.9, 1.05, fine) * mix(0.88, 1.04, weather);`,
 };
 
-export function surface(kind: keyof typeof SURFACES, smooth: THREE.Texture, grain: THREE.Texture, options: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "road" ? 0.82 : 0.95, ...options });
-  material.customProgramCacheKey = () => kind;
+const SHAPE = {
+  ground: `
+#ifdef FINE
+{
+  vec3 n = normalize(vWorldNormal);
+  vec3 t = normalize(vec3(1.0, 0.0, 0.0) - n * n.x);
+  vec3 b = normalize(vec3(0.0, 0.0, 1.0) - n * n.z);
+  vec2 grassSlope = grassFeel.rg * 2.0 - 1.0;
+  vec2 gravelSlope = gravelFeel.rg * 2.0 - 1.0;
+  vec3 push = (t * grassSlope.x + b * grassSlope.y) * green * 0.9 + (t * gravelSlope.x + b * gravelSlope.y) * bare * 1.1;
+  if (rocky > 0.01) push += triSlope(rockSurface, vWorld, weights, 5.5) * rocky * 1.3;
+  if (water > 0.01) {
+    vec2 waves = texture2D(gravelSurface, spot / 17.0 + vec2(wind * 0.011, wind * 0.007)).rg + texture2D(gravelSurface, mat2(0.6, 0.8, -0.8, 0.6) * spot / 29.0 - vec2(wind * 0.006, wind * 0.012)).rg - 1.0;
+    push += (t * waves.x + b * waves.y) * water * 0.12;
+  }
+  normal = normalize((viewMatrix * vec4(normalize(n + push), 0.0)).xyz) * faceDirection;
+}
+#endif`,
+  road: `
+#ifdef FINE
+{
+  vec3 n = normalize(vWorldNormal);
+  vec3 t = normalize(vec3(1.0, 0.0, 0.0) - n * n.x);
+  vec3 b = normalize(vec3(0.0, 0.0, 1.0) - n * n.z);
+  vec2 slope = feel.rg * 2.0 - 1.0;
+  normal = normalize((viewMatrix * vec4(normalize(n + (t * slope.x + b * slope.y) * (1.0 - paint * 0.6) * (1.0 - damp * 0.7)), 0.0)).xyz) * faceDirection;
+}
+#endif`,
+  wall: "",
+};
+
+const ROUGH = {
+  ground: `
+roughnessFactor = clamp(0.25 + (grassFeel.b * green + gravelFeel.b * bare) * 0.9 + rocky * 0.75, 0.3, 1.0);
+roughnessFactor = mix(roughnessFactor, 0.06, water);`,
+  road: `
+roughnessFactor = clamp(0.5 + feel.b * 0.5 - tracks * 0.12 * (1.0 - paint), 0.45, 1.0);
+roughnessFactor = mix(roughnessFactor, 0.28, damp);
+roughnessFactor = mix(roughnessFactor, 0.55, paint);`,
+  wall: "",
+};
+
+export function surface(kind: keyof typeof COLOUR, smooth: THREE.Texture, grain: THREE.Texture, options: THREE.MeshStandardMaterialParameters, fine = true): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "wall" ? 0.9 : 1, ...options });
+  if (fine) material.defines = { FINE: "" };
+  material.customProgramCacheKey = () => `${kind}:${fine}`;
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.detailSmooth = { value: smooth };
-    shader.uniforms.detailGrain = { value: grain };
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWorld;").replace("#include <project_vertex>", WORLD);
+    Object.assign(shader.uniforms, uniforms, { detailSmooth: { value: smooth }, detailGrain: { value: grain }, wind });
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec4 soil;\nvarying vec3 vWorld;\nvarying vec3 vWorldNormal;\nvarying vec4 vSoil;\nvarying vec2 vRoad;")
+      .replace("#include <project_vertex>", WORLD);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;\nuniform sampler2D detailSmooth;\nuniform sampler2D detailGrain;")
-      .replace("#include <color_fragment>", `#include <color_fragment>\n${SURFACES[kind]}`);
+      .replace("#include <common>", `#include <common>\n${SAMPLERS}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>\n${COLOUR[kind]}`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${ROUGH[kind]}`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${SHAPE[kind]}`);
   };
   return material;
 }
