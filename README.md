@@ -8,18 +8,18 @@ A local, offline-first 3D indoor cycling simulator for Linux: your power meter d
 
 <p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
-<p align="center"><img src="assets/screenshots/welcome.png" alt="Welcome screen: the rider pedals through a sunset scene beside the first-start form" width="760"></p>
+<p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: the rider pedals through a sunset scene beside the first-start form" width="760"></p>
 
-<p align="center"><img src="assets/screenshots/ride-third.png" alt="Third-person ride from Munich towards Lake Starnberg with the Alps ahead and live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
+<p align="center"><img src="assets/screenshots/ride-third.jpg" alt="Third-person ride from Munich towards Lake Starnberg with the Alps ahead and live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 
 <table>
 <tr>
-<td width="50%"><img src="assets/screenshots/ride-first.png" alt="First-person view with handlebar and bike computer on the road up to Sa Calobra"><br><sub>First person</sub></td>
-<td width="50%"><img src="assets/screenshots/ride-workout.png" alt="Workout panel with target watts, actual watts, interval countdown and the next step"><br><sub>Workout in ERG mode</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-first.jpg" alt="First-person view with handlebar and bike computer on the road up to Sa Calobra"><br><sub>First person</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-workout.jpg" alt="Workout panel with target watts, actual watts, interval countdown and the next step"><br><sub>Workout in ERG mode</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/screenshots/ride-mallorca.png" alt="Riding past sandstone houses with green shutters in Esporles"><br><sub>Mallorca</sub></td>
-<td width="50%"><img src="assets/screenshots/ride-berlin.png" alt="Riding a tree-lined avenue in Berlin"><br><sub>Berlin</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-mallorca.jpg" alt="Riding between dry hills with olive trees and stone walls near Esporles"><br><sub>Mallorca</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-berlin.jpg" alt="Riding a tree-lined avenue in Berlin"><br><sub>Berlin</sub></td>
 </tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/dashboard-dark.png"><img src="assets/screenshots/dashboard-light.png" alt="Dashboard with totals, recent activities and sensor status"></picture><br><sub>Dashboard</sub></td>
@@ -41,6 +41,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 - Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner, a **long distance** lap around Roth and Hilpoltstein, the **Hamburg City Classic** from the city centre into the countryside, **Munich to Lake Starnberg** and the **Kesselberg** loop from Kochel over the Walchensee and the Jachenau, and the four one-way stages of the **Transalp** from Munich over the Achenpass and the Brenner to Riva del Garda, each with the look of its region
 - Five invented routes and reproducible random loops; first and third person, automatic steering
+- A photographed sky that also lights the scene, textured asphalt, grass, gravel and rock, leafy trees and haze in the distance, all bundled for offline use; graphics quality Automatic (default), Low, Balanced or High
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
