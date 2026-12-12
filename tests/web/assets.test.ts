@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 const read = (file: string) => readFileSync(join(process.cwd(), file));
 const text = (file: string) => read(file).toString();
-const size = (file: string) => [read(file).readUInt32BE(16), read(file).readUInt32BE(20)];
+const size = (file: string) => {
+  const bytes = read(file);
+  if (bytes.readUInt16BE(0) !== 0xffd8) return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  let at = 2;
+  while (bytes[at + 1] < 0xc0 || bytes[at + 1] > 0xc2) at += 2 + bytes.readUInt16BE(at + 2);
+  return [bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)];
+};
 
 describe("logo", () => {
   it("is rendered as PNGs with an alpha channel in the sizes the app needs", () => {

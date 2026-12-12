@@ -76,8 +76,8 @@ try {
   const source = await video.path();
   fs.mkdirSync(OUT, { recursive: true });
   const ffmpeg = (...args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", source, ...args]);
-  ffmpeg("-c:v", "libx264", "-crf", "28", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "leocycle-demo.mp4"));
-  ffmpeg("-vf", "fps=10,scale=760:-1:flags=lanczos", "-c:v", "libwebp_anim", "-q:v", "55", "-compression_level", "6", "-loop", "0", "-an", path.join(OUT, "leocycle-demo.webp"));
+  ffmpeg("-c:v", "libx264", "-crf", "31", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "leocycle-demo.mp4"));
+  ffmpeg("-vf", "fps=8,scale=760:-1:flags=lanczos", "-c:v", "libwebp_anim", "-q:v", "45", "-compression_level", "6", "-loop", "0", "-an", path.join(OUT, "leocycle-demo.webp"));
 } finally {
   await browser.close();
   server.kill();
