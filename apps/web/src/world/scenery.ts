@@ -33,7 +33,7 @@ export class SceneryKit {
   readonly grass = grain(5, 176, 0.6);
   readonly asphalt = grain(9, 172, 0.15);
   readonly smooth = grain(13, 0, 1);
-  readonly solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   readonly foliage = swaying(0.018, 1);
   readonly blades = swaying(0.22, 0.04);
   readonly ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide });

@@ -92,4 +92,4 @@ The repository follows [agentic-pdlc](https://github.com/LeonardSchwier/agentic-
 
 ## License
 
-The code is [MIT](LICENSE). The map data of the real routes is a separate database under the ODbL, with terrain from public elevation models: see [backend/leocycle/world/data](backend/leocycle/world/data/LICENSE.md). `uv run python scripts/build_route.py` rebuilds it.
+The code is [MIT](LICENSE). The map data of the real routes is a separate database under the ODbL, with terrain from public elevation models: see [backend/leocycle/world/data](backend/leocycle/world/data/LICENSE.md). `uv run python scripts/build_route.py` rebuilds it. The sky picture is CC0 from Poly Haven: see [apps/web/src/world/assets](apps/web/src/world/assets/LICENSE.md).

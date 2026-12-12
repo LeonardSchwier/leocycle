@@ -378,8 +378,8 @@ const empty = (): Content => ({ tiles: [], buildings: [], walls: [], sides: [], 
 export class RealScenery {
   private cells = new Map<string, Cell>();
   private reach: number;
-  private road: THREE.MeshLambertMaterial;
-  private built: THREE.MeshLambertMaterial;
+  private road: THREE.MeshStandardMaterial;
+  private built: THREE.MeshStandardMaterial;
   private theme: Theme;
   private ground: GroundHeight;
 
