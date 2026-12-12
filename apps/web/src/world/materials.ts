@@ -30,8 +30,8 @@ float weather = texture2D(detailSmooth, vec2(vWorld.x - vWorld.z, vWorld.y * 3.0
 diffuseColor.rgb *= mix(0.9, 1.05, fine) * mix(0.88, 1.04, weather);`,
 };
 
-export function surface(kind: keyof typeof SURFACES, smooth: THREE.Texture, grain: THREE.Texture, options: THREE.MeshLambertMaterialParameters): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
+export function surface(kind: keyof typeof SURFACES, smooth: THREE.Texture, grain: THREE.Texture, options: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "road" ? 0.82 : 0.95, ...options });
   material.customProgramCacheKey = () => kind;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.detailSmooth = { value: smooth };
@@ -44,8 +44,8 @@ export function surface(kind: keyof typeof SURFACES, smooth: THREE.Texture, grai
   return material;
 }
 
-export function swaying(reach: number, start: number): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+export function swaying(reach: number, start: number): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
   material.customProgramCacheKey = () => `sway:${reach}:${start}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind;

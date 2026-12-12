@@ -5,7 +5,8 @@ import { nextDetail } from "./detail";
 import { RoadPath, seeded } from "./path";
 import { RealScenery } from "./real";
 import { wind } from "./materials";
-import { HORIZON, sky, SUN, surroundings } from "./sky";
+import { breathe } from "./atmosphere";
+import { DAYLIGHT, photoSky, skyPicture, SUN, SUN_COLOUR, surroundings } from "./sky";
 import { themeFor } from "./themes";
 import { ChunkStreamer, SceneryKit } from "./scenery";
 
@@ -23,17 +24,23 @@ const QUALITY = {
   high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50 },
 };
 
-function mountains(seed: number, radius: number, height: number, colour: number): THREE.Mesh {
+function mountains(seed: number, radius: number, height: number, colour: number, haze: number): THREE.Mesh {
   const random = seeded(seed);
   const segments = 96;
   const geometry = new THREE.CylinderGeometry(radius, radius, 1, segments, 1, true);
   const positions = geometry.getAttribute("position");
   const peaks = Array.from({ length: segments }, (_, i) => height * (0.45 + 0.35 * Math.sin(i * 0.37 + seed) + 0.4 * random()));
+  const top = new THREE.Color(colour).multiplyScalar(DAYLIGHT.sky * 0.42).lerp(DAYLIGHT.horizon, haze);
+  const foot = top.clone().lerp(DAYLIGHT.horizon, 0.7);
+  const colours = new Float32Array(positions.count * 3);
   for (let i = 0; i < positions.count; i++) {
     const column = (i % (segments + 1)) % segments;
-    positions.setY(i, positions.getY(i) > 0 ? peaks[column] : -700);
+    const upper = positions.getY(i) > 0;
+    positions.setY(i, upper ? peaks[column] : -700);
+    (upper ? top : foot).toArray(colours, i * 3);
   }
-  const material = new THREE.MeshBasicMaterial({ color: colour, side: THREE.BackSide, fog: false, depthWrite: false });
+  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = -1;
   return mesh;
@@ -50,7 +57,7 @@ export function keepInView(eye: THREE.Vector3, focus: THREE.Vector3, rider: THRE
 
 function startArch(path: RoadPath): THREE.Group {
   const group = new THREE.Group();
-  const material = new THREE.MeshLambertMaterial({ color: 0xf66f2c });
+  const material = new THREE.MeshStandardMaterial({ color: 0xf66f2c, roughness: 0.6 });
   for (const x of [-4, 4]) {
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.35, 5, 0.35), material);
     pole.position.set(x, 2.5, 0);
@@ -76,10 +83,11 @@ export class World {
   private lane: number;
   private sea: THREE.Mesh | null = null;
   private cyclist = new Cyclist();
-  private sun = new THREE.DirectionalLight(0xffe9c6, 2.7);
+  private sun = new THREE.DirectionalLight(SUN_COLOUR, DAYLIGHT.sun);
   private backdrop = new THREE.Group();
   private floor: THREE.Mesh;
-  private reflections: THREE.WebGLRenderTarget;
+  private reflections: THREE.WebGLRenderTarget | null = null;
+  private picture: THREE.Texture;
   private observer: ResizeObserver;
   private quality: (typeof QUALITY)[keyof typeof QUALITY];
   private view: Camera;
@@ -105,9 +113,9 @@ export class World {
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = DAYLIGHT.exposure;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = this.renderer.domElement;
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -117,33 +125,41 @@ export class World {
     container.appendChild(canvas);
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
-    this.scene.fog = new THREE.Fog(HORIZON, sight * 0.3, sight);
-    this.scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x6b6247, 1.15), this.sun, this.sun.target);
-    this.reflections = surroundings(this.renderer);
+    breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });
+    this.scene.fog = new THREE.FogExp2(DAYLIGHT.horizon, 1.1 / sight);
+    this.scene.add(this.sun, this.sun.target);
+    const ground = new THREE.Color(0x5f6b45);
+    this.reflections = surroundings(this.renderer, null, ground.getHex());
     this.scene.environment = this.reflections.texture;
-    this.scene.environmentIntensity = 0.45;
+    this.picture = skyPicture((picture) => {
+      this.reflections?.dispose();
+      this.reflections = surroundings(this.renderer, picture, ground.getHex());
+      this.scene.environment = this.reflections.texture;
+    });
+    this.scene.environmentIntensity = DAYLIGHT.ambient;
     if (this.quality.shadow) {
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.setScalar(this.quality.shadow);
       Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 });
       this.sun.shadow.bias = -0.0005;
       this.sun.shadow.normalBias = 0.05;
+      this.sun.shadow.radius = 2;
     }
-    this.backdrop.add(sky());
-    if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x92b0cd), mountains(route.seed + 2, 1500, 140, 0x6f92a8));
+    this.backdrop.add(photoSky(this.picture));
+    if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x92b0cd, 0.55), mountains(route.seed + 2, 1500, 140, 0x6f92a8, 0.35));
     else {
       const { peaks, treeline } = themeFor(options.scenery.theme);
-      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.snow), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock));
-      if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline));
+      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.snow, 0.5), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock, 0.35));
+      if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline, 0.45));
     }
-    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5f8a42 }));
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5f8a42, roughness: 1 }));
     this.scene.add(this.backdrop, startArch(this.path), this.cyclist.group);
     const detail = { ahead: this.quality.ahead, density: this.quality.density, shadows: this.quality.shadow > 0 };
     if (options.scenery) {
       this.real = new RealScenery(this.scene, options.scenery, this.kit, detail);
       this.real.update(this.path.point(this.distance), Number.POSITIVE_INFINITY);
       if (options.scenery.sea) {
-        this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2f79a8 }));
+        this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0f3a52, roughness: 0.12 }));
         this.sea.position.y = -0.6;
         this.scene.add(this.sea);
       }
@@ -256,7 +272,8 @@ export class World {
       }
     });
     this.kit.dispose();
-    this.reflections.dispose();
+    this.reflections?.dispose();
+    this.picture.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

@@ -1,7 +1,17 @@
 import * as THREE from "three";
+import skyUrl from "./assets/sky.webp";
 
 export const HORIZON = 0xd3e4f0;
-export const SUN = new THREE.Vector3(60, 72, 45).normalize();
+export const SUN = new THREE.Vector3(0.5547, 0.7415, 0.3775).normalize();
+export const SUN_COLOUR = new THREE.Color(1, 0.96, 0.88);
+export const DAYLIGHT = {
+  sky: 2.6,
+  sun: 6,
+  ambient: 0.6,
+  exposure: 0.72,
+  horizon: new THREE.Color(0.129, 0.138, 0.168).multiplyScalar(2.6 * 1.18),
+  lowest: THREE.MathUtils.degToRad(-10),
+};
 const RADIUS = 2600;
 
 const vertex = `
@@ -48,6 +58,28 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const photo = `
+uniform sampler2D picture;
+uniform float intensity;
+uniform float lowest;
+uniform vec3 sun;
+uniform vec3 sunColour;
+uniform vec3 haze;
+uniform float sunDisc;
+varying vec3 vDirection;
+void main() {
+  vec3 direction = normalize(vDirection);
+  float elevation = asin(clamp(direction.y, -1.0, 1.0));
+  vec2 uv = vec2(atan(direction.z, direction.x) * 0.15915494 + 0.5, clamp((elevation - lowest) / (1.5707963 - lowest), 0.002, 0.998));
+  vec3 colour = texture2D(picture, uv).rgb * intensity;
+  colour = mix(colour, haze, smoothstep(0.05, -0.02, direction.y) * 0.85);
+  float toward = max(dot(direction, sun), 0.0);
+  colour += sunColour * (smoothstep(0.99996, 0.99999, toward) * sunDisc + pow(toward, 400.0) * 1.5 + pow(toward, 24.0) * 0.12) * intensity;
+  gl_FragColor = vec4(colour, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 export function sky(): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex,
@@ -62,11 +94,42 @@ export function sky(): THREE.Mesh {
   return mesh;
 }
 
-export function surroundings(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+export function skyPicture(onLoad: (texture: THREE.Texture) => void): THREE.Texture {
+  const texture = new THREE.TextureLoader().load(skyUrl, onLoad);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
+
+export function photoSky(picture: THREE.Texture, sunDisc = 40): THREE.Mesh {
+  const material = new THREE.ShaderMaterial({
+    vertexShader: vertex,
+    fragmentShader: photo,
+    uniforms: {
+      picture: { value: picture },
+      intensity: { value: DAYLIGHT.sky },
+      lowest: { value: DAYLIGHT.lowest },
+      sun: { value: SUN },
+      sunColour: { value: SUN_COLOUR },
+      haze: { value: DAYLIGHT.horizon },
+      sunDisc: { value: sunDisc },
+    },
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 48, 24), material);
+  mesh.renderOrder = -2;
+  return mesh;
+}
+
+export function surroundings(renderer: THREE.WebGLRenderer, picture: THREE.Texture | null = null, ground = 0x6c7254): THREE.WebGLRenderTarget {
   const generator = new THREE.PMREMGenerator(renderer);
   const room = new THREE.Scene();
-  const dome = sky();
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(RADIUS, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6c7254 }));
+  const dome = picture ? photoSky(picture, 0) : sky();
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(RADIUS, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(ground).multiplyScalar(picture ? DAYLIGHT.sky * 0.32 : 1) }));
   floor.position.y = -20;
   room.add(dome, floor);
   const target = generator.fromScene(room, 0.02, 1, RADIUS * 2);
