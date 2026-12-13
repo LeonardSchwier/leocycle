@@ -83,6 +83,17 @@ class Surface {
   private colours: number[] = [];
   private uvs: number[] = [];
   private facades: number[] = [];
+  private weathering: [number, number] | null = null;
+
+  constructor(private readonly walls = false) {}
+
+  weather(ground: number, top: number) {
+    this.weathering = [ground, top];
+  }
+
+  dry() {
+    this.weathering = null;
+  }
 
   triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colour: THREE.Color, across?: [number, number, number], facade = PLAIN) {
     [a, b, c].forEach((corner, i) => {
@@ -90,6 +101,8 @@ class Surface {
       this.colours.push(colour.r, colour.g, colour.b);
       this.facades.push(...facade);
       if (across) this.uvs.push(across[i], 0);
+      else if (this.weathering) this.uvs.push(corner.y - this.weathering[0], this.weathering[1] - corner.y);
+      else if (this.walls) this.uvs.push(99, 99);
       else this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
     });
   }
@@ -246,7 +259,7 @@ function gardens(data: Scenery, built: (point: THREE.Vector3) => boolean, taken:
   return out;
 }
 
-function building(surface: Surface, ring: number[], height: number, base: number, theme: Theme, random: () => number) {
+function building(surface: Surface, ring: number[], height: number, base: number, theme: Theme, random: () => number, fine = true) {
   const points: THREE.Vector2[] = [];
   for (let i = 0; i < ring.length; i += 2) points.push(new THREE.Vector2(ring[i], ring[i + 1]));
   const pick = (colours: number[]) => new THREE.Color(colours[Math.floor(random() * colours.length)]);
@@ -254,7 +267,10 @@ function building(surface: Surface, ring: number[], height: number, base: number
   const [red, green] = [(wall.getHex() >> 16) & 255, (wall.getHex() >> 8) & 255];
   const roof = pick(theme.roofs);
   const plinth = wall.clone().multiplyScalar(0.68);
+  const course = wall.clone().multiplyScalar(0.9);
+  const stone = new THREE.Color(0xd8d2c4);
   const glass = new THREE.Color(theme.window.colour);
+  const curtain = new THREE.Color(0xd9cfbd);
   const frame = new THREE.Color(0xf3f0e8);
   const wood = new THREE.Color(theme.balcony ?? 0);
   const shutter = new THREE.Color(theme.shutter ?? 0);
@@ -263,18 +279,31 @@ function building(surface: Surface, ring: number[], height: number, base: number
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   if (THREE.ShapeUtils.isClockWise(points)) points.reverse();
   const { width, height: tall, gap } = theme.window;
+  const floors = Math.max(Math.round(height / 3), 1);
+  const small = height < 14;
+  const detail = seeded(Math.round(points[0].x * 31 + points[0].y * 17));
+  const reveal = new THREE.Color(0x1d1f22);
+  const metal = new THREE.Color(0x6d7175);
+  surface.weather(base, base + height);
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length];
     const outward = new THREE.Vector2(q.y - p.y, p.x - q.x).normalize();
     const length = p.distanceTo(q);
+    const spot = (along: number, depth: number) => p.clone().lerp(q, along / length).addScaledVector(outward, depth);
     const face = (from: number, to: number, bottom: number, top: number, colour: THREE.Color, depth: number, facade = PLAIN) => {
-      const a = p.clone().lerp(q, from / length).addScaledVector(outward, depth);
-      const b = p.clone().lerp(q, to / length).addScaledVector(outward, depth);
+      const [a, b] = [spot(from, depth), spot(to, depth)];
       surface.quad(at(a, base + bottom), at(a, base + top), at(b, base + bottom), at(b, base + top), colour, undefined, facade);
+    };
+    const ledge = (from: number, to: number, level: number, depth: number, colour: THREE.Color, front = true) => {
+      if (front) face(from, to, level - 0.06, level, colour, depth);
+      surface.quad(at(spot(from, depth), base + level), at(spot(from, 0), base + level), at(spot(to, depth), base + level), at(spot(to, 0), base + level), colour);
     };
     face(0, length, -1, height, wall, 0, masonry);
     face(0, length, -1, 0.55, plinth, 0.03, PLASTER);
+    if (fine) ledge(0, length, 0.55, 0.05, plinth);
     face(0, length, height - 0.22, height, plinth, 0.05, masonry);
+    if (fine) ledge(0, length, height - 0.22, 0.12, plinth);
+    if (fine && masonry === PLASTER && floors > 1) for (let floor = 1; floor < floors && floor * 3 < height - 1; floor++) ledge(0, length, floor * 3 - 0.2, 0.04, course);
     const windows = Math.floor(length / gap);
     const doorAt = i === 0 && windows ? Math.floor(random() * windows) : -1;
     for (let floor = 0.9; floor + tall < height; floor += 3) {
@@ -284,11 +313,18 @@ function building(surface: Surface, ring: number[], height: number, base: number
         if (floor < 1 && w === doorAt) {
           face(left - 0.08, right + 0.08, 0, 2.35, frame, 0.06);
           face(left, right, 0, 2.25, door, 0.07);
+          if (fine) ledge(left - 0.3, right + 0.3, 0.12, 0.35, stone);
           continue;
         }
-        face(left - 0.1, right + 0.1, floor - 0.12, floor + tall + 0.1, frame, 0.06);
-        face(left, middle - 0.03, floor, floor + tall, glass, 0.08, GLASS);
-        face(middle + 0.03, right, floor, floor + tall, glass, 0.08, GLASS);
+        const pane = glass.clone().multiplyScalar(0.75 + detail() * 0.5);
+        face(left - 0.1, right + 0.1, floor - 0.12, floor + tall + 0.1, frame, 0.04);
+        if (fine && small) face(left, right, floor + tall - 0.07, floor + tall, reveal, 0.045);
+        face(left, middle - 0.03, floor, floor + tall, pane, 0.05, GLASS);
+        face(middle + 0.03, right, floor, floor + tall, pane, 0.05, GLASS);
+        if (detail() < 0.35) face(left + 0.02, right - 0.02, floor + tall * 0.62, floor + tall - 0.02, curtain, 0.045);
+        if (fine && small) ledge(left - 0.14, right + 0.14, floor - 0.12, 0.13, stone, false);
+        if (fine && small) face(left, right, floor + tall * 0.66, floor + tall * 0.66 + 0.05, frame, 0.055);
+        if (fine && small && masonry === PLASTER) face(left - 0.16, right + 0.16, floor + tall + 0.1, floor + tall + 0.28, course, 0.02);
         if (theme.shutter !== null) {
           face(left - 0.1 - width * 0.42, left - 0.14, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
           face(right + 0.14, right + 0.1 + width * 0.42, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
@@ -301,13 +337,34 @@ function building(surface: Surface, ring: number[], height: number, base: number
       }
     }
   });
+  surface.dry();
   if (!theme.gabled || points.length > 9 || height >= 14) return flatRoof(surface, points, base + height, wall, roof, masonry);
+  const downpipes = fine && points.length <= 6 ? points : [];
   const centre = points.reduce((sum, p) => sum.add(p), new THREE.Vector2()).divideScalar(points.length);
   const eaves = points.map((p) => p.clone().add(p.clone().sub(centre).setLength(0.45)));
   const smallest = Math.min(...points.map((p) => p.distanceTo(centre)));
-  if (points.length === 4) gable(surface, eaves, base + height, wall, roof, masonry);
-  else hip(surface, eaves, centre, base + height, Math.min(smallest * 0.45, 2.6), roof);
-  if (random() < 0.7) chimney(surface, centre, base + height, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth, masonry);
+  const fascia = roof.clone().multiplyScalar(0.55);
+  const top = base + height;
+  points.forEach((p, i) => {
+    const next = (i + 1) % points.length;
+    surface.quad(at(p, top), at(points[next], top), at(eaves[i], top), at(eaves[next], top), plinth.clone().multiplyScalar(0.6));
+    surface.quad(at(eaves[i], top - 0.16), at(eaves[i], top + 0.04), at(eaves[next], top - 0.16), at(eaves[next], top + 0.04), fascia);
+    if (!fine) return;
+    const out = eaves[i].clone().sub(points[i]).setLength(0.1);
+    const [g, h] = [eaves[i].clone().add(out), eaves[next].clone().add(eaves[next].clone().sub(points[next]).setLength(0.1))];
+    surface.quad(at(g, top - 0.12), at(g, top + 0.02), at(h, top - 0.12), at(h, top + 0.02), metal);
+    surface.quad(at(eaves[i], top - 0.12), at(g, top - 0.12), at(eaves[next], top - 0.12), at(h, top - 0.12), metal.clone().multiplyScalar(0.7));
+  });
+  downpipes.forEach((corner, i) => {
+    if (i % 2) return;
+    const out = corner.clone().sub(centre).setLength(0.08);
+    const side = new THREE.Vector2(-out.y, out.x).setLength(0.05);
+    const pipe = corner.clone().add(out);
+    for (const offset of [side, side.clone().negate()]) surface.quad(at(pipe.clone().add(offset), base - 0.2), at(pipe.clone().add(offset), top - 0.1), at(pipe.clone().addScaledVector(out, 0.6), base - 0.2), at(pipe.clone().addScaledVector(out, 0.6), top - 0.1), metal);
+  });
+  if (points.length === 4) gable(surface, eaves, top, wall, roof, masonry);
+  else hip(surface, eaves, centre, top, Math.min(smallest * 0.45, 2.6), roof);
+  if (random() < 0.7) chimney(surface, centre, top, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth, masonry);
 }
 
 function flatRoof(surface: Surface, points: THREE.Vector2[], top: number, wall: THREE.Color, roof: THREE.Color, masonry: Facade) {
@@ -352,6 +409,11 @@ function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: 
   surface.quad(at(c, eaves), at(d, eaves), end, start, roof.clone().multiplyScalar(0.86), undefined, TILES);
   surface.triangle(at(d, eaves), at(a, eaves), start, wall, undefined, masonry);
   surface.triangle(at(b, eaves), at(c, eaves), end, wall, undefined, masonry);
+  const ridge = roof.clone().multiplyScalar(0.72);
+  const across = new THREE.Vector3(a.x - d.x, 0, a.y - d.y).setLength(0.13);
+  const lift = new THREE.Vector3(0, 0.09, 0);
+  surface.quad(start.clone().add(across), start.clone().add(lift), end.clone().add(across), end.clone().add(lift), ridge);
+  surface.quad(start.clone().add(lift), start.clone().sub(across), end.clone().add(lift), end.clone().sub(across), ridge.clone().multiplyScalar(0.86));
 }
 
 function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
@@ -497,9 +559,9 @@ export class RealScenery {
     const { tiles, buildings, walls, sides, ridden } = cell.content;
     for (const tile of tiles) add(terrainGeometry(tile, this.theme), this.kit.ground, false);
 
-    const solid = new Surface();
+    const solid = new Surface(true);
     const random = seeded(Math.round(cell.centre.x * 13 + cell.centre.y));
-    for (const item of buildings) building(solid, item.p, item.h, item.y, this.theme, random);
+    for (const item of buildings) building(solid, item.p, item.h, item.y, this.theme, random, this.kit.fine);
     const stone = new THREE.Color(this.theme.stone);
     const up = new THREE.Vector3(0, 0.9, 0);
     for (const corners of walls) {

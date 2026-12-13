@@ -192,11 +192,22 @@ if (vSoil.x > 0.5) {
   float shade = dot(picture, vec3(0.2126, 0.7152, 0.0722)) / dot(tilesMean, vec3(0.2126, 0.7152, 0.0722));
   diffuseColor.rgb = mix(diffuseColor.rgb * shade, picture * lum / dot(tilesMean, vec3(0.2126, 0.7152, 0.0722)), hue);
   feel = texture2D(tilesSurface, face / 2.5).rgb;
+  float moss = smoothstep(0.55, 0.85, texture2D(detailSmooth, face / 7.0).r);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.9, 0.62), moss * 0.55);
 } else if (vSoil.w < 0.5) {
   float fine = texture2D(detailGrain, face / 1.7).r;
   diffuseColor.rgb *= mix(0.9, 1.05, fine);
 }
-diffuseColor.rgb *= mix(0.88, 1.04, weather);`,
+diffuseColor.rgb *= mix(0.88, 1.04, weather);
+if (vSoil.x + vSoil.y > 0.5 && vRoad.x < 40.0) {
+  float streak = texture2D(detailSmooth, vec2(face.x * 2.3, face.y * 0.08)).r;
+  float splash = 1.0 - smoothstep(0.0, 0.9 + streak * 0.9, vRoad.x);
+  float eave = 1.0 - smoothstep(0.0, 0.7, vRoad.y);
+  float runs = smoothstep(0.5, 0.8, streak) * (1.0 - smoothstep(0.2, 3.0 + streak * 3.0, vRoad.y));
+  float faded = smoothstep(0.45, 0.75, texture2D(detailSmooth, face / 6.0).r);
+  diffuseColor.rgb *= (1.0 - splash * 0.38) * (1.0 - eave * 0.32) * (1.0 - runs * 0.28);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.06, 1.02) + 0.03, faded * 0.5);
+}`,
 };
 
 const SHAPE = {
