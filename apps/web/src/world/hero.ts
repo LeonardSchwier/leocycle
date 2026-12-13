@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { frameLoop } from "../lib/scheduler";
+import { breathe } from "./atmosphere";
+import { mountains } from "./backdrop";
 import { Cyclist } from "./cyclist";
 import { rendererName, softwareRenderer } from "./detail";
 import { tree } from "./foliage";
 import { loadPictures, surface, swaying, wind } from "./materials";
 import { seeded } from "./path";
-import { sky } from "./sky";
+import { DAYLIGHT, photoSky, skyPicture, SUN, SUN_COLOUR, surroundings } from "./sky";
 import { grain } from "./texture";
 
 const SPEED = 9.5;
@@ -16,7 +18,8 @@ const AHEAD = 230;
 const SPAN = BEHIND + AHEAD;
 const DASH = 9;
 const POST = 25;
-const SUN = new THREE.Vector3(-0.35, 0.09, 1).normalize();
+const SIGHT = 420;
+const GROUND = 0x6c7254;
 
 function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
   const colour = new THREE.Color(hex);
@@ -25,30 +28,6 @@ function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeome
   for (let i = 0; i < count; i++) colour.toArray(values, i * 3);
   geometry.setAttribute("color", new THREE.BufferAttribute(values, 3));
   return geometry;
-}
-
-function ridge(seed: number, radius: number, height: number, hex: number): THREE.Mesh {
-  const random = seeded(seed);
-  const segments = 160;
-  const geometry = new THREE.CylinderGeometry(radius, radius, 1, segments, 1, true);
-  const positions = geometry.getAttribute("position");
-  const peaks = Array.from({ length: segments }, (_, i) => height * (0.35 + 0.3 * Math.sin(i * 0.23 + seed) + 0.25 * Math.sin(i * 0.61 + seed * 2) + 0.25 * random()));
-  for (let i = 0; i < positions.count; i++) {
-    const column = (i % (segments + 1)) % segments;
-    positions.setY(i, positions.getY(i) > 0 ? peaks[column] : -60);
-  }
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: hex, side: THREE.BackSide, fog: false, depthWrite: false }));
-  mesh.renderOrder = -1;
-  return mesh;
-}
-
-function sunsetSky(): THREE.Mesh {
-  const dome = sky();
-  const { uniforms } = dome.material as THREE.ShaderMaterial;
-  uniforms.horizon.value = new THREE.Color(0xffb27e);
-  uniforms.zenith.value = new THREE.Color(0x34417c);
-  uniforms.sun.value = SUN;
-  return dome;
 }
 
 interface Planted {
@@ -66,28 +45,39 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   }
   renderer.setPixelRatio(slow ? 1 : Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = DAYLIGHT.exposure;
   renderer.shadowMap.enabled = !slow;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
   const releasePictures = loadPictures(Math.min(renderer.capabilities.getMaxAnisotropy(), 8));
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xf2b48c, 45, AHEAD);
+  breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: SIGHT });
+  scene.fog = new THREE.FogExp2(DAYLIGHT.horizon, 1.1 / SIGHT);
+  let reflections = surroundings(renderer, null, GROUND);
+  scene.environment = reflections.texture;
+  scene.environmentIntensity = DAYLIGHT.ambient;
+  let stopped = false;
+  const picture = skyPicture((loaded) => {
+    if (stopped) return;
+    reflections.dispose();
+    reflections = surroundings(renderer, loaded, GROUND);
+    scene.environment = reflections.texture;
+  });
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 3000);
   const backdrop = new THREE.Group();
-  backdrop.add(sunsetSky(), ridge(3, 1500, 150, 0x8b6f8c), ridge(7, 1100, 85, 0x6a5878), ridge(11, 800, 40, 0x4e4c63));
+  backdrop.add(photoSky(picture), mountains(4, 1900, 330, 0x7d8a96, 0.5, 1), mountains(5, 1500, 140, 0x5d6a58, 0.3));
   scene.add(backdrop);
 
-  const sun = new THREE.DirectionalLight(0xffb27a, 3.4);
+  const sun = new THREE.DirectionalLight(SUN_COLOUR, DAYLIGHT.sun);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(1024);
+  sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 140 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  const fill = new THREE.DirectionalLight(0xc9d4ff, 1.5);
-  scene.add(new THREE.HemisphereLight(0xffd6b8, 0x40364d, 1.25), sun, sun.target, fill, fill.target);
+  scene.add(sun, sun.target);
 
   const fine = grain(5, 176, 0.6);
   const asphalt = grain(9, 172, 0.15);
@@ -98,7 +88,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   for (let i = 0; i < across.count; i++) across.setXY(i, (across.getX(i) - 0.5) * 6.4, 0);
   const road = new THREE.Mesh(tarmac, surface("road", smooth, asphalt, { polygonOffset: true, polygonOffsetFactor: -1 }, !slow));
   ground.receiveShadow = road.receiveShadow = true;
-  const white = new THREE.MeshLambertMaterial({ color: 0xeeeeea });
+  const white = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.6 });
   const edges = new THREE.Group();
   for (const x of [-2.95, 2.95]) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(0.12, SPAN).rotateX(-Math.PI / 2).translate(x, 0.035, (AHEAD - BEHIND) / 2), white);
@@ -114,7 +104,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   const posts = new THREE.Group();
   const post = painted(new THREE.BoxGeometry(0.12, 0.95, 0.12).translate(0, 0.47, 0), 0xf2f2ee);
   const band = painted(new THREE.BoxGeometry(0.13, 0.16, 0.13).translate(0, 0.75, 0), 0x202227);
-  const postMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const postMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 });
   for (let z = -BEHIND; z < AHEAD; z += POST) {
     for (const x of [-4.1, 4.1]) {
       const group = new THREE.Group();
@@ -199,8 +189,6 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
       const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
       camera.lookAt(rider.x - right.x * 1.5, 1.05, rider.z + 0.5 - right.z * 1.5);
     }
-    fill.position.copy(camera.position).add(new THREE.Vector3(0, 3, 0));
-    fill.target.position.copy(rider);
     backdrop.position.copy(camera.position);
     sun.position.copy(rider).addScaledVector(SUN, 70);
     sun.target.position.copy(rider);
@@ -212,6 +200,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
 
   return () => {
     stop();
+    stopped = true;
     observer.disconnect();
     cyclist.dispose();
     scene.traverse((object) => {
@@ -222,6 +211,8 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     });
     [fine, asphalt, smooth].forEach((texture) => texture.dispose());
     releasePictures();
+    picture.dispose();
+    reflections.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();
