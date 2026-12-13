@@ -136,7 +136,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     return { mesh, spots };
   });
 
-  const cyclist = new Cyclist();
+  const cyclist = new Cyclist(slow);
   scene.add(cyclist.group);
 
   const dummy = new THREE.Object3D();
