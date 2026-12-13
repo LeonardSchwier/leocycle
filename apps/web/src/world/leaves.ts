@@ -97,3 +97,50 @@ export function leafAtlas(): THREE.DataTexture {
   }
   return atlas;
 }
+
+export const MEADOW = { width: 256, height: 128 };
+
+export function meadowPixels(): Uint8Array {
+  const { width, height } = MEADOW;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) pixels.set([120, 140, 100, 0], i * 4);
+  const random = seeded(83);
+  for (let i = 0; i < 230; i++) {
+    const base = width * (0.5 + (random() - 0.5) * (0.35 + 0.6 * random()));
+    const middle = 1 - Math.abs(base / width - 0.5) * 1.6;
+    const tall = height * (0.25 + 0.73 * middle * random() ** 0.8);
+    const lean = (base / width - 0.5) * tall * 0.9 + (random() - 0.5) * tall * 0.4;
+    const thick = 1.3 + random() * 1.4;
+    const tint = 0.75 + 0.25 * random();
+    const steps = Math.ceil(tall * 1.5);
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const [x, y] = [base + lean * t * t, tall * t];
+      const r = thick * (1 - t * 0.85);
+      const value = Math.round(255 * Math.min((0.4 + 0.6 * t) * tint, 1));
+      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
+        const px = Math.round(x + dx);
+        const py = Math.round(y);
+        if (Math.abs(dx) > r + 0.3 || px < 0 || px >= width || py >= height) continue;
+        pixels.set([value, Math.min(value + 8, 255), Math.max(value - 30, 0), 255], (py * width + px) * 4);
+      }
+    }
+  }
+  return pixels;
+}
+
+let meadow: THREE.DataTexture | null = null;
+
+export function meadowCard(): THREE.DataTexture {
+  if (!meadow) {
+    meadow = new THREE.DataTexture(meadowPixels(), MEADOW.width, MEADOW.height);
+    meadow.colorSpace = THREE.SRGBColorSpace;
+    meadow.wrapS = meadow.wrapT = THREE.ClampToEdgeWrapping;
+    meadow.magFilter = THREE.LinearFilter;
+    meadow.minFilter = THREE.LinearMipmapLinearFilter;
+    meadow.generateMipmaps = true;
+    meadow.anisotropy = 4;
+    meadow.needsUpdate = true;
+  }
+  return meadow;
+}
