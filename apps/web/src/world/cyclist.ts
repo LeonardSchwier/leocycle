@@ -6,6 +6,8 @@ import { knitted } from "./weave";
 
 const THIGH = 0.45;
 const SHIN = 0.45;
+const UPPER_ARM = 0.29;
+const FOREARM = 0.26;
 export const JERSEY_LINES = ["LeoCycle", "TEAM"];
 
 const KIT = 0x232a3b;
@@ -35,13 +37,19 @@ const jersey = () =>
     context.fillRect(0, 0, 1024, 40);
     context.fillStyle = hex(WHITE);
     context.fillRect(0, 1024 - 158, 1024, 8);
+    context.fillStyle = "#1b2130";
+    context.fillRect(380, 700, 264, 166);
+    context.fillStyle = "#3a4359";
+    context.fillRect(380, 700, 264, 6);
+    for (const x of [380, 466, 552, 638]) context.fillRect(x, 700, 4, 166);
+    context.fillStyle = hex(WHITE);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.translate(512, 420);
-    context.scale(1, 1.75);
+    context.translate(512, 380);
+    context.scale(1, 1.6);
     JERSEY_LINES.forEach((line, i) => {
-      context.font = `800 ${i ? 84 : 74}px system-ui, sans-serif`;
-      context.fillText(line, 0, i * 82 - 38, 330);
+      context.font = `800 ${i ? 62 : 54}px system-ui, sans-serif`;
+      context.fillText(line, 0, i * 60 - 28, 250);
     });
   });
 
@@ -59,6 +67,35 @@ const shell = () =>
       context.stroke();
     }
   });
+
+export function reach(from: THREE.Vector3, to: THREE.Vector3, first: number, second: number, pole: THREE.Vector3): THREE.Vector3 {
+  const line = to.clone().sub(from);
+  const distance = Math.min(line.length(), first + second - 0.001);
+  line.normalize();
+  const along = (first ** 2 - second ** 2 + distance ** 2) / (2 * distance);
+  const out = Math.sqrt(Math.max(first ** 2 - along ** 2, 0));
+  const side = pole.clone().addScaledVector(line, -pole.dot(line)).normalize();
+  return from.clone().addScaledVector(line, along).addScaledVector(side, out);
+}
+
+function creased(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const positions = geometry.getAttribute("position");
+  const normals = geometry.getAttribute("normal");
+  const uvs = geometry.getAttribute("uv");
+  for (let i = 0; i < positions.count; i++) {
+    const around = uvs.getX(i) * Math.PI * 2;
+    const along = uvs.getY(i);
+    const back = Math.max(-Math.cos(around), 0);
+    const flank = Math.abs(Math.sin(around));
+    const waist = Math.exp(-(((along - 0.2) / 0.1) ** 2)) * back * Math.sin(along * 95 + Math.sin(around * 3) * 0.8) * 0.0035;
+    const pull = Math.exp(-(((along - 0.62) / 0.12) ** 2)) * flank * Math.sin(along * 60 + around * 4) * 0.0025;
+    const pockets = Math.exp(-(((along - 0.23) / 0.06) ** 4)) * back ** 3 * 0.014;
+    const depth = waist * (1 - back ** 3) + pull + pockets;
+    positions.setXYZ(i, positions.getX(i) + normals.getX(i) * depth, positions.getY(i) + normals.getY(i) * depth, positions.getZ(i) + normals.getZ(i) * depth);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 interface Leg {
   side: number;
@@ -112,81 +149,104 @@ export class Cyclist {
 
   private buildTorso() {
     const spine: Section[] = [
-      { at: [0, 0.945, -0.195], rx: 0.05, ry: 0.04 },
-      { at: [0, 0.99, -0.165], rx: 0.128, ry: 0.092 },
-      { at: [0, 1.085, -0.09], rx: 0.112, ry: 0.08 },
-      { at: [0, 1.19, 0.015], rx: 0.14, ry: 0.098 },
-      { at: [0, 1.28, 0.12], rx: 0.19, ry: 0.112 },
-      { at: [0, 1.335, 0.2], rx: 0.2, ry: 0.086 },
-      { at: [0, 1.37, 0.235], rx: 0.11, ry: 0.062 },
-      { at: [0, 1.395, 0.258], rx: 0.05, ry: 0.045 },
+      { at: [0, 0.94, -0.215], rx: 0.07, ry: 0.05 },
+      { at: [0, 0.975, -0.19], rx: 0.13, ry: 0.096 },
+      { at: [0, 1.045, -0.09], rx: 0.132, ry: 0.096 },
+      { at: [0, 1.12, 0.0], rx: 0.146, ry: 0.104 },
+      { at: [0, 1.2, 0.1], rx: 0.178, ry: 0.115 },
+      { at: [0, 1.265, 0.185], rx: 0.184, ry: 0.106 },
+      { at: [0, 1.3, 0.24], rx: 0.158, ry: 0.082 },
+      { at: [0, 1.322, 0.278], rx: 0.09, ry: 0.06 },
+      { at: [0, 1.345, 0.305], rx: 0.045, ry: 0.04 },
     ];
-    this.add(loft(spine, 40, 5), this.materials.jersey);
+    this.add(creased(loft(spine, 44, 6)), this.materials.jersey);
+    for (const side of [-1, 1]) {
+      const blade = this.add(new THREE.SphereGeometry(0.07, 18, 12).scale(1, 0.55, 1.25), this.materials.kit, [side * 0.085, 1.285, 0.185]);
+      blade.rotation.set(-0.62, 0, side * 0.18);
+      const trapezius = this.add(new THREE.SphereGeometry(1, 18, 10), this.materials.kit);
+      stretch(trapezius, new THREE.Vector3(side * 0.03, 1.335, 0.285), new THREE.Vector3(side * 0.165, 1.29, 0.235));
+      trapezius.scale.set(0.05, trapezius.scale.y * 0.62, 0.036);
+    }
   }
 
   private buildArms() {
     const { kit, skin, white, bib } = this.materials;
     for (const side of [-1, 1]) {
+      const shoulder = new THREE.Vector3(side * 0.172, 1.285, 0.24);
+      const wrist = new THREE.Vector3(side * 0.198, 0.985, 0.56);
+      const elbow = reach(shoulder, wrist, UPPER_ARM, FOREARM, new THREE.Vector3(side * 0.22, -0.4, -0.8));
+      const cuff = shoulder.clone().lerp(elbow, 0.55);
+      const forearm = elbow.clone().lerp(wrist, 0.3);
+      this.add(new THREE.SphereGeometry(0.054, 18, 12).scale(1, 0.95, 1.15), kit, shoulder.toArray());
       const sleeve: Section[] = [
-        { at: [side * 0.12, 1.315, 0.19], rx: 0.068, ry: 0.068 },
-        { at: [side * 0.19, 1.275, 0.23], rx: 0.06, ry: 0.058 },
-        { at: [side * 0.228, 1.19, 0.31], rx: 0.046, ry: 0.044 },
+        { at: shoulder.toArray(), rx: 0.058, ry: 0.056 },
+        { at: shoulder.clone().lerp(cuff, 0.5).toArray(), rx: 0.052, ry: 0.05 },
+        { at: cuff.toArray(), rx: 0.047, ry: 0.045 },
       ];
       const arm: Section[] = [
-        { at: [side * 0.228, 1.19, 0.31], rx: 0.043, ry: 0.041 },
-        { at: [side * 0.242, 1.11, 0.375], rx: 0.031, ry: 0.031 },
-        { at: [side * 0.232, 1.055, 0.43], rx: 0.039, ry: 0.037 },
-        { at: [side * 0.202, 0.955, 0.565], rx: 0.019, ry: 0.019 },
+        { at: shoulder.clone().lerp(elbow, 0.5).toArray(), rx: 0.043, ry: 0.041 },
+        { at: elbow.toArray(), rx: 0.035, ry: 0.034 },
+        { at: forearm.toArray(), rx: 0.038, ry: 0.035 },
+        { at: wrist.toArray(), rx: 0.024, ry: 0.021 },
       ];
-      this.add(loft(sleeve, 16, 5), kit);
-      this.add(loft(arm, 14, 5), skin);
-      this.add(new THREE.TorusGeometry(0.039, 0.006, 6, 20), white, [side * 0.228, 1.19, 0.31]).lookAt(side * 0.236, 1.14, 0.355);
-      const palm = this.add(new RoundedBoxGeometry(0.045, 0.036, 0.075, 3, 0.017), bib, [side * 0.2, 0.952, 0.59]);
-      palm.rotation.x = -0.25;
-      const thumb: Section[] = [
-        { at: [side * 0.185, 0.945, 0.585], rx: 0.011, ry: 0.011 },
-        { at: [side * 0.172, 0.92, 0.615], rx: 0.009, ry: 0.009 },
+      this.add(loft(sleeve, 18, 4), kit);
+      this.add(loft(arm, 16, 6), skin);
+      this.add(new THREE.TorusGeometry(0.046, 0.005, 6, 22), white, cuff.toArray()).lookAt(shoulder.clone().lerp(elbow, 0.6));
+      const grip = new THREE.Vector3(side * 0.2, 0.962, 0.618);
+      const palm = this.add(new RoundedBoxGeometry(0.05, 0.034, 0.088, 3, 0.016), bib, wrist.clone().lerp(grip, 0.55).toArray());
+      palm.lookAt(grip);
+      const fingers: Section[] = [
+        { at: [side * 0.2, 0.968, 0.628], rx: 0.024, ry: 0.012 },
+        { at: [side * 0.2, 0.945, 0.648], rx: 0.024, ry: 0.012 },
+        { at: [side * 0.2, 0.915, 0.638], rx: 0.022, ry: 0.011 },
       ];
-      this.add(loft(thumb, 8, 3), bib);
+      this.add(loft(fingers, 10, 3), bib);
     }
   }
 
   private buildHead() {
     const { skin, hair, helmet, white, lens, bib } = this.materials;
+    const head = new THREE.Group();
+    head.position.set(0, -0.06, 0.035);
+    this.upper.add(head);
     const neck: Section[] = [
-      { at: [0, 1.37, 0.24], rx: 0.048, ry: 0.048 },
-      { at: [0, 1.44, 0.3], rx: 0.04, ry: 0.042 },
+      { at: [0, 1.32, 0.275], rx: 0.055, ry: 0.05 },
+      { at: [0, 1.395, 0.31], rx: 0.044, ry: 0.044 },
+      { at: [0, 1.45, 0.33], rx: 0.04, ry: 0.042 },
     ];
-    this.add(loft(neck, 16, 3), skin);
-    this.add(new THREE.SphereGeometry(0.082, 24, 18).scale(0.95, 1.08, 1), skin, [0, 1.485, 0.325]);
-    this.add(new THREE.SphereGeometry(0.084, 20, 14).scale(0.98, 0.8, 0.9), hair, [0, 1.49, 0.305]);
-    this.add(new THREE.SphereGeometry(0.052, 14, 10).scale(1.15, 0.8, 0.8), hair, [0, 1.442, 0.37]);
-    this.add(new THREE.SphereGeometry(0.014, 10, 8), skin, [0, 1.48, 0.41]);
+    this.add(loft(neck, 16, 4), skin);
+    this.add(new THREE.SphereGeometry(0.082, 24, 18).scale(0.92, 1.06, 1.05), skin, [0, 1.485, 0.325], head);
+    this.add(new THREE.SphereGeometry(0.084, 20, 14).scale(0.95, 0.82, 0.95), hair, [0, 1.492, 0.31], head);
+    this.add(new THREE.SphereGeometry(0.05, 14, 10).scale(1.1, 0.7, 0.75), hair, [0, 1.445, 0.272], head);
+    this.add(new THREE.SphereGeometry(0.014, 10, 8), skin, [0, 1.47, 0.41], head);
     for (const side of [-1, 1]) {
-      this.add(new THREE.SphereGeometry(0.019, 10, 8).scale(0.6, 1.2, 0.9), skin, [side * 0.08, 1.478, 0.31]);
-      this.add(new THREE.BoxGeometry(0.004, 0.006, 0.09), white, [side * 0.082, 1.5, 0.358]);
+      this.add(new THREE.SphereGeometry(0.019, 10, 8).scale(0.6, 1.2, 0.9), skin, [side * 0.077, 1.478, 0.31], head);
+      this.add(new THREE.BoxGeometry(0.004, 0.006, 0.09), white, [side * 0.082, 1.492, 0.36], head);
     }
-    const visor = new THREE.SphereGeometry(0.088, 28, 8, Math.PI / 2 - 1, 2, Math.PI / 2 - 0.2, 0.34);
-    this.add(visor, lens, [0, 1.49, 0.328]);
+    const visor = new THREE.SphereGeometry(0.09, 28, 8, Math.PI / 2 - 1, 2, Math.PI / 2 - 0.12, 0.3);
+    this.add(visor, lens, [0, 1.483, 0.322], head);
 
-    const cap = new THREE.SphereGeometry(0.112, 40, 22, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const cap = new THREE.SphereGeometry(0.104, 44, 24, 0, Math.PI * 2, 0, Math.PI * 0.6);
     const positions = cap.getAttribute("position");
     for (let i = 0; i < positions.count; i++) {
       const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
-      const tail = z < 0 ? 1 + 0.28 * (-z / 0.112) * (1 - Math.abs(y) / 0.112) : 1;
-      positions.setXYZ(i, x * (1 - 0.12 * Math.max(-z / 0.112, 0)), y * 0.92 + (z > 0 ? 0 : 0.012 * (-z / 0.112)), z * 1.22 * tail);
+      const back = Math.max(-z / 0.104, 0);
+      const low = Math.max(1 - y / 0.104, 0);
+      positions.setXYZ(i, x * (1.0 - 0.08 * back * low), y * 0.86 - 0.01 * back * low, z * (1.14 + 0.1 * back * low));
     }
     cap.computeVertexNormals();
-    const lid = this.add(cap, helmet, [0, 1.52, 0.305]);
-    lid.rotation.x = 0.16;
-    for (const side of [-1, 1]) this.add(new THREE.BoxGeometry(0.004, 0.11, 0.008), bib, [side * 0.083, 1.455, 0.34]).rotation.x = 0.35;
+    const lid = this.add(cap, helmet, [0, 1.5, 0.312], head);
+    lid.rotation.x = 0.12;
+    const cradle = this.add(new THREE.TorusGeometry(0.06, 0.006, 6, 18, Math.PI), bib, [0, 1.47, 0.245], head);
+    cradle.rotation.set(-0.5, 0, 0);
+    for (const side of [-1, 1]) this.add(new THREE.BoxGeometry(0.004, 0.1, 0.007), bib, [side * 0.08, 1.44, 0.335], head).rotation.x = 0.3;
   }
 
   private buildLegs() {
     const { limb: coloured, white, bib } = this.materials;
-    const thigh = limb([[0.068, 0], [0.093, 0.16], [0.084, 0.42], [0.063, 0.72], [0.052, 0.86], [0.047, 1]], (share) => (share < 0.8 ? BIB : share < 0.83 ? WHITE : SKIN));
-    const shin = limb([[0.047, 0], [0.064, 0.17], [0.062, 0.3], [0.04, 0.56], [0.028, 0.82], [0.03, 1]], (share) => (share < 0.66 ? SKIN : WHITE));
-    const joint = new THREE.SphereGeometry(0.046, 14, 10);
+    const thigh = limb([[0.064, 0], [0.079, 0.14], [0.08, 0.4], [0.066, 0.66], [0.05, 0.86], [0.044, 1]], (share) => (share < 0.8 ? BIB : share < 0.83 ? WHITE : SKIN));
+    const shin = limb([[0.044, 0], [0.05, 0.1], [0.06, 0.24], [0.056, 0.36], [0.038, 0.6], [0.027, 0.84], [0.03, 1]], (share) => (share < 0.66 ? SKIN : WHITE));
+    const joint = new THREE.SphereGeometry(0.043, 14, 10);
     for (const side of [-1, 1]) {
       const leg: Leg = {
         side,
@@ -211,28 +271,23 @@ export class Cyclist {
     this.bike.wheels.forEach((wheel) => (wheel.rotation.x += (speed / WHEEL_RADIUS) * seconds));
     this.crank += (cadence / 60) * Math.PI * 2 * seconds;
     this.bike.crank.rotation.x = this.crank;
-    this.upper.position.y = Math.sin(this.crank * 2) * 0.004;
-    this.upper.rotation.z = Math.sin(this.crank) * 0.012;
-    this.upper.position.x = Math.sin(this.crank) * 0.012;
+    const rock = Math.sin(this.crank);
+    this.upper.position.y = Math.sin(this.crank * 2) * 0.003;
+    this.upper.rotation.z = rock * 0.014;
+    this.upper.position.x = rock * 0.0134;
     for (const { side, thigh, shin, knee, foot } of this.legs) {
       const angle = this.crank + (side > 0 ? 0 : Math.PI);
       const pedal = new THREE.Vector3(side * PEDAL_X, CRANK[1] - Math.sin(angle) * CRANK_LENGTH, Math.cos(angle) * CRANK_LENGTH);
       this.bike.pedals[side > 0 ? 1 : 0].position.copy(pedal);
-      const ankle = pedal.clone().add(new THREE.Vector3(0, 0.085, -0.055));
-      const hip = new THREE.Vector3(side * 0.095, 0.99, -0.15);
-      const reach = ankle.clone().sub(hip);
-      const distance = Math.min(reach.length(), THIGH + SHIN - 0.001);
-      reach.normalize();
-      const along = (THIGH ** 2 - SHIN ** 2 + distance ** 2) / (2 * distance);
-      const bend = Math.sqrt(Math.max(THIGH ** 2 - along ** 2, 0));
-      const forward = new THREE.Vector3(0, -reach.z, reach.y).normalize();
-      if (forward.z < 0) forward.negate();
-      const joint = hip.clone().addScaledVector(reach, along).addScaledVector(forward, bend);
+      foot.position.copy(pedal).add(new THREE.Vector3(0, 0.035, 0));
+      foot.rotation.x = 0.2 + Math.sin(angle - 0.4) * 0.2;
+      foot.updateMatrix();
+      const ankle = new THREE.Vector3(0, 0.05, -0.065).applyMatrix4(foot.matrix);
+      const hip = new THREE.Vector3(side * 0.086, 0.985 - Math.sin(angle) * 0.004, -0.16);
+      const joint = reach(hip, ankle, THIGH, SHIN, new THREE.Vector3(side * 0.06, 0, 1));
       stretch(thigh, hip, joint);
       stretch(shin, joint, ankle);
       knee.position.copy(joint);
-      foot.position.copy(pedal).add(new THREE.Vector3(0, 0.035, 0));
-      foot.rotation.x = 0.18 + Math.sin(angle) * 0.16;
     }
   }
 
