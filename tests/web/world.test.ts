@@ -266,6 +266,30 @@ describe("map buildings", () => {
     expect([...tagged].sort()).toEqual(["0000", "0001", "0010", "0100", "1000"]);
     streamed.dispose();
   });
+
+  it("tells the wall shader how high each wall point is above the ground and below the eaves", () => {
+    const ring = [0, 0, 12, 0, 12, 8, 0, 8];
+    const data = {
+      theme: "brandenburg", sea: false, road: [], buildings: [{ p: ring, h: 7, y: 3 }], walls: [], trees: [], roads: [], landmarks: [],
+      terrain: { tiles: [{ x: 0, z: 0, step: 10, n: 32, h: Array<number>(33 * 33).fill(0), k: Array<number>(33 * 33).fill(0) }] },
+    };
+    const scene = new THREE.Scene();
+    const streamed = new RealScenery(scene, data, new SceneryKit(), { ahead: 500, density: 1, shadows: false });
+    streamed.update(new THREE.Vector3(6, 0, 4), 10);
+    const walls = scene.children[0].children.find((child) => (child as THREE.Mesh).material instanceof THREE.Material && ((child as THREE.Mesh).material as THREE.Material).customProgramCacheKey() === "wall:true") as THREE.Mesh;
+    const position = walls.geometry.getAttribute("position");
+    const weather = walls.geometry.getAttribute("uv");
+    const soil = walls.geometry.getAttribute("soil");
+    let plaster = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (weather.getX(i) === 99) continue;
+      expect(weather.getX(i)).toBeCloseTo(position.getY(i) - 3, 4);
+      expect(weather.getY(i)).toBeCloseTo(10 - position.getY(i), 4);
+      if (soil.getX(i) + soil.getY(i) > 0.5) plaster++;
+    }
+    expect(plaster).toBeGreaterThan(0);
+    streamed.dispose();
+  });
 });
 
 describe("chase camera", () => {
