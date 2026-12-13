@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
-import { MAX_STEP, nextDetail, RATIO_FLOOR, softwareRenderer } from "../../apps/web/src/world/detail";
+import { MAX_STEP, nextDetail, RATIO_FLOOR, release, softwareRenderer } from "../../apps/web/src/world/detail";
 import { GroundHeight, landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
 import { themeFor } from "../../apps/web/src/world/themes";
 import { keepInView } from "../../apps/web/src/world/world";
@@ -124,6 +124,14 @@ describe("automatic detail", () => {
     expect(nextDetail(60, 30, 1, detail).ratio).toBeGreaterThan(RATIO_FLOOR);
   });
 
+  it("does not force the context away on a software renderer, where that waits for every queued frame", () => {
+    const calls: string[] = [];
+    const renderer = (name: string) => ({ dispose: () => calls.push(`${name} dispose`), forceContextLoss: () => calls.push(`${name} lose`), domElement: { remove: () => calls.push(`${name} remove`) } as HTMLCanvasElement });
+    release(renderer("gpu"), false);
+    release(renderer("cpu"), true);
+    expect(calls).toEqual(["gpu dispose", "gpu lose", "gpu remove", "cpu dispose", "cpu remove"]);
+  });
+
   it("recognises software rendering, where the ride falls back to low graphics", () => {
     expect(softwareRenderer("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)")).toBe(true);
     expect(softwareRenderer("llvmpipe (LLVM 19.1.0, 256 bits)")).toBe(true);
@@ -209,5 +217,16 @@ describe("ground height under scenery", () => {
     expect(ground.at(9, 9)).toBeCloseTo(27);
     expect(ground.at(30, 30)).toBeCloseTo(90);
     expect(ground.at(-5, 0)).toBeNull();
+  });
+
+  it("tells the land cover at the nearest terrain point, from the finer tile first", () => {
+    const fine = { x: 0, z: 0, step: 10, n: 2, h: Array<number>(9).fill(0), k: [0, 0, 1, 0, 6, 1, 0, 0, 0] };
+    const coarse = { x: 0, z: 0, step: 40, n: 1, h: [0, 0, 0, 0], k: [4, 4, 4, 4], skip: [] };
+    const ground = new GroundHeight([coarse, fine]);
+    expect(ground.kind(1, 1)).toBe(0);
+    expect(ground.kind(11, 9)).toBe(6);
+    expect(ground.kind(19, 2)).toBe(1);
+    expect(ground.kind(35, 35)).toBe(4);
+    expect(ground.kind(-30, 0)).toBeNull();
   });
 });

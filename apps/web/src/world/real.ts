@@ -161,6 +161,8 @@ function runs(points: THREE.Vector3[], keep: (point: THREE.Vector3) => boolean):
 }
 
 const URBAN = 3;
+const GRASSY: Record<number, number> = { 0: 1, 1: 0.3, 2: 0.25, 3: 0.35, 7: 0.6 };
+const MEADOW_REACH = 28;
 
 export class GroundHeight {
   private index = new Map<string, TerrainTile[]>();
@@ -178,6 +180,15 @@ export class GroundHeight {
       }
     }
     for (const list of this.index.values()) list.sort((a, b) => a.step - b.step);
+  }
+
+  kind(x: number, z: number): number | null {
+    for (const tile of this.index.get(`${Math.floor(x / CELL_METRES)},${Math.floor(z / CELL_METRES)}`) ?? []) {
+      const [col, row] = [Math.round((x - tile.x) / tile.step), Math.round((z - tile.z) / tile.step)];
+      if (col < 0 || row < 0 || col > tile.n || row > tile.n || this.skipped.get(tile)?.has(Math.min(row, tile.n - 1) * tile.n + Math.min(col, tile.n - 1))) continue;
+      return tile.k[row * (tile.n + 1) + col];
+    }
+    return null;
   }
 
   at(x: number, z: number): number | null {
@@ -575,9 +586,30 @@ export class RealScenery {
         }
       }
     }
-    for (const [geometry, placed] of [[this.kit.tuft, tufts], [this.kit.flower, flowers]] as const) {
+    const meadow: [THREE.Matrix4, THREE.Color][] = [];
+    for (const part of cell.content.ridden) {
+      for (let i = 1; i + 2 < part.length; i++) {
+        const [a, b] = [part[i], part[i + 1]];
+        const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const count = Math.round(length * 34 * share);
+        for (let n = 0; n < count; n++) {
+          const along = random();
+          const aside = (random() < 0.5 ? -1 : 1) * (HALF_ROAD + 0.5 + random() ** 1.5 * MEADOW_REACH);
+          dummy.position.lerpVectors(a, b, along);
+          dummy.position.x -= ((b.z - a.z) / length) * aside;
+          dummy.position.z += ((b.x - a.x) / length) * aside;
+          if (random() > (GRASSY[this.ground.kind(dummy.position.x, dummy.position.z) ?? -1] ?? 0)) continue;
+          dummy.position.y = (this.ground.at(dummy.position.x, dummy.position.z) ?? dummy.position.y) - 0.04;
+          dummy.scale.set(0.8 + random() * 0.6, 0.7 + random() * 0.8, 0.8 + random() * 0.6);
+          dummy.rotation.set(0, random() * Math.PI * 2, 0);
+          dummy.updateMatrix();
+          meadow.push([dummy.matrix.clone(), grass.clone().multiplyScalar(0.62 + random() * 0.35)]);
+        }
+      }
+    }
+    for (const [geometry, placed, material] of [[this.kit.tuft, tufts, this.kit.blades], [this.kit.flower, flowers, this.kit.blades], [this.kit.meadow, meadow, this.kit.grassland]] as const) {
       if (!placed.length) continue;
-      const mesh = this.instances(geometry, placed, this.kit.blades);
+      const mesh = this.instances(geometry, placed, material);
       cell.verge.push(mesh);
       group.add(mesh);
     }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
-import { dropFinish, nextDetail, rendererName, softwareRenderer } from "./detail";
+import { dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
 import { RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
@@ -81,13 +81,14 @@ export class World {
   private frames = 0;
   private measured = 0;
   private settled = false;
+  private software = softwareRenderer(rendererName());
 
   constructor(
     private container: HTMLElement,
     route: RouteDetail,
     options: { quality: Profile["graphics_quality"]; camera: Camera; position: number; scenery: Scenery | null; onContext: (lost: boolean) => void },
   ) {
-    const quality = softwareRenderer(rendererName()) ? "low" : options.quality;
+    const quality = this.software ? "low" : options.quality;
     this.quality = QUALITY[quality];
     container.dataset.quality = quality;
     this.kit = new SceneryKit(quality !== "low");
@@ -277,8 +278,6 @@ export class World {
     this.releasePictures();
     this.reflections?.dispose();
     this.picture.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
-    this.renderer.domElement.remove();
+    release(this.renderer, this.software);
   }
 }
