@@ -13,7 +13,7 @@ export interface Profile {
   rolling_profile: "asphalt" | "rough_asphalt" | "gravel";
   aero_profile: "drops" | "hoods" | "upright";
   max_speed_kmh: number;
-  graphics_quality: "low" | "balanced" | "high";
+  graphics_quality: "auto" | "low" | "balanced" | "high";
   gamification: boolean;
   updated_at?: string;
 }

@@ -19,7 +19,7 @@ class Profile(Strict):
     rolling_profile: Literal["asphalt", "rough_asphalt", "gravel"] = "asphalt"
     aero_profile: Literal["drops", "hoods", "upright"] = "hoods"
     max_speed_kmh: float = Field(default=80, ge=30, le=120)
-    graphics_quality: Literal["low", "balanced", "high"] = "balanced"
+    graphics_quality: Literal["auto", "low", "balanced", "high"] = "auto"
     gamification: bool = False
 
 

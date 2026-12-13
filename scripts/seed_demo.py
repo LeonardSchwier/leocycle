@@ -14,7 +14,7 @@ from leocycle.workouts.library import builtin_workouts
 
 PROFILE = {
     "weight_kg": 75.0, "bike_weight_kg": 8.0, "ftp_watts": 250, "max_hr": 188, "preferred_camera": "third", "units": "metric",
-    "rolling_profile": "asphalt", "aero_profile": "hoods", "max_speed_kmh": 80.0, "graphics_quality": "high",
+    "rolling_profile": "asphalt", "aero_profile": "hoods", "max_speed_kmh": 80.0, "graphics_quality": "auto",
 }
 RIDES = (
     ("talrunde", None, 2400, 185, 6),

@@ -15,6 +15,10 @@ export function nextDetail(fps: number, target: number, ceiling: number, current
   return current;
 }
 
+export function dropFinish(fps: number, target: number, active: boolean): boolean {
+  return active && fps < target - 4;
+}
+
 export function softwareRenderer(name: string): boolean {
   return /swiftshader|llvmpipe|softpipe|software/i.test(name);
 }

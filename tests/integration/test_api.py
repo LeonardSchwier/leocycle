@@ -51,6 +51,12 @@ def test_profile_is_validated(client):
     assert client.put("/api/profile/camera", json={"preferred_camera": "first"}).json()["profile"]["preferred_camera"] == "first"
 
 
+def test_graphics_quality_defaults_to_automatic(client):
+    body = {key: value for key, value in PROFILE_BODY.items() if key != "graphics_quality"}
+    assert client.put("/api/profile", json=body).json()["profile"]["graphics_quality"] == "auto"
+    assert client.put("/api/profile", json={**PROFILE_BODY, "graphics_quality": "fancy"}).status_code == 422
+
+
 def test_workout_crud_and_import(client):
     zwo = b'<workout_file><name>Up</name><workout><SteadyState Duration="60" Power="0.8"/></workout></workout_file>'
     imported = client.post("/api/workouts/import", files={"file": ("up.zwo", zwo)}).json()
