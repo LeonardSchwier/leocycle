@@ -16,6 +16,13 @@ const BLOCK_METRES = 80;
 const CLEAR_METRES = HALF_ROAD + 1.2;
 
 type TreeShape = TreeKind | "bush" | "rock";
+type Facade = [number, number, number, number];
+
+const PLAIN: Facade = [0, 0, 0, 0];
+const PLASTER: Facade = [1, 0, 0, 0];
+const BRICK: Facade = [0, 1, 0, 0];
+const TILES: Facade = [0, 0, 1, 0];
+const GLASS: Facade = [0, 0, 0, 1];
 
 export const SOIL: [number, number, number, number][] = [
   [0, 0, 0, 1],
@@ -75,19 +82,21 @@ class Surface {
   private positions: number[] = [];
   private colours: number[] = [];
   private uvs: number[] = [];
+  private facades: number[] = [];
 
-  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colour: THREE.Color, across?: [number, number, number]) {
+  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colour: THREE.Color, across?: [number, number, number], facade = PLAIN) {
     [a, b, c].forEach((corner, i) => {
       this.positions.push(corner.x, corner.y, corner.z);
       this.colours.push(colour.r, colour.g, colour.b);
+      this.facades.push(...facade);
       if (across) this.uvs.push(across[i], 0);
       else this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
     });
   }
 
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, colour: THREE.Color, across?: [number, number]) {
-    this.triangle(a, b, c, colour, across && [across[0], across[1], across[0]]);
-    this.triangle(b, d, c, colour, across && [across[1], across[1], across[0]]);
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, colour: THREE.Color, across?: [number, number], facade = PLAIN) {
+    this.triangle(a, b, c, colour, across && [across[0], across[1], across[0]], facade);
+    this.triangle(b, d, c, colour, across && [across[1], across[1], across[0]], facade);
   }
 
   get empty() {
@@ -99,6 +108,7 @@ class Surface {
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(this.colours, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(this.uvs, 2));
+    geometry.setAttribute("soil", new THREE.Float32BufferAttribute(this.facades, 4));
     geometry.computeVertexNormals();
     return geometry;
   }
@@ -230,6 +240,7 @@ function building(surface: Surface, ring: number[], height: number, base: number
   for (let i = 0; i < ring.length; i += 2) points.push(new THREE.Vector2(ring[i], ring[i + 1]));
   const pick = (colours: number[]) => new THREE.Color(colours[Math.floor(random() * colours.length)]);
   const wall = pick(theme.walls);
+  const [red, green] = [(wall.getHex() >> 16) & 255, (wall.getHex() >> 8) & 255];
   const roof = pick(theme.roofs);
   const plinth = wall.clone().multiplyScalar(0.68);
   const glass = new THREE.Color(theme.window.colour);
@@ -237,6 +248,7 @@ function building(surface: Surface, ring: number[], height: number, base: number
   const wood = new THREE.Color(theme.balcony ?? 0);
   const shutter = new THREE.Color(theme.shutter ?? 0);
   const door = new THREE.Color(0x5a4130);
+  const masonry = red > green * 1.6 ? BRICK : PLASTER;
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   if (THREE.ShapeUtils.isClockWise(points)) points.reverse();
   const { width, height: tall, gap } = theme.window;
@@ -244,14 +256,14 @@ function building(surface: Surface, ring: number[], height: number, base: number
     const q = points[(i + 1) % points.length];
     const outward = new THREE.Vector2(q.y - p.y, p.x - q.x).normalize();
     const length = p.distanceTo(q);
-    const face = (from: number, to: number, bottom: number, top: number, colour: THREE.Color, depth: number) => {
+    const face = (from: number, to: number, bottom: number, top: number, colour: THREE.Color, depth: number, facade = PLAIN) => {
       const a = p.clone().lerp(q, from / length).addScaledVector(outward, depth);
       const b = p.clone().lerp(q, to / length).addScaledVector(outward, depth);
-      surface.quad(at(a, base + bottom), at(a, base + top), at(b, base + bottom), at(b, base + top), colour);
+      surface.quad(at(a, base + bottom), at(a, base + top), at(b, base + bottom), at(b, base + top), colour, undefined, facade);
     };
-    face(0, length, -1, height, wall, 0);
-    face(0, length, -1, 0.55, plinth, 0.03);
-    face(0, length, height - 0.22, height, plinth, 0.05);
+    face(0, length, -1, height, wall, 0, masonry);
+    face(0, length, -1, 0.55, plinth, 0.03, PLASTER);
+    face(0, length, height - 0.22, height, plinth, 0.05, masonry);
     const windows = Math.floor(length / gap);
     const doorAt = i === 0 && windows ? Math.floor(random() * windows) : -1;
     for (let floor = 0.9; floor + tall < height; floor += 3) {
@@ -264,8 +276,8 @@ function building(surface: Surface, ring: number[], height: number, base: number
           continue;
         }
         face(left - 0.1, right + 0.1, floor - 0.12, floor + tall + 0.1, frame, 0.06);
-        face(left, middle - 0.03, floor, floor + tall, glass, 0.08);
-        face(middle + 0.03, right, floor, floor + tall, glass, 0.08);
+        face(left, middle - 0.03, floor, floor + tall, glass, 0.08, GLASS);
+        face(middle + 0.03, right, floor, floor + tall, glass, 0.08, GLASS);
         if (theme.shutter !== null) {
           face(left - 0.1 - width * 0.42, left - 0.14, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
           face(right + 0.14, right + 0.1 + width * 0.42, floor - 0.05, floor + tall + 0.05, shutter, 0.07);
@@ -278,21 +290,21 @@ function building(surface: Surface, ring: number[], height: number, base: number
       }
     }
   });
-  if (!theme.gabled || points.length > 9 || height >= 14) return flatRoof(surface, points, base + height, wall, roof);
+  if (!theme.gabled || points.length > 9 || height >= 14) return flatRoof(surface, points, base + height, wall, roof, masonry);
   const centre = points.reduce((sum, p) => sum.add(p), new THREE.Vector2()).divideScalar(points.length);
   const eaves = points.map((p) => p.clone().add(p.clone().sub(centre).setLength(0.45)));
   const smallest = Math.min(...points.map((p) => p.distanceTo(centre)));
-  if (points.length === 4) gable(surface, eaves, base + height, wall, roof);
+  if (points.length === 4) gable(surface, eaves, base + height, wall, roof, masonry);
   else hip(surface, eaves, centre, base + height, Math.min(smallest * 0.45, 2.6), roof);
-  if (random() < 0.7) chimney(surface, centre, base + height, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth);
+  if (random() < 0.7) chimney(surface, centre, base + height, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth, masonry);
 }
 
-function flatRoof(surface: Surface, points: THREE.Vector2[], top: number, wall: THREE.Color, roof: THREE.Color) {
+function flatRoof(surface: Surface, points: THREE.Vector2[], top: number, wall: THREE.Color, roof: THREE.Color, masonry: Facade) {
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(points, [])) surface.triangle(at(points[a], top), at(points[c], top), at(points[b], top), roof);
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length];
-    surface.quad(at(p, top), at(p, top + 0.45), at(q, top), at(q, top + 0.45), wall);
+    surface.quad(at(p, top), at(p, top + 0.45), at(q, top), at(q, top + 0.45), wall, undefined, masonry);
   });
 }
 
@@ -302,22 +314,22 @@ function hip(surface: Surface, eaves: THREE.Vector2[], centre: THREE.Vector2, bo
   const shade = roof.clone().multiplyScalar(0.86);
   eaves.forEach((p, i) => {
     const next = (i + 1) % eaves.length;
-    surface.quad(at(p, bottom), at(eaves[next], bottom), at(inner[i], bottom + rise), at(inner[next], bottom + rise), i % 2 ? shade : roof);
+    surface.quad(at(p, bottom), at(eaves[next], bottom), at(inner[i], bottom + rise), at(inner[next], bottom + rise), i % 2 ? shade : roof, undefined, TILES);
   });
   for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(inner, [])) surface.triangle(at(inner[a], bottom + rise), at(inner[c], bottom + rise), at(inner[b], bottom + rise), roof);
 }
 
-function chimney(surface: Surface, centre: THREE.Vector2, bottom: number, height: number, wall: THREE.Color, cap: THREE.Color) {
+function chimney(surface: Surface, centre: THREE.Vector2, bottom: number, height: number, wall: THREE.Color, cap: THREE.Color, masonry: Facade) {
   const corners = [[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3]].map(([x, z]) => new THREE.Vector2(centre.x + x + 0.9, centre.y + z));
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   corners.forEach((p, i) => {
     const q = corners[(i + 1) % 4];
-    surface.quad(at(p, bottom), at(p, bottom + height), at(q, bottom), at(q, bottom + height), wall);
+    surface.quad(at(p, bottom), at(p, bottom + height), at(q, bottom), at(q, bottom + height), wall, undefined, masonry);
   });
   surface.quad(at(corners[0], bottom + height), at(corners[1], bottom + height), at(corners[3], bottom + height), at(corners[2], bottom + height), cap);
 }
 
-function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: THREE.Color, roof: THREE.Color) {
+function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: THREE.Color, roof: THREE.Color, masonry: Facade) {
   const first = corners[0].distanceTo(corners[1]) + corners[2].distanceTo(corners[3]);
   const second = corners[1].distanceTo(corners[2]) + corners[3].distanceTo(corners[0]);
   const [a, b, c, d] = first >= second ? corners : [corners[1], corners[2], corners[3], corners[0]];
@@ -325,10 +337,10 @@ function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: 
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   const start = at(a.clone().add(d).multiplyScalar(0.5), eaves + rise);
   const end = at(b.clone().add(c).multiplyScalar(0.5), eaves + rise);
-  surface.quad(at(a, eaves), at(b, eaves), start, end, roof);
-  surface.quad(at(c, eaves), at(d, eaves), end, start, roof.clone().multiplyScalar(0.86));
-  surface.triangle(at(d, eaves), at(a, eaves), start, wall);
-  surface.triangle(at(b, eaves), at(c, eaves), end, wall);
+  surface.quad(at(a, eaves), at(b, eaves), start, end, roof, undefined, TILES);
+  surface.quad(at(c, eaves), at(d, eaves), end, start, roof.clone().multiplyScalar(0.86), undefined, TILES);
+  surface.triangle(at(d, eaves), at(a, eaves), start, wall, undefined, masonry);
+  surface.triangle(at(b, eaves), at(c, eaves), end, wall, undefined, masonry);
 }
 
 function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {

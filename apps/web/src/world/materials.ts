@@ -9,6 +9,12 @@ import gravelColour from "./assets/gravel-colour.webp";
 import gravelSurface from "./assets/gravel-surface.webp";
 import rockColour from "./assets/rock-colour.webp";
 import rockSurface from "./assets/rock-surface.webp";
+import plasterColour from "./assets/plaster-colour.webp";
+import plasterSurface from "./assets/plaster-surface.webp";
+import brickColour from "./assets/brick-colour.webp";
+import brickSurface from "./assets/brick-surface.webp";
+import tilesColour from "./assets/tiles-colour.webp";
+import tilesSurface from "./assets/tiles-surface.webp";
 
 export const wind = { value: 0 };
 
@@ -19,6 +25,9 @@ const PICTURES = {
   grass: { colour: grassColour, surface: grassSurface, mean: [0.3198, 0.2357, 0.1061] },
   gravel: { colour: gravelColour, surface: gravelSurface, mean: [0.2988, 0.2235, 0.1512] },
   rock: { colour: rockColour, surface: rockSurface, mean: [0.2323, 0.1455, 0.0838] },
+  plaster: { colour: plasterColour, surface: plasterSurface, mean: [0.4251, 0.4199, 0.4012] },
+  brick: { colour: brickColour, surface: brickSurface, mean: [0.2767, 0.138, 0.0856] },
+  tiles: { colour: tilesColour, surface: tilesSurface, mean: [0.3108, 0.0864, 0.0269] },
 };
 
 type Picture = keyof typeof PICTURES;
@@ -159,9 +168,35 @@ diffuseColor.rgb *= mix(0.84, 1.1, patches) * (1.0 - tracks * 0.12 * (1.0 - pain
 float damp = smoothstep(0.62, 0.8, stains) * smoothstep(0.4, 0.7, patches);
 diffuseColor.rgb *= 1.0 - damp * 0.25;`,
   wall: `
-float fine = texture2D(detailGrain, vec2(vWorld.x + vWorld.z, vWorld.y) / 1.7).r;
-float weather = texture2D(detailSmooth, vec2(vWorld.x - vWorld.z, vWorld.y * 3.0) / 19.0).r;
-diffuseColor.rgb *= mix(0.9, 1.05, fine) * mix(0.88, 1.04, weather);`,
+vec3 facing = normalize(vWorldNormal);
+vec2 level = facing.xz + vec2(0.0001, 0.0);
+vec3 along = abs(facing.y) > 0.97 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-level.y, 0.0, level.x));
+vec3 rising = normalize(cross(along, facing));
+vec2 face = vec2(dot(vWorld, along), dot(vWorld, rising));
+float weather = texture2D(detailSmooth, vec2(face.x, face.y * 3.0) / 19.0).r;
+float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+float hue = clamp((top - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(top, 0.01) * 1.2, 0.0, 0.7);
+vec3 feel = vec3(0.5, 0.5, 0.9);
+if (vSoil.x > 0.5) {
+  vec3 picture = texture2D(plasterColour, face / 1.8).rgb;
+  diffuseColor.rgb *= mix(vec3(1.0), picture / plasterMean, 0.85);
+  feel = texture2D(plasterSurface, face / 1.8).rgb;
+} else if (vSoil.y > 0.5) {
+  vec3 picture = texture2D(brickColour, face / 1.4).rgb;
+  float shade = dot(picture, vec3(0.2126, 0.7152, 0.0722)) / dot(brickMean, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(diffuseColor.rgb * shade, picture * lum / dot(brickMean, vec3(0.2126, 0.7152, 0.0722)), hue);
+  feel = texture2D(brickSurface, face / 1.4).rgb;
+} else if (vSoil.z > 0.5) {
+  vec3 picture = texture2D(tilesColour, face / 2.5).rgb;
+  float shade = dot(picture, vec3(0.2126, 0.7152, 0.0722)) / dot(tilesMean, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(diffuseColor.rgb * shade, picture * lum / dot(tilesMean, vec3(0.2126, 0.7152, 0.0722)), hue);
+  feel = texture2D(tilesSurface, face / 2.5).rgb;
+} else if (vSoil.w < 0.5) {
+  float fine = texture2D(detailGrain, face / 1.7).r;
+  diffuseColor.rgb *= mix(0.9, 1.05, fine);
+}
+diffuseColor.rgb *= mix(0.88, 1.04, weather);`,
 };
 
 const SHAPE = {
@@ -199,7 +234,13 @@ const SHAPE = {
   normal = normalize((viewMatrix * vec4(normalize(n + (t * slope.x + b * slope.y) * (1.0 - paint * 0.6) * (1.0 - damp * 0.7)), 0.0)).xyz) * faceDirection;
 }
 #endif`,
-  wall: "",
+  wall: `
+#ifdef FINE
+if (vSoil.x + vSoil.y + vSoil.z > 0.5) {
+  vec2 slope = feel.rg * 2.0 - 1.0;
+  normal = normalize((viewMatrix * vec4(normalize(facing + (along * slope.x + rising * slope.y) * 1.1), 0.0)).xyz) * faceDirection;
+}
+#endif`,
 };
 
 const ROUGH = {
@@ -210,7 +251,9 @@ roughnessFactor = mix(roughnessFactor, 0.06, water);`,
 roughnessFactor = clamp(0.5 + feel.b * 0.5 - tracks * 0.12 * (1.0 - paint), 0.45, 1.0);
 roughnessFactor = mix(roughnessFactor, 0.28, damp);
 roughnessFactor = mix(roughnessFactor, 0.55, paint);`,
-  wall: "",
+  wall: `
+roughnessFactor = vSoil.x + vSoil.y + vSoil.z > 0.5 ? clamp(0.35 + feel.b * 0.7, 0.5, 1.0) : roughnessFactor;
+roughnessFactor = vSoil.w > 0.5 ? 0.08 : roughnessFactor;`,
 };
 
 export function surface(kind: keyof typeof COLOUR, smooth: THREE.Texture, grain: THREE.Texture, options: THREE.MeshStandardMaterialParameters, fine = true): THREE.MeshStandardMaterial {
