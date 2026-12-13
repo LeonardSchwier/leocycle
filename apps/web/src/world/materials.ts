@@ -267,10 +267,11 @@ export function surface(kind: keyof typeof COLOUR, smooth: THREE.Texture, grain:
   return material;
 }
 
-export function swaying(reach: number, start: number, leafy = false): THREE.MeshStandardMaterial {
+export function swaying(reach: number, start: number, leafy: boolean | THREE.Texture = false, fade = 0): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-  if (leafy) Object.assign(material, { map: leafAtlas(), alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
-  material.customProgramCacheKey = () => `sway:${reach}:${start}:${leafy}`;
+  if (leafy) Object.assign(material, { map: leafy === true ? leafAtlas() : leafy, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
+  if (fade) material.defines = { FADE: fade.toFixed(1) };
+  material.customProgramCacheKey = () => `sway:${reach}:${start}:${leafy === true || !leafy ? leafy : leafy.uuid}:${fade}`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind;
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -300,7 +301,10 @@ vec3 root = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 float bend = max(position.y - ${start.toFixed(2)}, 0.0) * ${reach.toFixed(3)};
 float phase = wind * 1.3 + root.x * 0.11 + root.z * 0.07;
 transformed.x += (sin(phase) + 0.45 * sin(wind * 3.7 + position.y * 2.3 + root.z)) * bend;
-transformed.z += 0.7 * cos(phase * 0.83 + 1.7) * bend;`,
+transformed.z += 0.7 * cos(phase * 0.83 + 1.7) * bend;
+#ifdef FADE
+transformed *= smoothstep(FADE, FADE * 0.6, distance(root, cameraPosition));
+#endif`,
     );
   };
   return material;
