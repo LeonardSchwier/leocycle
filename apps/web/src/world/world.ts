@@ -36,6 +36,15 @@ export function keepInView(eye: THREE.Vector3, focus: THREE.Vector3, rider: THRE
   return focus.clone().sub(eye).applyAxisAngle(new THREE.Vector3(0, 1, 0), -excess).add(eye);
 }
 
+export function lean(current: number, here: THREE.Vector3, ahead: THREE.Vector3, last: { at: THREE.Vector3; heading: number } | null, seconds: number): number {
+  if (!last || seconds <= 0) return current;
+  const heading = Math.atan2(ahead.x, ahead.z);
+  const turn = Math.atan2(Math.sin(heading - last.heading), Math.cos(heading - last.heading));
+  const speed = Math.min(here.distanceTo(last.at) / seconds, 25);
+  const wanted = Math.min(Math.max(Math.atan((speed * turn) / seconds / 9.81), -0.45), 0.45);
+  return current + (wanted - current) * Math.min(seconds * 6, 1);
+}
+
 function startArch(path: RoadPath): THREE.Group {
   const group = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: 0xf66f2c, roughness: 0.6 });
@@ -76,6 +85,9 @@ export class World {
   private view: Camera;
   private distance: number;
   private placed = false;
+  private lean = 0;
+  private behind = new THREE.Vector3(0, 0, 1);
+  private last: { at: THREE.Vector3; heading: number } | null = null;
   private ratio: number;
   private step = 0;
   private frames = 0;
@@ -226,27 +238,33 @@ export class World {
     this.distance = this.path.clamp(Math.abs(error) > 60 ? target : this.distance + error * Math.min(seconds * 2.5, 1));
     this.chunks?.update(this.distance);
 
-    const here = this.path.offset(this.distance, this.lane);
+    const ahead = new THREE.Vector3();
+    const here = this.path.pose(this.distance, this.lane, new THREE.Vector3(), ahead);
     this.real?.update(here);
     this.sea?.position.set(here.x, -0.6, here.z);
-    const ahead = this.path.tangent(this.distance);
+    this.lean = lean(this.lean, here, ahead, this.last, seconds);
+    this.last = { at: here.clone(), heading: Math.atan2(ahead.x, ahead.z) };
     this.cyclist.group.position.copy(here);
     this.cyclist.group.position.y += this.real ? 0.05 : 0.02;
     this.cyclist.group.lookAt(here.clone().add(ahead));
+    this.cyclist.group.rotateZ(-this.lean);
     this.cyclist.animate(seconds, speed, motion.moving ? motion.cadence : 0);
     this.cyclist.group.updateMatrixWorld(true);
 
+    const flat = ahead.clone().setY(0).normalize();
+    if (!this.placed) this.behind.copy(flat);
+    else this.behind.lerp(flat, 1 - Math.exp(-seconds * 3)).normalize();
     if (this.view === "first") {
       this.camera.position.copy(this.cyclist.group.localToWorld(new THREE.Vector3(0, 1.5, -0.24)));
-      const focus = this.path.offset(this.distance + 7, this.lane);
+      const focus = this.path.pose(this.distance + 7, this.lane);
       focus.y += 0.1;
       this.camera.lookAt(focus);
     } else {
-      const wanted = this.path.offset(this.distance - 3.1, this.lane + 0.85);
+      const wanted = here.clone().addScaledVector(this.behind, -3.1).add(new THREE.Vector3(-this.behind.z, 0, this.behind.x).multiplyScalar(0.85));
       wanted.y = Math.max(wanted.y, here.y) + 1.95;
       if (!this.placed || this.camera.position.distanceTo(wanted) > 30) this.camera.position.copy(wanted);
       else this.camera.position.lerp(wanted, 1 - Math.exp(-seconds * 5));
-      const focus = this.path.offset(this.distance + 6, this.lane - 0.2);
+      const focus = this.path.pose(this.distance + 6, this.lane - 0.2);
       focus.y += 0.7;
       this.camera.lookAt(keepInView(this.camera.position, focus, here));
     }

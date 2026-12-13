@@ -6,7 +6,7 @@ import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/worl
 import { MAX_STEP, nextDetail, RATIO_FLOOR, release, softwareRenderer } from "../../apps/web/src/world/detail";
 import { GroundHeight, landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
 import { themeFor } from "../../apps/web/src/world/themes";
-import { keepInView } from "../../apps/web/src/world/world";
+import { keepInView, lean } from "../../apps/web/src/world/world";
 import { clock, parseDuration, short } from "../../apps/web/src/lib/format";
 
 function circle(length: number, kind: RouteDetail["kind"] = "loop"): RouteDetail {
@@ -33,6 +33,80 @@ describe("road path", () => {
     const side = path.offset(500, 4).sub(path.point(500));
     expect(side.length()).toBeCloseTo(4, 1);
     expect(Math.abs(side.normalize().dot(path.tangent(500)))).toBeLessThan(0.02);
+  });
+});
+
+function outAndBack(): RouteDetail {
+  const steps = 200;
+  const lane = 1.6;
+  const out = Array.from({ length: steps }, (_, i) => [i * 5, lane]);
+  const back = out.map(([x]) => [x, -lane]).reverse();
+  const bend = (x: number, from: number, sweep: number) => [1, 2, 3].map((k) => [x + lane * Math.cos(from + (sweep * k) / 4), lane * Math.sin(from + (sweep * k) / 4)]);
+  const points = [...out, ...bend((steps - 1) * 5, Math.PI / 2, -Math.PI), ...back, ...bend(0, -Math.PI / 2, -Math.PI)];
+  return {
+    ...circle(points.length * 5, "out_and_back"),
+    x: points.map(([x]) => x), z: points.map(([, z]) => z), y: points.map(() => 100),
+  };
+}
+
+describe("turning round on an out-and-back road", () => {
+  const route = outAndBack();
+  const path = new RoadPath(route);
+  const end = (200 - 1) * 5;
+
+  it("rides a smooth U-turn that stays on the road", () => {
+    const heading = new THREE.Vector3();
+    let previous = path.pose(900, 0);
+    let angle = Math.atan2(path.tangent(900).x, path.tangent(900).z);
+    let biggestStep = 0;
+    let sharpest = 0;
+    let furthest = 0;
+    for (let d = 900.1; d < 1100; d += 0.1) {
+      const here = path.pose(d, 0, new THREE.Vector3(), heading);
+      const now = Math.atan2(heading.x, heading.z);
+      biggestStep = Math.max(biggestStep, here.distanceTo(previous));
+      sharpest = Math.max(sharpest, Math.abs(Math.atan2(Math.sin(now - angle), Math.cos(now - angle))));
+      furthest = Math.max(furthest, here.x - end);
+      expect(Math.abs(here.z)).toBeLessThan(3.2);
+      previous = here;
+      angle = now;
+    }
+    expect(biggestStep).toBeLessThan(0.2);
+    expect(sharpest).toBeLessThan(0.05);
+    expect(furthest).toBeGreaterThan(0);
+    expect(furthest).toBeLessThan(1.6);
+  });
+
+  it("turns round at both ends and leaves the straight road as it was", () => {
+    const heading = new THREE.Vector3();
+    path.pose(end + 30, 0, new THREE.Vector3(), heading);
+    expect(heading.x).toBeCloseTo(-1, 3);
+    path.pose(end + 10, 0, new THREE.Vector3(), heading);
+    expect(Math.abs(heading.x)).toBeLessThan(0.99);
+    expect(path.pose(500, 0.85).distanceTo(path.offset(500, 0.85))).toBeLessThan(1e-9);
+    path.pose(route.length_m - 10, 0, new THREE.Vector3(), heading);
+    expect(Math.abs(heading.x)).toBeLessThan(0.99);
+  });
+
+  it("treats a hairpin bend as a bend, not as the place to turn round", () => {
+    const hairpin = Array.from({ length: 80 }, (_, i) => {
+      const angle = Math.min(Math.max((i - 38) / 4, 0), 1) * Math.PI;
+      const ahead = Math.min(i, 38) * 5 + Math.sin(angle) * 1.6 - Math.max(i - 42, 0) * 5;
+      return [ahead, 1.6 * Math.cos(angle) + Math.max(i - 42, 0) * 1.5];
+    });
+    const bent = new RoadPath({ ...route, x: [...route.x, ...hairpin.map(([x]) => x + 2000)], z: [...route.z, ...hairpin.map(([, z]) => z + 50)], y: [...route.y, ...hairpin.map(() => 100)], length_m: (route.x.length + hairpin.length) * 5 });
+    const where = (route.x.length + 40) * 5;
+    expect(bent.pose(where, 0.85).distanceTo(bent.offset(where, 0.85))).toBeLessThan(1e-9);
+  });
+
+  it("leans the rider into the turn and back up on the straight", () => {
+    const last = { at: new THREE.Vector3(0, 0, 0), heading: 0 };
+    const turning = new THREE.Vector3(Math.sin(0.05), 0, Math.cos(0.05));
+    let angle = 0;
+    for (let i = 0; i < 60; i++) angle = lean(angle, new THREE.Vector3(0, 0, 0.2), turning, last, 1 / 60);
+    expect(angle).toBeGreaterThan(0.2);
+    for (let i = 0; i < 60; i++) angle = lean(angle, new THREE.Vector3(0, 0, 0.2), new THREE.Vector3(0, 0, 1), last, 1 / 60);
+    expect(Math.abs(angle)).toBeLessThan(0.01);
   });
 });
 
