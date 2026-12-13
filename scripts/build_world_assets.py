@@ -17,6 +17,9 @@ TEXTURES = {
     "grass": ("leafy_grass", False),
     "gravel": ("rocky_trail", False),
     "rock": ("rock_face_03", False),
+    "plaster": ("white_stucco_02", False),
+    "brick": ("red_brick", False),
+    "tiles": ("clay_roof_tiles_02", False),
 }
 
 
@@ -131,7 +134,7 @@ def texture(name: str, asset: str, clean: bool, cache: Path, size: int) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Download the CC0 sky and ground textures from Poly Haven and write the bundled pictures.")
+    parser = argparse.ArgumentParser(description="Download the CC0 sky, ground and building textures from Poly Haven and write the bundled pictures.")
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "leocycle-world-assets")
     parser.add_argument("--width", type=int, default=4096)
     parser.add_argument("--size", type=int, default=1024)
