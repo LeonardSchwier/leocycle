@@ -179,6 +179,13 @@ const SHAPE = {
     vec2 waves = texture2D(gravelSurface, spot / 17.0 + vec2(wind * 0.011, wind * 0.007)).rg + texture2D(gravelSurface, mat2(0.6, 0.8, -0.8, 0.6) * spot / 29.0 - vec2(wind * 0.006, wind * 0.012)).rg - 1.0;
     push += (t * waves.x + b * waves.y) * water * 0.12;
   }
+  float away = smoothstep(20.0, 140.0, distance(vWorld, cameraPosition)) * (1.0 - water);
+  if (away > 0.01) {
+    vec2 broad = texture2D(rockSurface, mat2(0.8, 0.6, -0.6, 0.8) * spot / 150.0).rg * 2.0 - 1.0;
+    vec2 narrow = texture2D(rockSurface, spot / 43.0).rg * 2.0 - 1.0;
+    float rugged = mix(1.0, 2.6, smoothstep(0.97, 0.75, n.y));
+    push += (t * (broad.x + narrow.x * 0.5) + b * (broad.y + narrow.y * 0.5)) * away * rugged;
+  }
   normal = normalize((viewMatrix * vec4(normalize(n + push), 0.0)).xyz) * faceDirection;
 }
 #endif`,
