@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoadPath, SEA_DEPTH, seeded } from "./path";
-import { meadowClump, tree, tuft } from "./foliage";
+import { leafTint, meadowClump, patchiness, tree, tuft } from "./foliage";
 import { meadowCard } from "./leaves";
 import { surface, swaying } from "./materials";
 import { grain } from "./texture";
@@ -53,6 +53,16 @@ export class SceneryKit {
   readonly cypressFar = tree("cypress", false);
   readonly scots = tree("scots", true);
   readonly scotsFar = tree("scots", false);
+  readonly pineB = tree("pine", true, 1);
+  readonly pineBFar = tree("pine", false, 1);
+  readonly spruceB = tree("spruce", true, 1);
+  readonly spruceBFar = tree("spruce", false, 1);
+  readonly oakB = tree("oak", true, 1);
+  readonly oakBFar = tree("oak", false, 1);
+  readonly oliveB = tree("olive", true, 1);
+  readonly oliveBFar = tree("olive", false, 1);
+  readonly scotsB = tree("scots", true, 1);
+  readonly scotsBFar = tree("scots", false, 1);
   readonly bush = tree("bush", true);
   readonly bushFar = tree("bush", false);
   readonly tuft = tuft(false);
@@ -262,7 +272,7 @@ function plant(path: RoadPath, kit: SceneryKit, start: number, density: number, 
         const mesh = new THREE.InstancedMesh(geometry, [kit.house, kit.post, kit.bale, kit.rock].includes(geometry) ? kit.solid : kit.foliage, placed.length);
         placed.forEach(([matrix, tint], i) => {
           mesh.setMatrixAt(i, matrix);
-          mesh.setColorAt(i, new THREE.Color(tint, tint, tint));
+          mesh.setColorAt(i, geometry === kit.house || geometry === kit.post || geometry === kit.bale || geometry === kit.rock ? new THREE.Color(tint, tint, tint) : leafTint(tint, patchiness(matrix.elements[12], matrix.elements[14]) * 0.6 + Math.sin(i * 12.9898) * 0.4));
         });
         mesh.castShadow = shadow;
         mesh.computeBoundingSphere();
