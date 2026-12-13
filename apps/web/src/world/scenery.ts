@@ -72,6 +72,7 @@ export class SceneryKit {
   ]);
 
   constructor(readonly fine = true) {
+    for (const part of Object.values(this)) if (part instanceof THREE.Material && part.alphaToCoverage) part.transparent = !fine;
     this.ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide }, fine);
     this.road = surface("road", this.smooth, this.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }, fine);
   }

@@ -54,4 +54,11 @@ describe("ground surfaces", () => {
     expect(surface("ground", pixel, pixel, {}, false).defines ?? {}).not.toHaveProperty("FINE");
     expect(new SceneryKit(false).ground.customProgramCacheKey()).toBe("ground:false");
   });
+
+  it("blends the leaf edges on low graphics, where there is no multisampling for alpha to coverage", () => {
+    expect(new SceneryKit(false).foliage.transparent).toBe(true);
+    expect(new SceneryKit(true).foliage.transparent).toBe(false);
+    const low = new SceneryKit(false);
+    for (const part of Object.values(low)) if (part instanceof THREE.Material && part.alphaToCoverage) expect(part.transparent).toBe(true);
+  });
 });
