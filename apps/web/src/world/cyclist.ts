@@ -2,12 +2,15 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildBike, CRANK, CRANK_LENGTH, paints, PEDAL_X, stretch, WHEEL_RADIUS, type Bike } from "./bike";
 import { limb, loft, type Section } from "./shapes";
+import { SEATED, type Posture } from "./posture";
 import { knitted } from "./weave";
 
 const THIGH = 0.45;
 const SHIN = 0.45;
 const UPPER_ARM = 0.29;
 const FOREARM = 0.26;
+const HIP = new THREE.Vector3(0, 0.985, -0.16);
+const NECK = new THREE.Vector3(0, 1.335, 0.29);
 export const JERSEY_LINES = ["LeoCycle", "TEAM"];
 
 const KIT = 0x232a3b;
@@ -97,6 +100,15 @@ function creased(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   return geometry;
 }
 
+interface Arm {
+  side: number;
+  shoulder: THREE.Vector3;
+  wrist: THREE.Vector3;
+  upper: THREE.Mesh;
+  fore: THREE.Mesh;
+  elbow: THREE.Mesh;
+}
+
 interface Leg {
   side: number;
   thigh: THREE.Mesh;
@@ -109,7 +121,11 @@ export class Cyclist {
   readonly group = new THREE.Group();
   private bike: Bike;
   private rider = new THREE.Group();
+  private body = new THREE.Group();
+  private torso = new THREE.Group();
   private upper = new THREE.Group();
+  private neck = new THREE.Group();
+  private arms: Arm[] = [];
   private legs: Leg[] = [];
   private crank = 0;
   private paint = paints();
@@ -134,8 +150,11 @@ export class Cyclist {
     this.buildArms();
     this.buildHead();
     this.buildLegs();
-    this.rider.add(this.upper);
-    this.group.add(this.bike.group, this.rider);
+    this.upper.position.copy(HIP).negate();
+    this.torso.add(this.upper);
+    this.rider.add(this.torso);
+    this.body.add(this.bike.group, this.rider);
+    this.group.add(this.body);
     this.group.traverse((object) => (object.castShadow = true));
     this.animate(0, 0, 0);
   }
@@ -170,45 +189,41 @@ export class Cyclist {
   }
 
   private buildArms() {
-    const { kit, skin, white, bib } = this.materials;
+    const { kit, skin, bib, limb: coloured } = this.materials;
+    const upperArm = limb([[0.056, 0], [0.053, 0.25], [0.048, 0.52], [0.046, 0.55], [0.043, 0.6], [0.04, 0.85], [0.035, 1]], (share) => (share < 0.52 ? KIT : share < 0.56 ? WHITE : SKIN), 16);
+    const forearm = limb([[0.034, 0], [0.039, 0.22], [0.034, 0.55], [0.025, 0.9], [0.023, 1]], () => SKIN, 14);
+    const joint = new THREE.SphereGeometry(0.034, 12, 8);
     for (const side of [-1, 1]) {
       const shoulder = new THREE.Vector3(side * 0.172, 1.285, 0.24);
       const wrist = new THREE.Vector3(side * 0.198, 0.985, 0.56);
-      const elbow = reach(shoulder, wrist, UPPER_ARM, FOREARM, new THREE.Vector3(side * 0.22, -0.4, -0.8));
-      const cuff = shoulder.clone().lerp(elbow, 0.55);
-      const forearm = elbow.clone().lerp(wrist, 0.3);
       this.add(new THREE.SphereGeometry(0.054, 18, 12).scale(1, 0.95, 1.15), kit, shoulder.toArray());
-      const sleeve: Section[] = [
-        { at: shoulder.toArray(), rx: 0.058, ry: 0.056 },
-        { at: shoulder.clone().lerp(cuff, 0.5).toArray(), rx: 0.052, ry: 0.05 },
-        { at: cuff.toArray(), rx: 0.047, ry: 0.045 },
-      ];
-      const arm: Section[] = [
-        { at: shoulder.clone().lerp(elbow, 0.5).toArray(), rx: 0.043, ry: 0.041 },
-        { at: elbow.toArray(), rx: 0.035, ry: 0.034 },
-        { at: forearm.toArray(), rx: 0.038, ry: 0.035 },
-        { at: wrist.toArray(), rx: 0.024, ry: 0.021 },
-      ];
-      this.add(loft(sleeve, 18, 4), kit);
-      this.add(loft(arm, 16, 6), skin);
-      this.add(new THREE.TorusGeometry(0.046, 0.005, 6, 22), white, cuff.toArray()).lookAt(shoulder.clone().lerp(elbow, 0.6));
+      this.arms.push({
+        side,
+        shoulder,
+        wrist,
+        upper: this.add(upperArm, coloured, undefined, this.rider),
+        fore: this.add(forearm, coloured, undefined, this.rider),
+        elbow: this.add(joint, skin, undefined, this.rider),
+      });
       const grip = new THREE.Vector3(side * 0.2, 0.962, 0.618);
-      const palm = this.add(new RoundedBoxGeometry(0.05, 0.034, 0.088, 3, 0.016), bib, wrist.clone().lerp(grip, 0.55).toArray());
+      const palm = this.add(new RoundedBoxGeometry(0.05, 0.034, 0.088, 3, 0.016), bib, wrist.clone().lerp(grip, 0.55).toArray(), this.rider);
       palm.lookAt(grip);
       const fingers: Section[] = [
         { at: [side * 0.2, 0.968, 0.628], rx: 0.024, ry: 0.012 },
         { at: [side * 0.2, 0.945, 0.648], rx: 0.024, ry: 0.012 },
         { at: [side * 0.2, 0.915, 0.638], rx: 0.022, ry: 0.011 },
       ];
-      this.add(loft(fingers, 10, 3), bib);
+      this.add(loft(fingers, 10, 3), bib, undefined, this.rider);
     }
   }
 
   private buildHead() {
     const { skin, hair, helmet, white, lens, bib } = this.materials;
     const head = new THREE.Group();
-    head.position.set(0, -0.06, 0.035);
-    this.upper.add(head);
+    head.position.set(0, -0.06, 0.035).sub(NECK);
+    this.neck.position.copy(NECK);
+    this.neck.add(head);
+    this.upper.add(this.neck);
     const neck: Section[] = [
       { at: [0, 1.32, 0.275], rx: 0.055, ry: 0.05 },
       { at: [0, 1.395, 0.31], rx: 0.044, ry: 0.044 },
@@ -267,14 +282,29 @@ export class Cyclist {
     this.rider.visible = !first;
   }
 
-  animate(seconds: number, speed: number, cadence: number) {
+  animate(seconds: number, speed: number, cadence: number, posture: Posture = SEATED) {
     this.bike.wheels.forEach((wheel) => (wheel.rotation.x += (speed / WHEEL_RADIUS) * seconds));
     this.crank += (cadence / 60) * Math.PI * 2 * seconds;
     this.bike.crank.rotation.x = this.crank;
+    const { aero, upright, standing } = posture;
     const rock = Math.sin(this.crank);
-    this.upper.position.y = Math.sin(this.crank * 2) * 0.003;
-    this.upper.rotation.z = rock * 0.014;
-    this.upper.position.x = rock * 0.0134;
+    const sway = standing * 0.1 * rock;
+    const lift = new THREE.Vector3(0, 0.12 * standing - 0.01 * aero, 0.2 * standing + 0.025 * aero);
+    const pitch = 0.2 * aero - 0.1 * upright - 0.15 * standing;
+    this.body.rotation.z = sway;
+    this.torso.position.copy(HIP).add(lift);
+    this.torso.position.y += Math.sin(this.crank * 2) * (0.003 + 0.012 * standing);
+    this.torso.rotation.set(pitch, 0, rock * 0.02 * (1 - standing) - sway * 0.8);
+    this.neck.rotation.x = -pitch * 0.8;
+    this.torso.updateMatrix();
+    this.upper.updateMatrix();
+    for (const { side, shoulder, wrist, upper, fore, elbow } of this.arms) {
+      const joint = shoulder.clone().applyMatrix4(this.upper.matrix).applyMatrix4(this.torso.matrix);
+      const bend = reach(joint, wrist, UPPER_ARM, FOREARM, new THREE.Vector3(side * 0.22, -0.4, -0.8));
+      stretch(upper, joint, bend);
+      stretch(fore, bend, wrist);
+      elbow.position.copy(bend);
+    }
     for (const { side, thigh, shin, knee, foot } of this.legs) {
       const angle = this.crank + (side > 0 ? 0 : Math.PI);
       const pedal = new THREE.Vector3(side * PEDAL_X, CRANK[1] - Math.sin(angle) * CRANK_LENGTH, Math.cos(angle) * CRANK_LENGTH);
@@ -283,7 +313,7 @@ export class Cyclist {
       foot.rotation.x = 0.2 + Math.sin(angle - 0.4) * 0.2;
       foot.updateMatrix();
       const ankle = new THREE.Vector3(0, 0.05, -0.065).applyMatrix4(foot.matrix);
-      const hip = new THREE.Vector3(side * 0.086, 0.985 - Math.sin(angle) * 0.004, -0.16);
+      const hip = new THREE.Vector3(side * 0.086, -Math.sin(angle) * (0.004 + 0.02 * standing), 0).add(HIP).add(lift);
       const joint = reach(hip, ankle, THIGH, SHIN, new THREE.Vector3(side * 0.06, 0, 1));
       stretch(thigh, hip, joint);
       stretch(shin, joint, ankle);
