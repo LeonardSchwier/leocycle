@@ -50,6 +50,8 @@ function Scene({ route, scenery, profile, camera }: { route: RouteDetail; scener
             cadence: telemetry?.cadence ?? 0,
             age: (now - receivedAt) / 1000,
             moving: telemetry?.state === "running",
+            grade: telemetry?.grade ?? 0,
+            power: telemetry?.power ?? 0,
           });
         });
         stop = () => {

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
+import { seated, settle } from "./posture";
 import { dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
 import { RealScenery } from "./real";
@@ -18,6 +19,8 @@ export interface Motion {
   cadence: number;
   age: number;
   moving: boolean;
+  grade?: number;
+  power?: number;
 }
 
 export const QUALITY = {
@@ -75,6 +78,7 @@ export class World {
   private view: Camera;
   private distance: number;
   private placed = false;
+  private posture = seated();
   private ratio: number;
   private step = 0;
   private frames = 0;
@@ -233,7 +237,8 @@ export class World {
     this.cyclist.group.position.copy(here);
     this.cyclist.group.position.y += this.real ? 0.05 : 0.02;
     this.cyclist.group.lookAt(here.clone().add(ahead));
-    this.cyclist.animate(seconds, speed, motion.moving ? motion.cadence : 0);
+    this.posture = settle(this.posture, { speed, grade: motion.grade ?? 0, power: motion.moving ? (motion.power ?? 0) : 0 }, seconds);
+    this.cyclist.animate(seconds, speed, motion.moving ? motion.cadence : 0, this.posture.now);
     this.cyclist.group.updateMatrixWorld(true);
 
     if (this.view === "first") {
