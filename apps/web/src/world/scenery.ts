@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoadPath, SEA_DEPTH, seeded } from "./path";
-import { tree, tuft } from "./foliage";
+import { meadowClump, tree, tuft } from "./foliage";
+import { meadowCard } from "./leaves";
 import { surface, swaying } from "./materials";
 import { grain } from "./texture";
 
 export const CHUNK_METRES = 250;
+export const MEADOW_METRES = 60;
 const LATERAL = [-300, -180, -100, -55, -28, -12, -6, -3.7, 3.7, 6, 12, 28, 55, 100, 180, 300];
 const HALF_ROAD = 3.2;
 const FAR_METRES = 60;
@@ -36,6 +38,7 @@ export class SceneryKit {
   readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   readonly foliage = swaying(0.018, 1, true);
   readonly blades = swaying(0.22, 0.04);
+  readonly grassland = swaying(0.3, 0, meadowCard(), MEADOW_METRES);
   readonly ground: THREE.MeshStandardMaterial;
   readonly road: THREE.MeshStandardMaterial;
   readonly pine = tree("pine", true);
@@ -54,6 +57,7 @@ export class SceneryKit {
   readonly bushFar = tree("bush", false);
   readonly tuft = tuft(false);
   readonly flower = tuft(true);
+  readonly meadow = meadowClump();
   readonly rock = painted([[new THREE.DodecahedronGeometry(1.1, 0).scale(1.4, 0.8, 1.1).translate(0, 0.5, 0), 0x8d8f8c]]);
   readonly bale = painted([[new THREE.CylinderGeometry(0.75, 0.75, 1.2, 12).rotateZ(Math.PI / 2).translate(0, 0.75, 0), 0xd9b45a]]);
   readonly house = painted([

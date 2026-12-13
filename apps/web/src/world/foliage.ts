@@ -228,3 +228,29 @@ export function tuft(bloom: boolean): THREE.BufferGeometry {
   }
   return coloured(positions, normals, colours);
 }
+
+export function meadowClump(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colours: number[] = [];
+  const uvs: number[] = [];
+  const [width, height] = [0.7, 0.36];
+  for (let i = 0; i < 3; i++) {
+    const turn = (i / 3) * Math.PI + 0.3;
+    const [dx, dz] = [Math.cos(turn) * width * 0.5, Math.sin(turn) * width * 0.5];
+    const corners: [Triple, number, number][] = [
+      [[-dx, 0, -dz], 0, 0],
+      [[dx, 0, dz], 1, 0],
+      [[dx, height, dz], 1, 1],
+      [[-dx, height, -dz], 0, 1],
+    ];
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      const [at, u, v] = corners[k];
+      positions.push(...at);
+      normals.push(0, 1, 0);
+      colours.push(0.62 + 0.38 * v, 0.62 + 0.38 * v, 0.62 + 0.38 * v);
+      uvs.push(u, v);
+    }
+  }
+  return coloured(positions, normals, colours, uvs);
+}
