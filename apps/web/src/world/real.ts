@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Landmark, Scenery, TerrainTile } from "../api/types";
+import { leafTint, patchiness } from "./foliage";
 import { seeded } from "./path";
 import type { SceneryKit } from "./scenery";
 import { surface } from "./materials";
@@ -16,6 +17,7 @@ const BLOCK_METRES = 80;
 const CLEAR_METRES = HALF_ROAD + 1.2;
 
 type TreeShape = TreeKind | "bush" | "rock";
+const VARIANTS = new Set<TreeShape>(["pine", "spruce", "leafy", "olive", "scots"]);
 type Facade = [number, number, number, number];
 
 const PLAIN: Facade = [0, 0, 0, 0];
@@ -595,25 +597,46 @@ export class RealScenery {
 
   private plant(cell: Cell, group: THREE.Group) {
     const random = seeded(Math.round(cell.centre.x * 31 + cell.centre.y));
-    const kinds = new Map<string, { shape: TreeShape; x: number; z: number; placed: [THREE.Matrix4, number][] }>();
+    const extra = seeded(Math.round(cell.centre.x * 17 + cell.centre.y * 5));
+    const kinds = new Map<string, { shape: TreeShape; variant: number; x: number; z: number; placed: [THREE.Matrix4, THREE.Color][] }>();
     const dummy = new THREE.Object3D();
+    const put = (shape: TreeShape, variant: number, x: number, z: number, fallback: number, scale: THREE.Vector3, lean: number, tint: THREE.Color) => {
+      dummy.position.set(x, (this.ground.at(x, z) ?? fallback) - 0.12, z);
+      dummy.scale.copy(scale);
+      dummy.rotation.set((extra() - 0.5) * lean, extra() * Math.PI * 2, (extra() - 0.5) * lean);
+      dummy.updateMatrix();
+      const [i, j] = [Math.floor(x / BLOCK_METRES), Math.floor(z / BLOCK_METRES)];
+      const key = `${shape}:${variant}:${i},${j}`;
+      const block = kinds.get(key) ?? { shape, variant, x: (i + 0.5) * BLOCK_METRES, z: (j + 0.5) * BLOCK_METRES, placed: [] };
+      block.placed.push([dummy.matrix.clone(), tint]);
+      kinds.set(key, block);
+    };
     for (const [x, z, kind, y] of cell.content.trees) {
       if (random() > this.options.density) continue;
       const shape: TreeShape = kind === 3 ? "rock" : kind === 2 ? "bush" : kind === 1 ? this.theme.trees.single : this.mix(random());
-      dummy.position.set(x, this.ground.at(x, z) ?? y - 0.2, z);
-      dummy.position.y -= 0.12;
-      dummy.scale.setScalar((kind >= 2 ? 1.2 : this.theme.trees.treeScale) * (0.6 + random() * 0.8));
-      dummy.rotation.set(0, random() * Math.PI * 2, 0);
-      dummy.updateMatrix();
-      const [i, j] = [Math.floor(x / BLOCK_METRES), Math.floor(z / BLOCK_METRES)];
-      const key = `${shape}:${i},${j}`;
-      const block = kinds.get(key) ?? { shape, x: (i + 0.5) * BLOCK_METRES, z: (j + 0.5) * BLOCK_METRES, placed: [] };
-      block.placed.push([dummy.matrix.clone(), 0.82 + random() * 0.36]);
-      kinds.set(key, block);
+      const size = (kind >= 2 ? 1.2 : this.theme.trees.treeScale) * (0.6 + random() * 0.8);
+      const [wide, tall] = kind === 3 ? [1, 1] : [0.85 + random() * 0.3, 0.85 + random() * 0.35];
+      const brightness = 0.82 + random() * 0.36;
+      const variant = this.kit.fine && kind <= 1 && VARIANTS.has(shape) && extra() < 0.5 ? 1 : 0;
+      const hue = patchiness(x, z) * 0.6 + (extra() - 0.5) * 0.8;
+      put(shape, variant, x, z, y - 0.2, new THREE.Vector3(size * wide, size * tall, size * wide), kind === 3 ? 0 : 0.1, kind === 3 ? leafTint(brightness, 0) : leafTint(brightness, hue));
+      if (kind !== 0 || !this.kit.fine) continue;
+      if (extra() < 0.55) {
+        const angle = extra() * Math.PI * 2;
+        const away = 2 + extra() * 2.5;
+        const bush = 0.8 + extra() * 0.9;
+        put("bush", 0, x + Math.cos(angle) * away, z + Math.sin(angle) * away, y - 0.2, new THREE.Vector3(bush, bush * (0.8 + extra() * 0.5), bush), 0.15, leafTint(0.75 + extra() * 0.3, hue + 0.3));
+      }
+      if (extra() < 0.3) {
+        const angle = extra() * Math.PI * 2;
+        const away = 3 + extra() * 3;
+        const young = size * (0.35 + extra() * 0.25);
+        put(shape, 0, x + Math.cos(angle) * away, z + Math.sin(angle) * away, y - 0.2, new THREE.Vector3(young, young * (0.9 + extra() * 0.3), young), 0.12, leafTint(0.85 + extra() * 0.3, hue - 0.2));
+      }
     }
-    for (const { shape, x, z, placed } of kinds.values()) {
-      const [near, far] = this.shapes(shape);
-      const mesh = this.instances(far, placed.map(([matrix, tint]) => [matrix, new THREE.Color(tint, tint, tint * 0.96)]), shape === "rock" ? this.kit.solid : this.kit.foliage);
+    for (const { shape, variant, x, z, placed } of kinds.values()) {
+      const [near, far] = this.shapes(shape, variant);
+      const mesh = this.instances(far, placed, shape === "rock" ? this.kit.solid : this.kit.foliage);
       mesh.castShadow = this.options.shadows;
       cell.trees.push({ mesh, near, far, x, z });
       group.add(mesh);
@@ -662,10 +685,13 @@ export class RealScenery {
           dummy.position.z += ((b.x - a.x) / length) * aside;
           if (random() > (GRASSY[this.ground.kind(dummy.position.x, dummy.position.z) ?? -1] ?? 0)) continue;
           dummy.position.y = (this.ground.at(dummy.position.x, dummy.position.z) ?? dummy.position.y) - 0.04;
-          dummy.scale.set(0.8 + random() * 0.6, 0.7 + random() * 0.8, 0.8 + random() * 0.6);
+          const spread = this.kit.fine ? 1.1 + random() * 0.9 : 0.8 + random() * 0.6;
+          dummy.scale.set(spread, 0.7 + random() * 0.8, spread * (0.85 + random() * 0.3));
           dummy.rotation.set(0, random() * Math.PI * 2, 0);
           dummy.updateMatrix();
-          meadow.push([dummy.matrix.clone(), grass.clone().multiplyScalar(0.62 + random() * 0.35)]);
+          const patch = patchiness(dummy.position.x, dummy.position.z);
+          const tint = grass.clone().multiplyScalar(0.62 + random() * 0.35);
+          meadow.push([dummy.matrix.clone(), tint.multiply(new THREE.Color(1 + 0.16 * patch, 1 + 0.06 * patch, 1 - 0.3 * Math.max(patch, 0)))]);
         }
       }
     }
@@ -693,8 +719,19 @@ export class RealScenery {
     return this.theme.trees.forest[0][0];
   }
 
-  private shapes(shape: TreeShape): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  private shapes(shape: TreeShape, variant = 0): [THREE.BufferGeometry, THREE.BufferGeometry] {
     const k = this.kit;
+    if (variant) {
+      const alternates: Partial<Record<TreeShape, [THREE.BufferGeometry, THREE.BufferGeometry]>> = {
+        pine: [k.pineB, k.pineBFar],
+        spruce: [k.spruceB, k.spruceBFar],
+        leafy: [k.oakB, k.oakBFar],
+        olive: [k.oliveB, k.oliveBFar],
+        scots: [k.scotsB, k.scotsBFar],
+      };
+      const alternate = alternates[shape];
+      if (alternate) return alternate;
+    }
     const all: Record<TreeShape, [THREE.BufferGeometry, THREE.BufferGeometry]> = {
       pine: [k.pine, k.pineFar],
       spruce: [k.spruce, k.spruceFar],
