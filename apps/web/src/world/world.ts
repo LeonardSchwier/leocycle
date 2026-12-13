@@ -65,7 +65,6 @@ export class World {
   private real: RealScenery | null = null;
   private lane: number;
   private sea: THREE.Mesh | null = null;
-  private cyclist = new Cyclist();
   private sun = new THREE.DirectionalLight(SUN_COLOUR, DAYLIGHT.sun);
   private backdrop = new THREE.Group();
   private floor: THREE.Mesh;
@@ -82,6 +81,7 @@ export class World {
   private measured = 0;
   private settled = false;
   private software = softwareRenderer(rendererName());
+  private cyclist = new Cyclist(this.software);
 
   constructor(
     private container: HTMLElement,

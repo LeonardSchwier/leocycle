@@ -90,7 +90,8 @@ export class Cyclist {
     lens: new THREE.MeshStandardMaterial({ color: 0x31435c, roughness: 0.06, metalness: 0.95 }),
   };
 
-  constructor() {
+  constructor(plain = false) {
+    if (plain) for (const material of [...Object.values(this.materials), ...Object.values(this.paint)]) if (material instanceof THREE.MeshPhysicalMaterial) Object.assign(material, { sheen: 0, clearcoat: 0 });
     this.bike = buildBike(this.paint);
     this.buildTorso();
     this.buildArms();
