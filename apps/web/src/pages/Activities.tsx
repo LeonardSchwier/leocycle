@@ -1,9 +1,9 @@
 import { api, download } from "../api/client";
 import type { Activity, ActivityRecord, GarminStatus } from "../api/types";
 import { FtpEstimateCard } from "../components/FtpEstimate";
-import { uploadButtonState } from "../lib/garmin";
+import { uploadButtonState, uploadPollMilliseconds, uploadStillRunning } from "../lib/garmin";
 import { Chart, Loading, Page, Stat } from "../components/ui";
-import { useResource } from "../hooks/effects";
+import { usePolling, useResource } from "../hooks/effects";
 import { demo } from "../lib/base";
 import { clock, date, distance, distanceUnit, number, speed, speedUnit } from "../lib/format";
 import { router } from "../lib/router";
@@ -36,6 +36,8 @@ export function Activities() {
 export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp: number | null; onProfileChanged: () => void }) {
   const { data, error, reload } = useResource(`activity:${id}`, () => api<{ activity: Activity; records: ActivityRecord[] }>(`/api/activities/${id}`));
   const garmin = useResource("garmin", () => (demo ? Promise.resolve(null) : api<GarminStatus>("/api/garmin/status")));
+  const waitingForGarmin = uploadStillRunning(data?.activity.sync_status);
+  usePolling(waitingForGarmin, uploadPollMilliseconds, reload);
   if (!data) return <Page title={t.activities.one}><Loading error={error} /></Page>;
   const { activity: a, records } = data;
   const times = records.map((r) => r.elapsed);

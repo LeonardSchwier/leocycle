@@ -30,3 +30,7 @@ export function garminIconState(status: string | null | undefined): GarminIconSt
       return null;
   }
 }
+
+export const uploadPollMilliseconds = 3000;
+
+export const uploadStillRunning = (status: string | null | undefined): boolean => uploadButtonState(status) === "busy";
