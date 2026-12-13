@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RouteDetail } from "../../apps/web/src/api/types";
 import { RoadPath, shortestDelta, wrap } from "../../apps/web/src/world/path";
 import { CHUNK_METRES, ChunkStreamer, SceneryKit } from "../../apps/web/src/world/scenery";
-import { MAX_STEP, nextDetail, RATIO_FLOOR, softwareRenderer } from "../../apps/web/src/world/detail";
+import { MAX_STEP, nextDetail, RATIO_FLOOR, release, softwareRenderer } from "../../apps/web/src/world/detail";
 import { GroundHeight, landmarkGeometry, RealScenery, terrainGeometry } from "../../apps/web/src/world/real";
 import { themeFor } from "../../apps/web/src/world/themes";
 import { keepInView } from "../../apps/web/src/world/world";
@@ -122,6 +122,14 @@ describe("automatic detail", () => {
     for (let i = 0; i < 5; i++) detail = nextDetail(10, 30, 1, detail);
     expect(detail.step).toBe(MAX_STEP);
     expect(nextDetail(60, 30, 1, detail).ratio).toBeGreaterThan(RATIO_FLOOR);
+  });
+
+  it("does not force the context away on a software renderer, where that waits for every queued frame", () => {
+    const calls: string[] = [];
+    const renderer = (name: string) => ({ dispose: () => calls.push(`${name} dispose`), forceContextLoss: () => calls.push(`${name} lose`), domElement: { remove: () => calls.push(`${name} remove`) } as HTMLCanvasElement });
+    release(renderer("gpu"), false);
+    release(renderer("cpu"), true);
+    expect(calls).toEqual(["gpu dispose", "gpu lose", "gpu remove", "cpu dispose", "cpu remove"]);
   });
 
   it("recognises software rendering, where the ride falls back to low graphics", () => {

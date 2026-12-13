@@ -3,7 +3,7 @@ import { frameLoop } from "../lib/scheduler";
 import { breathe } from "./atmosphere";
 import { mountains } from "./backdrop";
 import { Cyclist } from "./cyclist";
-import { rendererName, softwareRenderer } from "./detail";
+import { release, rendererName, softwareRenderer } from "./detail";
 import { tree } from "./foliage";
 import { loadPictures, surface, swaying, wind } from "./materials";
 import { seeded } from "./path";
@@ -213,8 +213,6 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     releasePictures();
     picture.dispose();
     reflections.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    renderer.domElement.remove();
+    release(renderer, slow);
   };
 }
