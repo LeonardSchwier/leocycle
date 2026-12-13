@@ -17,11 +17,23 @@ const CLEAR_METRES = HALF_ROAD + 1.2;
 
 type TreeShape = TreeKind | "bush" | "rock";
 
+export const SOIL: [number, number, number, number][] = [
+  [0, 0, 0, 1],
+  [0, 0.15, 0, 1],
+  [0, 0.45, 0, 1],
+  [0, 0.6, 0, 1],
+  [0, 0.3, 0.8, 1],
+  [0, 1, 0, 1],
+  [0, 0, 0, 0],
+  [0, 0.3, 0, 1],
+];
+
 export function terrainGeometry(tile: TerrainTile, theme: Theme): THREE.BufferGeometry {
   const { n, step, h, k } = tile;
   const positions = new Float32Array((n + 1) * (n + 1) * 3);
   const colours = new Float32Array(positions.length);
   const uvs = new Float32Array((n + 1) * (n + 1) * 2);
+  const soil = new Float32Array((n + 1) * (n + 1) * 4);
   const colour = new THREE.Color();
   const rock = new THREE.Color(theme.rock);
   const slope = (row: number, col: number) => {
@@ -37,6 +49,7 @@ export function terrainGeometry(tile: TerrainTile, theme: Theme): THREE.BufferGe
     if (k[i] !== WATER) colour.lerp(rock, Math.min(Math.max((slope(Math.floor(i / (n + 1)), i % (n + 1)) - 0.45) * 2.2, 0), 0.92));
     colour.multiplyScalar(shade).toArray(colours, i * 3);
     uvs.set([x / TEXTURE_METRES, z / TEXTURE_METRES], i * 2);
+    soil.set(SOIL[k[i]] ?? SOIL[0], i * 4);
   }
   const skip = new Set(tile.skip ?? []);
   const indices: number[] = [];
@@ -52,6 +65,7 @@ export function terrainGeometry(tile: TerrainTile, theme: Theme): THREE.BufferGe
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
   geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute("soil", new THREE.BufferAttribute(soil, 4));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -62,17 +76,18 @@ class Surface {
   private colours: number[] = [];
   private uvs: number[] = [];
 
-  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colour: THREE.Color) {
-    for (const corner of [a, b, c]) {
+  triangle(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, colour: THREE.Color, across?: [number, number, number]) {
+    [a, b, c].forEach((corner, i) => {
       this.positions.push(corner.x, corner.y, corner.z);
       this.colours.push(colour.r, colour.g, colour.b);
-      this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
-    }
+      if (across) this.uvs.push(across[i], 0);
+      else this.uvs.push(corner.x / TEXTURE_METRES, corner.z / TEXTURE_METRES);
+    });
   }
 
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, colour: THREE.Color) {
-    this.triangle(a, b, c, colour);
-    this.triangle(b, d, c, colour);
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, colour: THREE.Color, across?: [number, number]) {
+    this.triangle(a, b, c, colour, across && [across[0], across[1], across[0]]);
+    this.triangle(b, d, c, colour, across && [across[1], across[1], across[0]]);
   }
 
   get empty() {
@@ -98,7 +113,7 @@ function ribbon(surface: Surface, points: THREE.Vector3[], left: number, right: 
   };
   for (let i = trim; i + 1 + trim < points.length; i++) {
     if (dash && i % dash) continue;
-    surface.quad(side(i, left), side(i, right), side(i + 1, left), side(i + 1, right), colour);
+    surface.quad(side(i, left), side(i, right), side(i + 1, left), side(i + 1, right), colour, [left, right]);
   }
 }
 
@@ -392,8 +407,8 @@ export class RealScenery {
     this.reach = options.ahead * 1.8;
     this.theme = themeFor(data.theme);
     this.ground = new GroundHeight(data.terrain.tiles);
-    this.road = surface("road", kit.smooth, kit.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    this.built = surface("wall", kit.smooth, kit.grass, { side: THREE.DoubleSide });
+    this.road = surface("road", kit.smooth, kit.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, kit.fine);
+    this.built = surface("wall", kit.smooth, kit.grass, { side: THREE.DoubleSide }, kit.fine);
     this.sort(data);
     for (const mark of data.landmarks) {
       const mesh = new THREE.Mesh(landmarkGeometry(mark.kind), this.kit.solid);

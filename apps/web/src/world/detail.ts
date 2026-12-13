@@ -14,3 +14,18 @@ export function nextDetail(fps: number, target: number, ceiling: number, current
   if (fps > target + 12) return { ...current, ratio: Math.min(current.ratio + 0.1, ceiling) };
   return current;
 }
+
+export function softwareRenderer(name: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software/i.test(name);
+}
+
+let probed: string | null = null;
+
+export function rendererName(): string {
+  if (probed !== null) return probed;
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const named = gl?.getExtension("WEBGL_debug_renderer_info");
+  probed = gl && named ? String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) : "";
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return probed;
+}
