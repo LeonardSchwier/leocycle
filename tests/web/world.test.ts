@@ -218,4 +218,15 @@ describe("ground height under scenery", () => {
     expect(ground.at(30, 30)).toBeCloseTo(90);
     expect(ground.at(-5, 0)).toBeNull();
   });
+
+  it("tells the land cover at the nearest terrain point, from the finer tile first", () => {
+    const fine = { x: 0, z: 0, step: 10, n: 2, h: Array<number>(9).fill(0), k: [0, 0, 1, 0, 6, 1, 0, 0, 0] };
+    const coarse = { x: 0, z: 0, step: 40, n: 1, h: [0, 0, 0, 0], k: [4, 4, 4, 4], skip: [] };
+    const ground = new GroundHeight([coarse, fine]);
+    expect(ground.kind(1, 1)).toBe(0);
+    expect(ground.kind(11, 9)).toBe(6);
+    expect(ground.kind(19, 2)).toBe(1);
+    expect(ground.kind(35, 35)).toBe(4);
+    expect(ground.kind(-30, 0)).toBeNull();
+  });
 });

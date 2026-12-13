@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { tree, tuft } from "../../apps/web/src/world/foliage";
-import { ATLAS, BROAD, leafPixels, NEEDLE, SOLID } from "../../apps/web/src/world/leaves";
+import { meadowClump, tree, tuft } from "../../apps/web/src/world/foliage";
+import { ATLAS, BROAD, leafPixels, MEADOW, meadowCard, meadowPixels, NEEDLE, SOLID } from "../../apps/web/src/world/leaves";
 import { swaying } from "../../apps/web/src/world/materials";
 
 const alphaAt = (pixels: Uint8Array, u: number, v: number) => pixels[(Math.floor(v * ATLAS.height) * ATLAS.width + Math.floor(u * ATLAS.width)) * 4 + 3];
@@ -52,5 +52,33 @@ describe("trees", () => {
     const root = Array.from({ length: position.count }, (_, i) => i).filter((i) => position.getY(i) === 0);
     const tip = Array.from({ length: position.count }, (_, i) => i).filter((i) => position.getY(i) > 0.15);
     expect(Math.max(...root.map((i) => colour.getX(i)))).toBeLessThan(Math.min(...tip.map((i) => colour.getX(i))));
+  });
+});
+
+describe("meadow", () => {
+  const pixels = meadowPixels();
+  const alpha = (x: number, y: number) => pixels[(y * MEADOW.width + x) * 4 + 3];
+
+  it("paints blades that are dense at the root and thin out towards the tips and the card edges", () => {
+    const covered = (row: number, from: number, to: number) => Array.from({ length: to - from }, (_, i) => alpha(from + i, row) > 0).filter(Boolean).length / (to - from);
+    expect(covered(2, 64, 192)).toBeGreaterThan(0.8);
+    expect(covered(MEADOW.height - 4, 0, MEADOW.width)).toBeLessThan(0.2);
+    expect(covered(MEADOW.height / 2, 0, 24)).toBeLessThan(covered(MEADOW.height / 2, 104, 152));
+    expect(meadowPixels()).toEqual(pixels);
+  });
+
+  it("stands three crossed cards on the ground, lit like the ground below them", () => {
+    const clump = meadowClump();
+    const position = clump.getAttribute("position");
+    const normal = clump.getAttribute("normal");
+    expect(position.count).toBe(18);
+    expect(Math.min(...Array.from({ length: position.count }, (_, i) => position.getY(i)))).toBe(0);
+    expect(Array.from({ length: normal.count }, (_, i) => normal.getY(i)).every((y) => y === 1)).toBe(true);
+  });
+
+  it("fades the grass out with distance from the camera", () => {
+    const grass = swaying(0.3, 0, meadowCard(), 60);
+    expect(grass.defines?.FADE).toBe("60.0");
+    expect(grass.alphaToCoverage).toBe(true);
   });
 });
