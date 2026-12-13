@@ -49,7 +49,7 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-11.
 | 5 Recording and FIT | Done |
 | 6 Offline and desktop | Service worker and Tauri app with the backend inside; CI builds it on Linux and runs the packed backend |
 | 7 Garmin | Done: login and upload confirmed on a real account |
-| 8 World expansion | thirteen real-road routes on Mallorca, in Berlin, Hamburg, Brandenburg, Bavaria, Franconia, Tyrol and at Lake Garda, including one-way stages that end at a finish from map and elevation data, a look per region, a modelled rider, bike and trees, three invented regions with five routes, random loops, textures, simpler trees far away |
+| 8 World expansion | thirteen real-road routes on Mallorca, in Berlin, Hamburg, Brandenburg, Bavaria, Franconia, Tyrol and at Lake Garda, including one-way stages that end at a finish from map and elevation data, a look per region, a modelled rider, bike and trees, three invented regions with five routes, random loops, textures, simpler trees far away. On out-and-back routes (Sa Calobra, Munich to Starnberg) the rider turns round at each end in a U-turn: a short swing outwards, then an arc of about 2 m radius back onto the other lane, drawn at about half speed at the apex (distance and speed of the ride are unchanged), leaning into the turn, with the third-person camera swinging round behind; the rider also leans into ordinary bends (`tests/web/world.test.ts`) |
 
 ## Other requirements, where they differ
 
