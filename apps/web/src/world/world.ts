@@ -136,12 +136,14 @@ export class World {
     this.scene.fog = new THREE.FogExp2(DAYLIGHT.horizon, 1.1 / sight);
     this.scene.add(this.sun, this.sun.target);
     const ground = new THREE.Color(0x5f6b45);
-    this.reflections = surroundings(this.renderer, null, ground.getHex());
-    this.scene.environment = this.reflections.texture;
-    this.picture = skyPicture((picture) => {
+    const light = (picture: THREE.Texture | null) => {
       this.reflections?.dispose();
       this.reflections = surroundings(this.renderer, picture, ground.getHex());
       this.scene.environment = this.reflections.texture;
+    };
+    if (!this.software) light(null);
+    this.picture = skyPicture(light, () => {
+      if (!this.scene.environment) light(null);
     });
     this.scene.environmentIntensity = DAYLIGHT.ambient;
     if (this.quality.shadow) {
@@ -278,6 +280,7 @@ export class World {
     this.floor.position.set(here.x, here.y - 45, here.z);
     this.sun.position.copy(here).addScaledVector(SUN, 130);
     this.sun.target.position.copy(here);
+    if (this.software && !this.scene.environment) return;
     this.renderer.info.reset();
     this.finish.render(seconds);
     this.adapt(seconds);

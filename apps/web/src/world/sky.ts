@@ -94,8 +94,8 @@ export function sky(): THREE.Mesh {
   return mesh;
 }
 
-export function skyPicture(onLoad: (texture: THREE.Texture) => void): THREE.Texture {
-  const texture = new THREE.TextureLoader().load(skyUrl, onLoad);
+export function skyPicture(onLoad: (texture: THREE.Texture) => void, onError?: () => void): THREE.Texture {
+  const texture = new THREE.TextureLoader().load(skyUrl, onLoad, undefined, onError);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.generateMipmaps = false;
