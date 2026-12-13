@@ -142,6 +142,45 @@ function ribbon(surface: Surface, points: THREE.Vector3[], left: number, right: 
   }
 }
 
+export function level(road: number[], ridden: { x: number[]; y: number[]; z: number[] }, reach = 10): number[] {
+  const size = 20;
+  const index = new Map<number, number[]>();
+  const count = ridden.x.length;
+  const cell = (x: number, z: number) => Math.floor(x / size) * 65536 + Math.floor(z / size);
+  for (let i = 0; i < count; i++) {
+    const key = cell(ridden.x[i], ridden.z[i]);
+    const list = index.get(key);
+    if (list) list.push(i);
+    else index.set(key, [i]);
+  }
+  const out = [...road];
+  for (let r = 0; r < road.length; r += 3) {
+    const [x, z] = [road[r], road[r + 1]];
+    let best = reach;
+    let height: number | null = null;
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        for (const i of index.get(cell(x, z) + a * 65536 + b) ?? []) {
+          for (const j of [i - 1, i + 1]) {
+            if (j < 0 || j >= count) continue;
+            const [ax, az, bx, bz] = [ridden.x[i], ridden.z[i], ridden.x[j], ridden.z[j]];
+            const span = (bx - ax) ** 2 + (bz - az) ** 2;
+            const share = span ? Math.min(Math.max(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / span, 0), 1) : 0;
+            const along = ridden.y[i] + (ridden.y[j] - ridden.y[i]) * share;
+            const away = Math.hypot(ax + (bx - ax) * share - x, az + (bz - az) * share - z) + Math.abs(along - road[r + 2]);
+            if (away < best) {
+              best = away;
+              height = along;
+            }
+          }
+        }
+      }
+    }
+    if (height !== null) out[r + 2] = height;
+  }
+  return out;
+}
+
 function triples(values: number[], offsetY = 0): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   for (let i = 0; i < values.length; i += 3) out.push(new THREE.Vector3(values[i], values[i + 2] + offsetY, values[i + 1]));
