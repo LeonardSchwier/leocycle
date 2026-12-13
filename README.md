@@ -8,7 +8,7 @@ A local, offline-first 3D indoor cycling simulator for Linux: your power meter d
 
 <p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
-<p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: the rider pedals through a sunset scene beside the first-start form" width="760"></p>
+<p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: the rider pedals along a road between leafy trees, with snowy mountains under a photographed sky, above the first-start form" width="760"></p>
 
 <p align="center"><img src="assets/screenshots/ride-third.jpg" alt="Third-person ride from Munich towards Lake Starnberg with the Alps ahead and live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 

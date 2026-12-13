@@ -40,6 +40,18 @@ describe("README", () => {
   });
 });
 
+describe("screenshots", () => {
+  it("keeps the 3D views as JPEG and the interface as PNG, at sensible sizes", () => {
+    const files = [...text("README.md").matchAll(/(?:src|srcset)="(assets\/screenshots\/[^"]+)"/g)].map((match) => match[1]);
+    for (const file of files) {
+      const scene = /\/(welcome|ride-[a-z]+)\.jpg$/.test(file);
+      expect(scene || file.endsWith(".png"), file).toBe(true);
+      expect(read(file).length, file).toBeLessThan(scene ? 400_000 : 200_000);
+    }
+    expect(files.filter((file) => file.endsWith(".jpg"))).toHaveLength(6);
+  });
+});
+
 describe("offline", () => {
   it("references no external origin in the page, the manifest or the service worker", () => {
     for (const file of ["apps/web/index.html", "apps/web/public/manifest.webmanifest", "apps/web/public/sw.js", "apps/web/src/styles.css"])
