@@ -167,6 +167,25 @@ describe("map scenery streaming", () => {
   });
 });
 
+describe("map buildings", () => {
+  it("tells the wall shader which faces are plaster or brick, roof tiles, glass or plain paint", () => {
+    const ring = [0, 0, 12, 0, 12, 8, 0, 8];
+    const buildings = Array.from({ length: 8 }, (_, i) => ({ p: ring.map((value, j) => value + (j % 2 ? 0 : i * 20)), h: 7, y: 0 }));
+    const data = {
+      theme: "brandenburg", sea: false, road: [], buildings, walls: [], trees: [], roads: [], landmarks: [],
+      terrain: { tiles: [{ x: 0, z: 0, step: 10, n: 32, h: Array<number>(33 * 33).fill(0), k: Array<number>(33 * 33).fill(0) }] },
+    };
+    const scene = new THREE.Scene();
+    const streamed = new RealScenery(scene, data, new SceneryKit(), { ahead: 500, density: 1, shadows: false });
+    streamed.update(new THREE.Vector3(50, 0, 50), 10);
+    const walls = scene.children[0].children.find((child) => (child as THREE.Mesh).material instanceof THREE.Material && ((child as THREE.Mesh).material as THREE.Material).customProgramCacheKey() === "wall:true") as THREE.Mesh;
+    const soil = walls.geometry.getAttribute("soil");
+    const tagged = new Set(Array.from({ length: soil.count }, (_, i) => [soil.getX(i), soil.getY(i), soil.getZ(i), soil.getW(i)].join("")));
+    expect([...tagged].sort()).toEqual(["0000", "0001", "0010", "0100", "1000"]);
+    streamed.dispose();
+  });
+});
+
 describe("chase camera", () => {
   it("keeps the rider in the picture when the road bends sharply", () => {
     const eye = new THREE.Vector3(0, 2, 0);
