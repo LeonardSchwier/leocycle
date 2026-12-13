@@ -33,3 +33,9 @@ export function rendererName(): string {
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
   return probed;
 }
+
+export function release(renderer: { dispose: () => void; forceContextLoss: () => void; domElement: HTMLCanvasElement }, software: boolean) {
+  renderer.dispose();
+  if (!software) renderer.forceContextLoss();
+  renderer.domElement.remove();
+}
