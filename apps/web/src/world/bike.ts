@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { loft } from "./shapes";
+import { woven, wrapped } from "./weave";
 
 export const WHEEL_RADIUS = 0.34;
 export const CRANK: [number, number, number] = [0, 0.29, 0];
@@ -19,13 +20,64 @@ export function stretch(mesh: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3
 
 export function paints() {
   return {
-    frame: new THREE.MeshStandardMaterial({ color: 0xf4f4f1, roughness: 0.22, metalness: 0.1 }),
-    carbon: new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.32, metalness: 0.45 }),
+    frame: new THREE.MeshPhysicalMaterial({ color: 0xf4f4f1, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }),
+    carbon: new THREE.MeshPhysicalMaterial({ color: 0x1a1c21, roughness: 0.45, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12, normalMap: woven([10, 10]), normalScale: new THREE.Vector2(0.5, 0.5) }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101113, roughness: 0.85 }),
-    tape: new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.7 }),
+    tyre: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
+    tape: new THREE.MeshPhysicalMaterial({ color: 0x1b1c1f, roughness: 0.75, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x50535a, normalMap: wrapped([36, 1]) }),
     steel: new THREE.MeshStandardMaterial({ color: 0xc7ccd4, roughness: 0.25, metalness: 0.95 }),
-    screen: new THREE.MeshBasicMaterial({ color: 0x59d7a0 }),
+    screen: new THREE.MeshBasicMaterial({ map: display() }),
   };
+}
+
+function display(): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [128, 192];
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillStyle = "#14191c";
+    context.fillRect(0, 0, 128, 192);
+    context.fillStyle = "#e9eef0";
+    for (const [x, y, width, height] of [[20, 18, 88, 34], [30, 78, 68, 26]]) context.fillRect(x, y, width, height);
+    context.strokeStyle = "#3a454b";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(8, 66);
+    context.lineTo(120, 66);
+    context.moveTo(8, 118);
+    context.lineTo(120, 118);
+    context.stroke();
+    context.fillStyle = "#59d7a0";
+    context.beginPath();
+    context.moveTo(8, 184);
+    [[8, 168], [30, 160], [52, 164], [74, 146], [96, 140], [120, 150], [120, 184]].forEach(([x, y]) => context.lineTo(x, y));
+    context.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.center.set(0.5, 0.5);
+  texture.rotation = Math.PI;
+  return texture;
+}
+
+const TREAD = 0x16171a;
+const SIDEWALL = 0x9b774c;
+
+function tyre(): THREE.BufferGeometry {
+  const profile = Array.from({ length: 25 }, (_, i) => {
+    const angle = (i / 24) * Math.PI * 2;
+    return new THREE.Vector2(WHEEL_RADIUS - 0.013 + Math.cos(angle) * 0.013, Math.sin(angle) * 0.0135);
+  });
+  const geometry = new THREE.LatheGeometry(profile, 72).rotateZ(Math.PI / 2);
+  const positions = geometry.getAttribute("position");
+  const colours = new Float32Array(positions.count * 3);
+  const [tread, wall] = [new THREE.Color(TREAD), new THREE.Color(SIDEWALL)];
+  for (let i = 0; i < positions.count; i++) {
+    const out = Math.hypot(positions.getY(i), positions.getZ(i)) - (WHEEL_RADIUS - 0.013);
+    (out > 0.006 || out < -0.008 ? tread : wall).toArray(colours, i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+  return geometry;
 }
 
 export type Paints = ReturnType<typeof paints>;
@@ -53,12 +105,12 @@ function wheel(z: number, paint: Paints, depth: number): THREE.Group {
   const section = [[inner, -0.007], [inner + depth * 0.45, -0.0135], [0.312, -0.0125], [0.318, 0], [0.312, 0.0125], [inner + depth * 0.45, 0.0135], [inner, 0.007], [inner, -0.007]];
   const rim = new THREE.LatheGeometry(section.map(([r, y]) => new THREE.Vector2(r, y)), 64).rotateZ(Math.PI / 2);
   group.add(new THREE.Mesh(rim, paint.carbon));
-  group.add(new THREE.Mesh(new THREE.TorusGeometry(WHEEL_RADIUS - 0.013, 0.013, 10, 64).rotateY(Math.PI / 2), paint.rubber));
+  group.add(new THREE.Mesh(tyre(), paint.tyre));
   group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.07, 14).rotateZ(Math.PI / 2), paint.carbon));
   const spoke = new THREE.CylinderGeometry(0.0017, 0.0017, 0.25, 4).translate(0, 0.14, 0);
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const mesh = new THREE.Mesh(spoke, paint.steel);
-    mesh.rotation.x = (i / 18) * Math.PI * 2;
+    mesh.rotation.x = (i / 24) * Math.PI * 2;
     mesh.position.x = i % 2 ? 0.018 : -0.018;
     group.add(mesh);
   }

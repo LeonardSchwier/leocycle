@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildBike, CRANK, CRANK_LENGTH, paints, PEDAL_X, stretch, WHEEL_RADIUS, type Bike } from "./bike";
 import { limb, loft, type Section } from "./shapes";
+import { knitted } from "./weave";
 
 const THIGH = 0.45;
 const SHIN = 0.45;
@@ -76,15 +77,16 @@ export class Cyclist {
   private crank = 0;
   private paint = paints();
   private textures = [jersey(), shell()];
+  private knit = knitted([48, 36]);
   private materials = {
-    jersey: new THREE.MeshStandardMaterial({ map: this.textures[0], roughness: 0.78 }),
-    kit: new THREE.MeshStandardMaterial({ color: KIT, roughness: 0.8 }),
-    bib: new THREE.MeshStandardMaterial({ color: BIB, roughness: 0.65 }),
-    skin: new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.7 }),
+    jersey: new THREE.MeshPhysicalMaterial({ map: this.textures[0], roughness: 0.72, sheen: 0.6, sheenRoughness: 0.45, sheenColor: 0x7b8498, normalMap: this.knit, normalScale: new THREE.Vector2(0.35, 0.35) }),
+    kit: new THREE.MeshPhysicalMaterial({ color: KIT, roughness: 0.72, sheen: 0.6, sheenRoughness: 0.45, sheenColor: 0x7b8498, normalMap: this.knit, normalScale: new THREE.Vector2(0.35, 0.35) }),
+    bib: new THREE.MeshPhysicalMaterial({ color: BIB, roughness: 0.55, sheen: 0.8, sheenRoughness: 0.35, sheenColor: 0x5a5f6b }),
+    skin: new THREE.MeshPhysicalMaterial({ color: SKIN, roughness: 0.58, sheen: 0.25, sheenRoughness: 0.6, sheenColor: 0xd9a080 }),
     hair: new THREE.MeshStandardMaterial({ color: 0x3d2a1e, roughness: 0.9 }),
-    limb: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
-    helmet: new THREE.MeshStandardMaterial({ map: this.textures[1], roughness: 0.28 }),
-    white: new THREE.MeshStandardMaterial({ color: WHITE, roughness: 0.4 }),
+    limb: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.6, sheen: 0.4, sheenRoughness: 0.5, sheenColor: 0x8a7468 }),
+    helmet: new THREE.MeshPhysicalMaterial({ map: this.textures[1], roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 }),
+    white: new THREE.MeshPhysicalMaterial({ color: WHITE, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.15 }),
     lens: new THREE.MeshStandardMaterial({ color: 0x31435c, roughness: 0.06, metalness: 0.95 }),
   };
 
@@ -236,7 +238,12 @@ export class Cyclist {
   dispose() {
     this.group.traverse((object) => object instanceof THREE.Mesh && object.geometry.dispose());
     Object.values(this.materials).forEach((material) => material.dispose());
-    Object.values(this.paint).forEach((material) => material.dispose());
+    Object.values(this.paint).forEach((material) => {
+      material.map?.dispose();
+      if ("normalMap" in material) material.normalMap?.dispose();
+      material.dispose();
+    });
     this.textures.forEach((texture) => texture.dispose());
+    this.knit.dispose();
   }
 }
