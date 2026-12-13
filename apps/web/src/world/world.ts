@@ -4,7 +4,7 @@ import { Cyclist } from "./cyclist";
 import { seated, settle } from "./posture";
 import { dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
-import { RealScenery } from "./real";
+import { level, RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
 import { breathe } from "./atmosphere";
 import { Finish } from "./post";
@@ -165,7 +165,7 @@ export class World {
     this.scene.add(this.backdrop, startArch(this.path), this.cyclist.group);
     const detail = { ahead: this.quality.ahead, density: this.quality.density, shadows: this.quality.shadow > 0 };
     if (options.scenery) {
-      this.real = new RealScenery(this.scene, options.scenery, this.kit, detail);
+      this.real = new RealScenery(this.scene, { ...options.scenery, road: level(options.scenery.road, route) }, this.kit, detail);
       this.real.update(this.path.point(this.distance), Number.POSITIVE_INFINITY);
       if (options.scenery.sea) {
         this.sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x0f3a52, roughness: 0.12 }));

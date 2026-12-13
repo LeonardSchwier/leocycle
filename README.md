@@ -10,12 +10,12 @@ A local, offline-first 3D indoor cycling simulator for Linux: your power meter d
 
 <p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: the rider pedals along a road between leafy trees, with snowy mountains under a photographed sky, above the first-start form" width="760"></p>
 
-<p align="center"><img src="assets/screenshots/ride-third.jpg" alt="Third-person ride from Munich towards Lake Starnberg with the Alps ahead and live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
+<p align="center"><img src="assets/screenshots/ride-third.jpg" alt="Third-person ride from Munich towards Lake Starnberg through mixed forest of spruce, pine and broadleaf trees, with live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 
 <table>
 <tr>
 <td width="50%"><img src="assets/screenshots/ride-first.jpg" alt="First-person view with handlebar and bike computer on the road up to Sa Calobra"><br><sub>First person</sub></td>
-<td width="50%"><img src="assets/screenshots/ride-workout.jpg" alt="Workout panel with target watts, actual watts, interval countdown and the next step"><br><sub>Workout in ERG mode</sub></td>
+<td width="50%"><img src="assets/screenshots/ride-workout.jpg" alt="Workout panel with target watts, actual watts, interval countdown and the next step, on a road past brick and plaster houses at Erkner"><br><sub>Workout in ERG mode</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="assets/screenshots/ride-mallorca.jpg" alt="Riding between dry hills with olive trees and stone walls near Esporles"><br><sub>Mallorca</sub></td>
@@ -40,8 +40,8 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 ## Features
 
 - Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner, a **long distance** lap around Roth and Hilpoltstein, the **Hamburg City Classic** from the city centre into the countryside, **Munich to Lake Starnberg** and the **Kesselberg** loop from Kochel over the Walchensee and the Jachenau, and the four one-way stages of the **Transalp** from Munich over the Achenpass and the Brenner to Riva del Garda, each with the look of its region
-- Five invented routes and reproducible random loops; first and third person, automatic steering
-- A photographed sky that also lights the scene, textured asphalt, grass, gravel and rock, leafy trees and haze in the distance, all bundled for offline use; graphics quality Automatic (default), Low, Balanced or High
+- Five invented routes and reproducible random loops; first and third person, automatic steering, smooth U-turns at the ends of out-and-back routes
+- A photographed sky that also lights the scene, textured asphalt, grass, gravel and rock, varied trees with an understory, weathered houses with sills, gutters and downpipes, and haze in the distance; a rider whose position follows speed and gradient, from upright on climbs to a tuck when fast and out of the saddle on steep ramps; all bundled for offline use; graphics quality Automatic (default), Low, Balanced or High
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
