@@ -253,7 +253,7 @@ GERMAN: dict[str, str] = {
     'Workout finished': 'Workout geschafft',
     'Complete every step of a workout.': 'Absolviere alle Schritte eines Workouts.',
     'Every real route': 'Jede echte Strecke',
-    'Ride every real route once, start to finish.': 'Fahre jede echte Strecke einmal vollständig.',
+    'Ride every real route once, from its start to its finish.': 'Fahre jede echte Strecke einmal vom Start bis ins Ziel.',
     'Level 5': 'Level 5',
     'Reach level 5.': 'Erreiche Level 5.',
     'Level {level} reached.': 'Level {level} erreicht.',

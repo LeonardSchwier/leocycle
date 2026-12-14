@@ -118,7 +118,7 @@ ACHIEVEMENTS = (
     Achievement("climb_1000", N_("1000 m in one ride"), N_("Climb 1000 m in a single ride."), lambda totals, ride: ride.ascent_m >= 1000),
     Achievement("hour_ride", N_("One hour"), N_("Ride for at least one hour in a single ride."), lambda totals, ride: ride.seconds >= 3600),
     Achievement("workout_done", N_("Workout finished"), N_("Complete every step of a workout."), lambda totals, ride: totals.workouts >= 1),
-    Achievement("all_routes", N_("Every real route"), N_("Ride every real route once, start to finish."), lambda totals, ride: REAL_ROUTE_IDS <= totals.routes),
+    Achievement("all_routes", N_("Every real route"), N_("Ride every real route once, from its start to its finish."), lambda totals, ride: REAL_ROUTE_IDS <= totals.routes),
     Achievement("level_5", N_("Level 5"), N_("Reach level 5."), lambda totals, ride: level_for(totals.xp).level >= 5),
 )
 
