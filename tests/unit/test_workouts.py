@@ -181,3 +181,10 @@ def test_executor_walks_through_time_and_distance_steps_and_finishes():
     executor.advance(1, 5)
     assert executor.finished and executor.target_watts() is None
     assert executor.snapshot()["progress"] == 1.0
+
+
+def test_zwo_attribute_errors_are_english_by_default():
+    data = b'<workout_file><workout><SteadyState Power="0.5"/></workout></workout_file>'
+    with pytest.raises(InvalidWorkout) as caught:
+        import_workout(data, "x.zwo")
+    assert caught.value.message == "<SteadyState> is missing the attribute Duration."

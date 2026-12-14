@@ -174,3 +174,18 @@ def test_changing_ftp_leaves_past_activities_alone(harness):
     activity = harness.service.finish()
     harness.database.save_profile({**PROFILE, "ftp_watts": 300})
     assert harness.database.activity(activity["id"])["ftp_at_activity"] == 250
+
+
+def test_lost_connection_warning_follows_the_language(harness):
+    harness.service.start("waldhuegel")
+    harness.heart.drop()
+    assert "Heart rate sensor lost the connection." in [m["message"] for m in harness.of_type("warning")]
+
+
+def test_lost_connection_warning_is_german_when_german_is_chosen(harness):
+    from leocycle.i18n import set_language
+
+    set_language("de")
+    harness.service.start("waldhuegel")
+    harness.meter.drop()
+    assert "Powermeter hat die Verbindung verloren." in [m["message"] for m in harness.of_type("warning")]

@@ -94,7 +94,7 @@ class Services:
                         self.hub.publish(self.ride.telemetry())
             except Exception:
                 log.exception("control loop error")
-                self.hub.publish({"type": "error", "timestamp": time.time(), "message": "Interner Fehler in der Fahrsimulation."})
+                self.hub.publish({"type": "error", "timestamp": time.time(), "message": tr("Internal error in the ride simulation.")})
                 await asyncio.sleep(1)
             previous = now
 
@@ -510,7 +510,7 @@ def create_app(config: Config, services: Services | None = None, background: boo
         root = config.web_dir.resolve()
         target = (root / path).resolve()
         if path.startswith("api") or not root.is_dir():
-            return _error(404, "not_found", "Nicht gefunden. Frontend mit `npm run build` bauen.")
+            return _error(404, "not_found", tr("Not found. Build the frontend with `npm run build`."))
         if not target.is_relative_to(root) or not target.is_file():
             target = root / "index.html"
         cache = "public, max-age=31536000, immutable" if "assets" in target.parts else "no-cache"

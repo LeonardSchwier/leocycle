@@ -534,7 +534,7 @@ class RideService:
         if current == ConnectionState.LOST and kind not in self._lost:
             self._lost.add(kind)
             self.emit({"type": "connection_lost", "timestamp": self.wall(), "device": kind.value})
-            self._warn(f"{tr(KIND_NAMES[kind])} hat die Verbindung verloren.")
+            self._warn(tr("{device} lost the connection.", device=tr(KIND_NAMES[kind])))
             if self.ride:
                 self.database.add_event(self.ride.activity["id"], self.wall(), "connection_lost", kind.value)
                 if kind == DeviceKind.TRAINER and self.state == "running":
