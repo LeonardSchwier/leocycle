@@ -22,7 +22,7 @@ function normalMap(pixels: Uint8Array, repeat: [number, number]): THREE.DataText
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   texture.repeat.set(...repeat);
   texture.needsUpdate = true;
   return texture;

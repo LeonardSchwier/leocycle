@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dropFinish, nextDetail } from "../../apps/web/src/world/detail";
 import { BLOOM, GRADE, SHADE } from "../../apps/web/src/world/post";
-import { QUALITY } from "../../apps/web/src/world/world";
+import { QUALITY, sharpest } from "../../apps/web/src/world/world";
 
 describe("graphics quality", () => {
   it("offers automatic quality with sharper shadows and more scenery that holds 30 fps", () => {
@@ -31,5 +31,18 @@ describe("graphics quality", () => {
     expect(SHADE.fade[1]).toBeLessThan(QUALITY.auto.ahead);
     expect(GRADE.contrast).toBeLessThan(1.2);
     expect(Math.abs(GRADE.saturation - 1)).toBeLessThan(0.1);
+  });
+
+  it("supersamples Automatic and High within a pixel budget and keeps Low below native", () => {
+    const hd = 1920 * 1080;
+    expect(sharpest(QUALITY.low, 1, hd)).toBe(0.75);
+    expect(sharpest(QUALITY.low, 2, hd)).toBe(0.75);
+    expect(sharpest(QUALITY.balanced, 1, hd)).toBe(1);
+    expect(sharpest(QUALITY.balanced, 2, 1440 * 900)).toBeGreaterThan(1.5);
+    expect(sharpest(QUALITY.auto, 1, hd)).toBe(1.5);
+    expect(sharpest(QUALITY.high, 1, hd)).toBe(2);
+    expect(sharpest(QUALITY.auto, 2, 2560 * 1440) ** 2 * 2560 * 1440).toBeLessThanOrEqual(QUALITY.auto.pixels + 1);
+    expect(sharpest(QUALITY.auto, 1, 3840 * 2160)).toBeCloseTo(1, 2);
+    expect(QUALITY.auto.shadow).toBe(4096);
   });
 });
