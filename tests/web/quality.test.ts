@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dropFinish, nextDetail } from "../../apps/web/src/world/detail";
-import { BLOOM, GRADE } from "../../apps/web/src/world/post";
+import { BLOOM, GRADE, SHADE } from "../../apps/web/src/world/post";
 import { QUALITY } from "../../apps/web/src/world/world";
 
 describe("graphics quality", () => {
@@ -22,6 +22,14 @@ describe("graphics quality", () => {
   it("keeps bloom to the sun and bright highlights", () => {
     expect(BLOOM.threshold).toBeGreaterThan(1);
     expect(BLOOM.strength).toBeLessThan(0.3);
-    expect(GRADE.uniforms.warmth.value).toBeLessThan(0.05);
+    expect(GRADE.warmth).toBeLessThan(0.05);
+  });
+
+  it("shades corners and contacts on Automatic and High only, and only near the camera", () => {
+    expect([QUALITY.low.light, QUALITY.balanced.light, QUALITY.auto.light, QUALITY.high.light]).toEqual([false, false, true, true]);
+    expect(SHADE.radius).toBeLessThan(2);
+    expect(SHADE.fade[1]).toBeLessThan(QUALITY.auto.ahead);
+    expect(GRADE.contrast).toBeLessThan(1.2);
+    expect(Math.abs(GRADE.saturation - 1)).toBeLessThan(0.1);
   });
 });
