@@ -17,6 +17,7 @@ export interface Theme {
   gardens: number;
   avenue: number | null;
   roadside: Roadside;
+  style: "plain" | "chalet" | "timbered" | "panels";
 }
 
 export interface Roadside {
@@ -47,6 +48,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.6,
     avenue: null,
     roadside: { posts: false, barrier: "parapet", lamps: false },
+    style: "plain",
   },
   berlin: {
     ground: [0x74935a, 0x45663f, 0xa9a468, 0xa3a3a0, 0x9b9a96, 0xcdbd93, 0x4a6f86, 0x7f8a5c],
@@ -67,6 +69,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1,
     avenue: 13,
     roadside: { posts: false, barrier: "rail", lamps: true },
+    style: "panels",
   },
   brandenburg: {
     ground: [0x86985a, 0x4a6040, 0xc9b66a, 0x8f9a66, 0xa89c86, 0xd8c690, 0x3f647c, 0x9a9660],
@@ -87,6 +90,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.6,
     avenue: null,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "plain",
   },
   bavaria: {
     ground: [0x6e9c4a, 0x34583a, 0xaeb35e, 0x87a860, 0x9d968a, 0xcfc29a, 0x2f7f9e, 0x6f9a45],
@@ -107,6 +111,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.4,
     avenue: null,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "chalet",
   },
   hamburg: {
     ground: [0x6f9150, 0x3f6440, 0xa9a868, 0x9a9b96, 0x9b968d, 0xd2c29a, 0x45708a, 0x7d8a5c],
@@ -127,6 +132,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.4,
     avenue: 16,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "plain",
   },
   tyrol: {
     ground: [0x6c9a48, 0x2c4f33, 0xa9ae5e, 0x8fa060, 0x9a958d, 0xcbbf98, 0x3d8aa6, 0x6f9445],
@@ -147,6 +153,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.2,
     avenue: null,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "chalet",
   },
   garda: {
     ground: [0x8d9a55, 0x48633a, 0xb8a868, 0x9c9a74, 0xb9b1a2, 0xe0cfa0, 0x2c86a0, 0x8a8c56],
@@ -167,6 +174,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.6,
     avenue: null,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "plain",
   },
   franconia: {
     ground: [0x7c9a4c, 0x3f5e3a, 0xcdb768, 0x93a062, 0xb0a38c, 0xd9c89a, 0x3f6f86, 0x8f9a58],
@@ -187,6 +195,7 @@ export const THEMES: Record<string, Theme> = {
     gardens: 1.5,
     avenue: null,
     roadside: { posts: true, barrier: "rail", lamps: false },
+    style: "timbered",
   },
 };
 
