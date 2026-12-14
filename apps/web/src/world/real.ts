@@ -253,6 +253,8 @@ function runs(points: THREE.Vector3[], keep: (point: THREE.Vector3) => boolean):
 const URBAN = 3;
 const GRASSY: Record<number, number> = { 0: 1, 1: 0.3, 2: 0.25, 3: 0.35, 7: 0.6 };
 const MEADOW_REACH = 28;
+const CARPET_METRES = 14;
+const CARPET_DENSITY = 3;
 
 export class GroundHeight {
   private index = new Map<string, TerrainTile[]>();
@@ -850,6 +852,31 @@ export class RealScenery {
           const patch = patchiness(dummy.position.x, dummy.position.z);
           const tint = grass.clone().multiplyScalar(0.62 + random() * 0.35);
           meadow.push([dummy.matrix.clone(), tint.multiply(new THREE.Color(1 + 0.16 * patch, 1 + 0.06 * patch, 1 - 0.3 * Math.max(patch, 0)))]);
+        }
+      }
+    }
+    if (this.kit.fine) {
+      for (const part of cell.content.ridden) {
+        for (let i = 1; i + 2 < part.length; i++) {
+          const [a, b] = [part[i], part[i + 1]];
+          const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          const count = Math.round(length * CARPET_DENSITY * CARPET_METRES * 2 * share);
+          for (let n = 0; n < count; n++) {
+            const along = random();
+            const aside = (random() < 0.5 ? -1 : 1) * (HALF_ROAD + 0.45 + random() * CARPET_METRES);
+            dummy.position.lerpVectors(a, b, along);
+            dummy.position.x -= ((b.z - a.z) / length) * aside;
+            dummy.position.z += ((b.x - a.x) / length) * aside;
+            if (random() > (GRASSY[this.ground.kind(dummy.position.x, dummy.position.z) ?? -1] ?? 0)) continue;
+            dummy.position.y = (this.ground.at(dummy.position.x, dummy.position.z) ?? dummy.position.y) - 0.05;
+            const spread = 0.9 + random() * 0.6;
+            dummy.scale.set(spread, 0.5 + random() * 0.5, spread * (0.85 + random() * 0.3));
+            dummy.rotation.set(0, random() * Math.PI * 2, 0);
+            dummy.updateMatrix();
+            const patch = patchiness(dummy.position.x, dummy.position.z);
+            const tint = grass.clone().multiplyScalar(0.6 + random() * 0.3);
+            meadow.push([dummy.matrix.clone(), tint.multiply(new THREE.Color(1 + 0.16 * patch, 1 + 0.06 * patch, 1 - 0.3 * Math.max(patch, 0)))]);
+          }
         }
       }
     }
