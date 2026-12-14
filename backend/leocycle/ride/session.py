@@ -157,6 +157,7 @@ class RideService:
         self._unattended_since: float | None = None
         self._last_trainer_warning = float("-inf")
         self._controlled_step: int | None = None
+        self._unload_pending = False
         devices.listeners.append(self._device_changed)
         devices.sample_listeners.append(self._sampled)
         self.mark_interrupted()
@@ -260,6 +261,7 @@ class RideService:
             return
         self.state = "paused"
         self.pause_reason = reason
+        self._unload_pending = reason == "unattended"
         ride.speed = 0.0
         self.database.add_event(ride.activity["id"], self.wall(), "pause", reason)
         self._save(status="paused")
@@ -491,6 +493,9 @@ class RideService:
             self._warn(tr("Disk space is running low (less than 200 MB free)."))
 
     async def control_trainer(self) -> None:
+        if self._unload_pending:
+            self._unload_pending = False
+            await self.make_trainer_safe()
         ride, trainer = self.ride, self.devices.trainer
         if ride is None or self.state != "running" or not trainer or trainer.state != ConnectionState.CONNECTED:
             return
