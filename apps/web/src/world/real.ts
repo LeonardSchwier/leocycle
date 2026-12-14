@@ -363,6 +363,11 @@ function building(surface: Surface, ring: number[], height: number, base: number
   const detail = seeded(Math.round(points[0].x * 31 + points[0].y * 17));
   const reveal = new THREE.Color(0x1d1f22);
   const metal = new THREE.Color(0x6d7175);
+  const chalet = fine && small && theme.style === "chalet" && floors > 1;
+  const timbered = fine && small && theme.style === "timbered" && masonry === PLASTER;
+  const panels = fine && !small && theme.style === "panels";
+  const timber = new THREE.Color(theme.balcony ?? 0x6b4426).multiplyScalar(1.25);
+  const beam = new THREE.Color(0x3b2a1e);
   surface.weather(base, base + height);
   points.forEach((p, i) => {
     const q = points[(i + 1) % points.length];
@@ -382,7 +387,37 @@ function building(surface: Surface, ring: number[], height: number, base: number
     if (fine) ledge(0, length, 0.55, 0.05, plinth);
     face(0, length, height - 0.22, height, plinth, 0.05, masonry);
     if (fine) ledge(0, length, height - 0.22, 0.12, plinth);
-    if (fine && masonry === PLASTER && floors > 1) for (let floor = 1; floor < floors && floor * 3 < height - 1; floor++) ledge(0, length, floor * 3 - 0.2, 0.04, course);
+    if (fine && masonry === PLASTER && floors > 1 && !timbered) for (let floor = 1; floor < floors && floor * 3 < height - 1; floor++) ledge(0, length, floor * 3 - 0.2, 0.04, course);
+    if (chalet) {
+      face(0, length, 2.85, height, timber, 0.015);
+      for (let x = 0.25; x < length - 0.1; x += 0.5) face(x, x + 0.03, 2.85, height, timber.clone().multiplyScalar(0.55), 0.02);
+      ledge(0, length, 2.85, 0.06, timber.clone().multiplyScalar(0.7));
+    }
+    if (timbered) {
+      const slant = (from: number, to: number, bottom: number, top: number) => {
+        const [a, b, c, d] = [spot(from, 0.02), spot(to, 0.02), spot(from + 0.16, 0.02), spot(to + 0.16, 0.02)];
+        surface.quad(at(a, base + bottom), at(b, base + top), at(c, base + bottom), at(d, base + top), beam);
+      };
+      const bays = Math.max(Math.floor(length / gap), 1);
+      for (let level = 0.55; level < height - 0.3; level += 3) {
+        const top = Math.min(level + 3 - 0.55, height - 0.22);
+        face(0, length, level, level + 0.16, beam, 0.02);
+        for (let k = 0; k <= bays; k++) {
+          const x = Math.min((k / bays) * length, length - 0.16);
+          face(x, x + 0.16, level, top, beam, 0.02);
+        }
+        if (bays > 1 && length > 4) {
+          slant(0.16, Math.min(length / bays, 1.4), level + 0.16, top);
+          slant(length - 0.32, Math.max(length - length / bays, length - 1.56), level + 0.16, top);
+        }
+      }
+      face(0, length, height - 0.38, height - 0.22, beam, 0.02);
+    }
+    if (panels) {
+      const joint = wall.clone().multiplyScalar(0.62);
+      for (let level = 2.8; level < height - 0.3; level += 2.8) face(0, length, level, level + 0.05, joint, 0.012);
+      for (let x = 3.6; x < length - 0.3; x += 3.6) face(x, x + 0.05, 0.55, height - 0.22, joint, 0.012);
+    }
     const windows = Math.floor(length / gap);
     const doorAt = i === 0 && windows ? Math.floor(random() * windows) : -1;
     for (let floor = 0.9; floor + tall < height; floor += 3) {
@@ -420,7 +455,7 @@ function building(surface: Surface, ring: number[], height: number, base: number
   if (!theme.gabled || points.length > 9 || height >= 14) return flatRoof(surface, points, base + height, wall, roof, masonry);
   const downpipes = fine && points.length <= 6 ? points : [];
   const centre = points.reduce((sum, p) => sum.add(p), new THREE.Vector2()).divideScalar(points.length);
-  const eaves = points.map((p) => p.clone().add(p.clone().sub(centre).setLength(0.45)));
+  const eaves = points.map((p) => p.clone().add(p.clone().sub(centre).setLength(theme.style === "chalet" && fine && small ? 1.1 : 0.45)));
   const smallest = Math.min(...points.map((p) => p.distanceTo(centre)));
   const fascia = roof.clone().multiplyScalar(0.55);
   const top = base + height;
@@ -441,7 +476,7 @@ function building(surface: Surface, ring: number[], height: number, base: number
     const pipe = corner.clone().add(out);
     for (const offset of [side, side.clone().negate()]) surface.quad(at(pipe.clone().add(offset), base - 0.2), at(pipe.clone().add(offset), top - 0.1), at(pipe.clone().addScaledVector(out, 0.6), base - 0.2), at(pipe.clone().addScaledVector(out, 0.6), top - 0.1), metal);
   });
-  if (points.length === 4) gable(surface, eaves, top, wall, roof, masonry);
+  if (points.length === 4) gable(surface, eaves, top, theme.style === "chalet" && fine && floors > 1 ? timber : wall, roof, masonry, theme.style === "chalet" ? 0.15 : 0.22, theme.style === "chalet" && fine && small ? points : eaves);
   else hip(surface, eaves, centre, top, Math.min(smallest * 0.45, 2.6), roof);
   if (random() < 0.7) chimney(surface, centre, top, Math.min(smallest * 0.4, 2.2) + 0.9, wall, plinth, masonry);
 }
@@ -476,18 +511,20 @@ function chimney(surface: Surface, centre: THREE.Vector2, bottom: number, height
   surface.quad(at(corners[0], bottom + height), at(corners[1], bottom + height), at(corners[3], bottom + height), at(corners[2], bottom + height), cap);
 }
 
-function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: THREE.Color, roof: THREE.Color, masonry: Facade) {
+function gable(surface: Surface, corners: THREE.Vector2[], eaves: number, wall: THREE.Color, roof: THREE.Color, masonry: Facade, pitch = 0.22, walls = corners) {
   const first = corners[0].distanceTo(corners[1]) + corners[2].distanceTo(corners[3]);
   const second = corners[1].distanceTo(corners[2]) + corners[3].distanceTo(corners[0]);
   const [a, b, c, d] = first >= second ? corners : [corners[1], corners[2], corners[3], corners[0]];
-  const rise = Math.min(Math.min(first, second) * 0.22, 3.5);
+  const [wa, wb, wc, wd] = first >= second ? walls : [walls[1], walls[2], walls[3], walls[0]];
+  const rise = Math.min(Math.min(first, second) * pitch, 3.5);
   const at = (p: THREE.Vector2, y: number) => new THREE.Vector3(p.x, y, p.y);
   const start = at(a.clone().add(d).multiplyScalar(0.5), eaves + rise);
   const end = at(b.clone().add(c).multiplyScalar(0.5), eaves + rise);
   surface.quad(at(a, eaves), at(b, eaves), start, end, roof, undefined, TILES);
   surface.quad(at(c, eaves), at(d, eaves), end, start, roof.clone().multiplyScalar(0.86), undefined, TILES);
-  surface.triangle(at(d, eaves), at(a, eaves), start, wall, undefined, masonry);
-  surface.triangle(at(b, eaves), at(c, eaves), end, wall, undefined, masonry);
+  const [inStart, inEnd] = [at(wa.clone().add(wd).multiplyScalar(0.5), eaves + rise), at(wb.clone().add(wc).multiplyScalar(0.5), eaves + rise)];
+  surface.triangle(at(wd, eaves), at(wa, eaves), inStart, wall, undefined, masonry);
+  surface.triangle(at(wb, eaves), at(wc, eaves), inEnd, wall, undefined, masonry);
   const ridge = roof.clone().multiplyScalar(0.72);
   const across = new THREE.Vector3(a.x - d.x, 0, a.y - d.y).setLength(0.13);
   const lift = new THREE.Vector3(0, 0.09, 0);
