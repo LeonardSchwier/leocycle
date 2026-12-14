@@ -4,6 +4,7 @@ import type { Profile } from "../api/types";
 import { FtpHistory } from "./FtpEstimate";
 import { live, report } from "../lib/store";
 import { t } from "../i18n";
+import { demo } from "../lib/base";
 
 type Draft = Record<Exclude<keyof Profile, "gamification" | "updated_at">, string>;
 
@@ -27,8 +28,8 @@ const choices = (): Choice[] => [
 
 export function ProfileForm({ profile, onSaved }: { profile: Profile | null; onSaved: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => ({
-    weight_kg: String(profile?.weight_kg ?? ""),
-    bike_weight_kg: String(profile?.bike_weight_kg ?? ""),
+    weight_kg: String(profile?.weight_kg ?? (demo ? 75 : "")),
+    bike_weight_kg: String(profile?.bike_weight_kg ?? (demo ? 7 : "")),
     ftp_watts: String(profile?.ftp_watts ?? ""),
     max_hr: String(profile?.max_hr ?? ""),
     max_speed_kmh: String(profile?.max_speed_kmh ?? 80),

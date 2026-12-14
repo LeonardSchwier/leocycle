@@ -35,8 +35,8 @@ test("the first page shows the demo banner and asks for the rider values", async
   await expect(banner()).toBeVisible();
   await expect(banner()).toContainText("Install leocycle to ride with your trainer.");
   await expect(banner().getByRole("link", { name: "leocycle on GitHub" })).toHaveAttribute("href", "https://github.com/LeonardSchwier/leocycle");
-  await page.getByLabel("Body weight (kg)").fill("75");
-  await page.getByLabel("Bike weight (kg)").fill("8");
+  await expect(page.getByLabel("Body weight (kg)")).toHaveValue("75");
+  await expect(page.getByLabel("Bike weight (kg)")).toHaveValue("7");
   await page.getByLabel("FTP (watts, optional)").fill("250");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
