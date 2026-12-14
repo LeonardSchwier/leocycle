@@ -38,6 +38,18 @@ export function sharpest(quality: { ratio: number; sample: number; pixels: numbe
 
 const MAX_LOOK_ASIDE = 0.35;
 
+export const SHADOW = { half: 30, ahead: 20 };
+
+export function shadowCentre(here: THREE.Vector3, forward: THREE.Vector3, size: number, sun = SUN): THREE.Vector3 {
+  const centre = here.clone().addScaledVector(forward, SHADOW.ahead);
+  if (!size) return centre;
+  const right = new THREE.Vector3(0, 1, 0).cross(sun).normalize();
+  const up = sun.clone().cross(right).normalize();
+  const texel = (SHADOW.half * 2) / size;
+  const [x, y] = [centre.dot(right), centre.dot(up)];
+  return centre.addScaledVector(right, Math.round(x / texel) * texel - x).addScaledVector(up, Math.round(y / texel) * texel - y);
+}
+
 export function keepInView(eye: THREE.Vector3, focus: THREE.Vector3, rider: THREE.Vector3): THREE.Vector3 {
   const heading = (p: THREE.Vector3) => Math.atan2(p.x - eye.x, p.z - eye.z);
   const aside = Math.atan2(Math.sin(heading(focus) - heading(rider)), Math.cos(heading(focus) - heading(rider)));
@@ -155,10 +167,10 @@ export class World {
     if (this.quality.shadow) {
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.setScalar(this.quality.shadow);
-      Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 });
+      Object.assign(this.sun.shadow.camera, { left: -SHADOW.half, right: SHADOW.half, top: SHADOW.half, bottom: -SHADOW.half, near: 1, far: 260 });
       this.sun.shadow.bias = -0.0005;
       this.sun.shadow.normalBias = 0.05;
-      this.sun.shadow.radius = 2;
+      this.sun.shadow.radius = this.quality.shadow >= 4096 ? 1 : 2;
     }
     this.backdrop.add(photoSky(this.picture));
     if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x7d8a96, 0.5, 1), mountains(route.seed + 2, 1500, 140, 0x5d6a58, 0.3));
@@ -287,8 +299,9 @@ export class World {
     this.placed = true;
     this.backdrop.position.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);
     this.floor.position.set(here.x, here.y - 45, here.z);
-    this.sun.position.copy(here).addScaledVector(SUN, 130);
-    this.sun.target.position.copy(here);
+    const lit = shadowCentre(here, this.behind, this.quality.shadow);
+    this.sun.position.copy(lit).addScaledVector(SUN, 130);
+    this.sun.target.position.copy(lit);
     if (this.software && !this.scene.environment) return;
     this.renderer.info.reset();
     this.finish.render(seconds);
