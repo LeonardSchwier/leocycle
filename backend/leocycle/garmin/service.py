@@ -145,7 +145,7 @@ class GarminService:
             raise GarminError(tr("Simulated rides are never sent to Garmin."))
         if not activity.get("fit_file_path"):
             raise GarminError(tr("This activity has no FIT file yet."))
-        self.database.queue_sync(activity["id"])
+        self.database.queue_sync(activity["id"], retry_invalid=True)
 
     def _due(self, entry: dict, force: bool) -> bool:
         if entry["status"] not in RETRYABLE:
