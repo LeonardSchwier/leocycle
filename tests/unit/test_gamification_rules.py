@@ -217,3 +217,28 @@ def test_notices_are_translated_and_announced_once(database):
     assert "Level 2 erreicht." in messages
     assert "Erfolg erreicht: Erste Fahrt" in messages
     assert progress._unannounced(progress._changes(before, progress.state()), announced) == []
+
+
+def one_way_completion(start_m, distance):
+    from leocycle.gamification.progress import facts_for
+
+    route = load_route("transalp-1")
+    ride = activity("t", 1000.0, route_id="transalp-1", distance=distance, route_start_m=start_m)
+    return facts_for(ride, []).route_completed, route.spec.length_m
+
+
+def test_a_one_way_ride_from_the_start_to_the_finish_completes_the_route():
+    _, length = one_way_completion(0.0, 0.0)
+    assert one_way_completion(0.0, length)[0] is True
+
+
+def test_a_one_way_ride_that_starts_mid_route_does_not_complete_it():
+    _, length = one_way_completion(0.0, 0.0)
+    assert one_way_completion(length * 0.5, length * 0.5)[0] is False
+
+
+def test_a_loop_ride_still_completes_after_one_lap():
+    from leocycle.gamification.progress import facts_for
+
+    length = load_route("talrunde").spec.length_m
+    assert facts_for(activity("l", 1000.0, distance=length, route_start_m=length * 0.62), []).route_completed is True
