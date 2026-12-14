@@ -116,6 +116,78 @@ class LightPass extends Pass {
   }
 }
 
+export const PRESENT = { sharpen: 0.3 };
+
+const presentShader = `
+uniform sampler2D tDiffuse;
+uniform vec2 source;
+uniform vec2 target;
+uniform float sharpen;
+varying vec2 vUv;
+
+vec3 linear(vec2 uv) {
+  vec3 c = texture2D(tDiffuse, uv).rgb;
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+vec3 encoded(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+vec3 tap(vec2 uv) {
+  vec2 spread = 0.25 / source;
+  return 0.25 * (linear(uv + vec2(-spread.x, -spread.y)) + linear(uv + vec2(spread.x, -spread.y))
+    + linear(uv + vec2(-spread.x, spread.y)) + linear(uv + vec2(spread.x, spread.y)));
+}
+
+void main() {
+  vec2 pixel = 1.0 / target;
+  vec3 centre = tap(vUv);
+  vec3 north = linear(vUv + vec2(0.0, pixel.y));
+  vec3 south = linear(vUv - vec2(0.0, pixel.y));
+  vec3 east = linear(vUv + vec2(pixel.x, 0.0));
+  vec3 west = linear(vUv - vec2(pixel.x, 0.0));
+  vec3 low = min(centre, min(min(north, south), min(east, west)));
+  vec3 high = max(centre, max(max(north, south), max(east, west)));
+  vec3 sharp = centre + sharpen * (centre - 0.25 * (north + south + east + west));
+  gl_FragColor = vec4(encoded(clamp(sharp, low, high)), 1.0);
+}`;
+
+class PresentPass extends Pass {
+  private material: THREE.ShaderMaterial;
+  private quad: FullScreenQuad;
+  private target = new THREE.Vector2();
+
+  constructor() {
+    super();
+    this.material = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, source: { value: new THREE.Vector2(1, 1) }, target: { value: new THREE.Vector2(1, 1) }, sharpen: { value: PRESENT.sharpen } },
+      vertexShader: "varying vec2 vUv;\nvoid main() {\n  vUv = uv;\n  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n}",
+      fragmentShader: presentShader,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.quad = new FullScreenQuad(this.material);
+  }
+
+  setSize(width: number, height: number) {
+    this.material.uniforms.source.value.set(width, height);
+  }
+
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    renderer.getDrawingBufferSize(this.target);
+    this.material.uniforms.target.value.copy(this.target);
+    this.material.uniforms.tDiffuse.value = readBuffer.texture;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.quad.render(renderer);
+  }
+
+  dispose() {
+    this.material.dispose();
+    this.quad.dispose();
+  }
+}
+
 export class Finish {
   private composer: EffectComposer | null = null;
 
@@ -132,6 +204,7 @@ export class Finish {
     this.composer.addPass(new LightPass(camera));
     if (options.bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM.strength, BLOOM.radius, BLOOM.threshold));
     this.composer.addPass(new OutputPass());
+    this.composer.addPass(new PresentPass());
   }
 
   get active() {

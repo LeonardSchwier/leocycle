@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dropFinish, nextDetail } from "../../apps/web/src/world/detail";
-import { BLOOM, GRADE, SHADE } from "../../apps/web/src/world/post";
+import { canvasRatio, dropFinish, nextDetail } from "../../apps/web/src/world/detail";
+import { BLOOM, GRADE, PRESENT, SHADE } from "../../apps/web/src/world/post";
 import { QUALITY, sharpest } from "../../apps/web/src/world/world";
 
 describe("graphics quality", () => {
@@ -44,5 +44,15 @@ describe("graphics quality", () => {
     expect(sharpest(QUALITY.auto, 2, 2560 * 1440) ** 2 * 2560 * 1440).toBeLessThanOrEqual(QUALITY.auto.pixels + 1);
     expect(sharpest(QUALITY.auto, 1, 3840 * 2160)).toBeCloseTo(1, 2);
     expect(QUALITY.auto.shadow).toBe(4096);
+  });
+
+  it("draws the supersampled picture down to the display itself and sharpens it only mildly", () => {
+    expect(canvasRatio(true, 1.5, 1)).toBe(1);
+    expect(canvasRatio(true, 3, 2)).toBe(2);
+    expect(canvasRatio(true, 0.65, 1)).toBe(0.65);
+    expect(canvasRatio(false, 1.5, 1)).toBe(1.5);
+    expect(canvasRatio(false, 0.75, 1)).toBe(0.75);
+    expect(PRESENT.sharpen).toBeGreaterThan(0);
+    expect(PRESENT.sharpen).toBeLessThan(0.5);
   });
 });
