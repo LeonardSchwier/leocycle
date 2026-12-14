@@ -189,3 +189,15 @@ def test_lost_connection_warning_is_german_when_german_is_chosen(harness):
     harness.service.start("waldhuegel")
     harness.meter.drop()
     assert "Powermeter hat die Verbindung verloren." in [m["message"] for m in harness.of_type("warning")]
+
+
+def test_telemetry_energy_is_kilocalories_converted_from_work(harness):
+    harness.service.start("talrunde")
+    harness.advance(600)
+    live = harness.service.telemetry()
+    work_kj = harness.service.ride.power.total / 1000
+    assert work_kj > 80
+    assert live["kcal"] == pytest.approx(work_kj / 4.184 / 0.24, abs=0.05)
+    assert live["kcal"] != pytest.approx(work_kj, abs=0.1)
+    finished = harness.service.finish()
+    assert finished["work_kj"] == pytest.approx(work_kj, abs=0.05)

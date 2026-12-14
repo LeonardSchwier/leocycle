@@ -13,7 +13,14 @@ from ..activities.ftp import estimate_ftp
 from ..config import Config
 from ..cycling_engine.erg import ErgController, ResistanceErgController
 from ..cycling_engine.physics import AERO_PROFILES, AIR_DENSITY, ROLLING_PROFILES, RiderParams, step_speed
-from ..cycling_engine.stats import NormalizedPower, RollingAverage, Totals, heart_zone, power_zone
+from ..cycling_engine.stats import (
+    KCAL_PER_KJ,
+    NormalizedPower,
+    RollingAverage,
+    Totals,
+    heart_zone,
+    power_zone,
+)
 from ..cycling_engine.trainer_control import GradeController
 from ..database.db import Database
 from ..devices.manager import DeviceManager
@@ -589,7 +596,7 @@ class RideService:
                 "average_power": totals["average_power"],
                 "normalized_power": totals["normalized_power"],
                 "variability_index": totals["variability_index"],
-                "kcal": totals["work_kj"],
+                "kcal": round(ride.power.total / 1000 * KCAL_PER_KJ, 1),
                 "power_zone": power_zone(ride.rolling[3].value, ride.ftp),
                 "heart_zone": heart_zone(pulse.value, ride.max_hr),
                 "speed": ride.speed * 3.6,

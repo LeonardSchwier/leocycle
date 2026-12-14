@@ -6,6 +6,7 @@ import { Chart, Loading, Page, Stat } from "../components/ui";
 import { usePolling, useResource } from "../hooks/effects";
 import { demo } from "../lib/base";
 import { clock, date, distance, distanceUnit, number, speed, speedUnit } from "../lib/format";
+import { kcalFromKj } from "../lib/energy";
 import { router } from "../lib/router";
 import { live, report } from "../lib/store";
 import { ActivityRow } from "./Dashboard";
@@ -108,7 +109,7 @@ export function ActivityDetail({ id, ftp, onProfileChanged }: { id: string; ftp:
         <Stat label={t.activities.averageHeartRate} value={number(a.average_heart_rate)} unit="bpm" />
         <Stat label={t.activities.maxHeartRate} value={number(a.maximum_heart_rate)} unit="bpm" />
         <Stat label={t.activities.averageCadence} value={number(a.average_cadence)} unit="rpm" />
-        <Stat label={t.activities.work} value={number(a.work_kj)} unit="kJ" />
+        <Stat label={t.activities.energy} value={number(kcalFromKj(a.work_kj))} unit="kcal" />
         {a.ftp_at_activity !== null && <Stat label={t.activities.ftpThen} value={a.ftp_at_activity} unit="W" />}
       </section>
       <FtpEstimateCard activity={a} ftp={ftp} onAccepted={onProfileChanged} />

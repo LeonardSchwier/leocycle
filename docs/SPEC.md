@@ -262,7 +262,7 @@ Folgende Werte müssen angezeigt werden:
 | Kadenz | RPM | Optional bei fehlendem Sensor |
 | Aktuelle Steigung | % | Pflicht |
 | Höhenmeter | m | Pflicht |
-| Kalorien | kcal | Optional |
+| Kalorien | kcal | Optional (mechanische Arbeit in kJ geteilt durch 4,184 und durch den Brutto-Wirkungsgrad 0,24, also etwa 0,996 kcal je kJ) |
 
 Zusätzlich sollen folgende Werte später unterstützt werden:
 

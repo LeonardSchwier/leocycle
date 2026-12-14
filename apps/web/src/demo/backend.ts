@@ -8,6 +8,7 @@ import {
   AERO_PROFILES, ErgController, GradeController, heartZone, NormalizedPower, powerZone,
   RollingAverage, ROLLING_PROFILES, SimulatedRider, stepSpeed, Totals, type RiderParams,
 } from "./engine";
+import { kcalFromKj } from "../lib/energy";
 import { DemoError } from "./errors";
 import { DemoRoute } from "./route";
 import { readJson, writeJson, type KeyValue } from "./storage";
@@ -735,7 +736,7 @@ export class FakeBackend {
       average_power: totals.average_power,
       normalized_power: totals.normalized_power,
       variability_index: totals.variability_index,
-      kcal: totals.work_kj,
+      kcal: Math.round(kcalFromKj(ride.power.total / 1000) * 10) / 10,
       power_zone: powerZone(ride.rolling[3].value, ride.activity.ftp_at_activity),
       heart_zone: heartZone(readings.heart, ride.maxHr),
       speed: ride.speed * 3.6,

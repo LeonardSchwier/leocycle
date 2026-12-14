@@ -277,6 +277,20 @@ describe("workouts in storage", () => {
   });
 });
 
+describe("energy", () => {
+  it("is shown in kilocalories converted from the work done", async () => {
+    await connectAll(backend);
+    await backend.handle("/api/sim/rider", "POST", { power: 300 });
+    await backend.handle("/api/ride/start", "POST", { route_id: "loop" });
+    run(backend, 300);
+    const live = backend.telemetry();
+    const finished = (await backend.handle("/api/ride/finish", "POST", undefined)) as Activity;
+    expect(finished.work_kj).toBeGreaterThan(50);
+    expect(live.kcal).toBeCloseTo(finished.work_kj / 4.184 / 0.24, 1);
+    expect(live.kcal).toBeLessThan(finished.work_kj);
+  });
+});
+
 describe("one-way routes", () => {
   it("measure their spacing between the first and the last point and clamp instead of wrapping", () => {
     const route = new DemoRoute(oneWaySummary, geometry());
