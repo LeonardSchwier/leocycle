@@ -76,6 +76,18 @@ export class SceneryKit {
     [new THREE.BoxGeometry(1.1, 2.1, 0.1).translate(-1.4, 1.05, 2.76), 0x6d4a31],
     [new THREE.BoxGeometry(1.2, 1, 0.1).translate(1.5, 2.2, 2.76), 0x6f9cc4],
   ]);
+  readonly metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.42, side: THREE.DoubleSide });
+  readonly delineator = painted([
+    [new THREE.BoxGeometry(0.12, 1.05, 0.1).translate(0, 0.525, 0), 0xf2f2ee],
+    [new THREE.BoxGeometry(0.126, 0.26, 0.106).translate(0, 0.8, 0), 0x1d1f22],
+    [new THREE.BoxGeometry(0.05, 0.12, 0.11).translate(0, 0.82, 0), 0xe8a23a],
+  ]);
+  readonly lamp = painted([
+    [new THREE.CylinderGeometry(0.06, 0.09, 7.4, 8).translate(0, 3.7, 0), 0x3d4844],
+    [new THREE.CylinderGeometry(0.035, 0.035, 1.5, 6).rotateZ(Math.PI / 2).translate(0.72, 7.3, 0), 0x3d4844],
+    [new THREE.BoxGeometry(0.5, 0.14, 0.26).translate(1.45, 7.25, 0), 0x2f3734],
+    [new THREE.BoxGeometry(0.42, 0.02, 0.2).translate(1.45, 7.17, 0), 0xe9e4d2],
+  ]);
   readonly post = painted([
     [new THREE.BoxGeometry(0.12, 0.9, 0.12).translate(0, 0.45, 0), 0xf4f4f0],
     [new THREE.BoxGeometry(0.13, 0.18, 0.13).translate(0, 0.72, 0), 0x23262b],
