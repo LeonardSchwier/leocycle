@@ -92,7 +92,7 @@ export function leafAtlas(): THREE.DataTexture {
     atlas.magFilter = THREE.LinearFilter;
     atlas.minFilter = THREE.LinearMipmapLinearFilter;
     atlas.generateMipmaps = true;
-    atlas.anisotropy = 4;
+    atlas.anisotropy = 8;
     atlas.needsUpdate = true;
   }
   return atlas;
@@ -139,7 +139,7 @@ export function meadowCard(): THREE.DataTexture {
     meadow.magFilter = THREE.LinearFilter;
     meadow.minFilter = THREE.LinearMipmapLinearFilter;
     meadow.generateMipmaps = true;
-    meadow.anisotropy = 4;
+    meadow.anisotropy = 8;
     meadow.needsUpdate = true;
   }
   return meadow;

@@ -24,11 +24,17 @@ export interface Motion {
 }
 
 export const QUALITY = {
-  low: { ratio: 0.75, shadow: 0, density: 0.35, ahead: 500, fps: 30, post: false, light: false },
-  balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30, post: false, light: false },
-  high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50, post: true, light: true },
-  auto: { ratio: 1.5, shadow: 2048, density: 0.85, ahead: 900, fps: 30, post: false, light: true },
+  low: { ratio: 0.75, sample: 0, pixels: 0, shadow: 0, density: 0.35, ahead: 500, fps: 30, post: false, light: false },
+  balanced: { ratio: 1, sample: 1, pixels: 4.2e6, shadow: 1024, density: 0.7, ahead: 750, fps: 30, post: false, light: false },
+  high: { ratio: 1, sample: 2, pixels: 12.5e6, shadow: 4096, density: 1.1, ahead: 1250, fps: 50, post: true, light: true },
+  auto: { ratio: 1, sample: 1.5, pixels: 8.3e6, shadow: 4096, density: 0.85, ahead: 900, fps: 30, post: false, light: true },
 };
+
+export function sharpest(quality: { ratio: number; sample: number; pixels: number }, device: number, area: number): number {
+  const native = Math.min(device, quality.ratio);
+  if (!quality.sample || area <= 0) return native;
+  return Math.max(native, Math.min(device * quality.sample, Math.sqrt(quality.pixels / area)));
+}
 
 const MAX_LOOK_ASIDE = 0.35;
 
@@ -113,7 +119,7 @@ export class World {
     this.path = new RoadPath(route);
     this.lane = route.lane ?? 1.4;
     this.renderer = new THREE.WebGLRenderer({ antialias: quality !== "low", powerPreference: "high-performance" });
-    this.ratio = Math.min(window.devicePixelRatio, this.quality.ratio);
+    this.ratio = sharpest(this.quality, window.devicePixelRatio, container.clientWidth * container.clientHeight || window.innerWidth * window.innerHeight);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -129,7 +135,7 @@ export class World {
     });
     canvas.addEventListener("webglcontextrestored", () => options.onContext(false));
     container.appendChild(canvas);
-    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), quality === "low" ? 4 : 8));
+    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), quality === "low" ? 4 : 16));
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });
@@ -186,6 +192,11 @@ export class World {
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
+    const ceiling = sharpest(this.quality, window.devicePixelRatio, width * height);
+    if (this.ratio > ceiling) {
+      this.ratio = ceiling;
+      this.renderer.setPixelRatio(ceiling);
+    }
     this.renderer.setSize(width, height);
     this.finish.resize(width, height, this.ratio);
     this.camera.aspect = width / height;
@@ -220,7 +231,7 @@ export class World {
       this.finish.stop();
       return;
     }
-    const ceiling = Math.min(window.devicePixelRatio, this.quality.ratio);
+    const ceiling = sharpest(this.quality, window.devicePixelRatio, this.container.clientWidth * this.container.clientHeight);
     const next = nextDetail(fps, this.quality.fps, ceiling, { ratio: this.ratio, step: this.step });
     if (next.step > this.step) this.simplify(next.step);
     if (next.ratio === this.ratio) return;
