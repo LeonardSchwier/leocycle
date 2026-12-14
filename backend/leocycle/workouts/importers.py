@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ElementTree
-from xml.parsers import expat
 from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any, cast
+from xml.parsers import expat
 
 from garmin_fit_sdk import Decoder, Stream
 
