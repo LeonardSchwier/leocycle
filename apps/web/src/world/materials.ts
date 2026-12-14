@@ -178,7 +178,11 @@ float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
 float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
 float hue = clamp((top - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(top, 0.01) * 1.2, 0.0, 0.7);
 vec3 feel = vec3(0.5, 0.5, 0.9);
-if (vSoil.x > 0.5) {
+if (vSoil.y > 0.5 && vSoil.z > 0.5) {
+  vec3 picture = texture2D(rockColour, face / 1.6).rgb;
+  diffuseColor.rgb *= mix(vec3(1.0), picture / rockMean, 0.8);
+  feel = texture2D(rockSurface, face / 1.6).rgb;
+} else if (vSoil.x > 0.5) {
   vec3 picture = texture2D(plasterColour, face / 1.8).rgb;
   diffuseColor.rgb *= mix(vec3(1.0), picture / plasterMean, 0.85);
   feel = texture2D(plasterSurface, face / 1.8).rgb;
