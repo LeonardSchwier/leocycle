@@ -183,6 +183,17 @@ def test_executor_walks_through_time_and_distance_steps_and_finishes():
     assert executor.snapshot()["progress"] == 1.0
 
 
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16", "utf-16-le", "utf-16-be"])
+def test_zwo_doctype_is_rejected_in_every_encoding(encoding):
+    declared = "UTF-16" if encoding.startswith("utf-16") else "UTF-8"
+    text = (
+        f'<?xml version="1.0" encoding="{declared}"?><!DOCTYPE workout_file [<!ENTITY a "Hello">]>'
+        '<workout_file><name>&a;</name><workout><SteadyState Duration="60" Power="0.5"/></workout></workout_file>'
+    )
+    with pytest.raises(InvalidWorkout, match="DOCTYPE"):
+        import_workout(text.encode(encoding), "a.zwo")
+
+
 def test_zwo_attribute_errors_are_english_by_default():
     data = b'<workout_file><workout><SteadyState Power="0.5"/></workout></workout_file>'
     with pytest.raises(InvalidWorkout) as caught:

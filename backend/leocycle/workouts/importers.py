@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import PurePath
 from typing import Any, cast
+from xml.parsers import expat
 
 from garmin_fit_sdk import Decoder, Stream
 
@@ -39,9 +40,20 @@ def _percent(element: ElementTree.Element, name: str) -> float:
     return round(_attribute(element, name) * 100, 2)
 
 
-def parse_zwo(data: bytes, filename: str) -> ImportedWorkout:
-    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
+def _reject_doctype(data: bytes) -> None:
+    def refuse(*_: object) -> None:
         raise InvalidWorkout(tr("ZWO files with DOCTYPE or entities are rejected."))
+
+    scanner = expat.ParserCreate()
+    scanner.StartDoctypeDeclHandler = refuse
+    try:
+        scanner.Parse(data, True)
+    except expat.ExpatError:
+        return
+
+
+def parse_zwo(data: bytes, filename: str) -> ImportedWorkout:
+    _reject_doctype(data)
     try:
         root = ElementTree.fromstring(data)
     except ElementTree.ParseError as exc:
