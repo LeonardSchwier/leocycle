@@ -189,3 +189,18 @@ def test_lost_connection_warning_is_german_when_german_is_chosen(harness):
     harness.service.start("waldhuegel")
     harness.meter.drop()
     assert "Powermeter hat die Verbindung verloren." in [m["message"] for m in harness.of_type("warning")]
+
+
+def test_unattended_pause_unloads_the_trainer(harness):
+    harness.service.start("waldhuegel")
+    harness.advance(5)
+    asyncio.run(harness.service.control_trainer())
+    harness.trainer.rider.grade = 5.0
+    harness.advance(31, clients=0)
+    assert harness.service.state == "paused" and harness.service.pause_reason == "unattended"
+    asyncio.run(harness.service.control_trainer())
+    assert harness.trainer.commands[-1] == ("grade", 0.0)
+    assert harness.trainer.rider.grade == 0.0
+    count = len(harness.trainer.commands)
+    asyncio.run(harness.service.control_trainer())
+    assert len(harness.trainer.commands) == count
