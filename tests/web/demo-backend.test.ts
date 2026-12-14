@@ -27,6 +27,8 @@ const summary = {
   start_points: [{ name: "Start", distance_m: 0 }], profile: Array.from({ length: 101 }, () => 100),
 };
 
+const oneWaySummary = { ...summary, id: "tour", kind: "one_way" as const };
+
 const intervals: WorkoutStep[] = [
   { step_type: "steady", duration_seconds: 600, distance_meters: null, target_type: "watts", target_value: 150, target_value_end: null },
 ];
@@ -46,7 +48,7 @@ const emptyProgress: Progress = {
 };
 
 const data: DemoData = {
-  listing: async (): Promise<Listing> => ({ regions: [{ id: "landtal", name: "Valley", description: "" }], routes: [summary] }),
+  listing: async (): Promise<Listing> => ({ regions: [{ id: "landtal", name: "Valley", description: "" }], routes: [summary, oneWaySummary] }),
   geometry: async () => geometry(),
   scenery: async () => {
     throw new Error("no scenery");
@@ -275,10 +277,44 @@ describe("workouts in storage", () => {
   });
 });
 
+describe("one-way routes", () => {
+  it("measure their spacing between the first and the last point and clamp instead of wrapping", () => {
+    const route = new DemoRoute(oneWaySummary, geometry());
+    expect(route.spacing).toBeCloseTo(LENGTH / (COUNT - 1), 9);
+    const last = geometry().y[COUNT - 1];
+    expect(route.elevationAt(LENGTH)).toBeCloseTo(last, 6);
+    expect(route.elevationAt(LENGTH + 500)).toBeCloseTo(last, 6);
+    expect(route.elevationAt(-300)).toBeCloseTo(geometry().y[0], 6);
+  });
+
+  it("stop at the end of the road and report that the ride has finished", async () => {
+    await connectAll(backend);
+    await backend.handle("/api/sim/rider", "POST", { power: 400 });
+    await backend.handle("/api/ride/start", "POST", { route_id: "tour", start_m: LENGTH - 50 });
+    run(backend, 60);
+    const live = backend.telemetry();
+    expect(live.finished).toBe(true);
+    expect(live.position).toBeCloseTo(LENGTH, 6);
+    expect(live.distance).toBeCloseTo(50, 6);
+    expect(live.speed).toBe(0);
+    expect(live.grade).toBe(0);
+    run(backend, 10);
+    expect(backend.telemetry().distance).toBeCloseTo(50, 6);
+  });
+
+  it("loops keep wrapping and never finish", async () => {
+    await connectAll(backend);
+    await backend.handle("/api/ride/start", "POST", { route_id: "loop", start_m: LENGTH - 50 });
+    run(backend, 60);
+    expect(backend.telemetry().finished).toBe(false);
+    expect(backend.telemetry().distance).toBeGreaterThan(50);
+  });
+});
+
 describe("routes", () => {
   it("serves the list, details and refuses unknown routes", async () => {
     const list = (await backend.handle("/api/routes", "GET", undefined)) as Listing;
-    expect(list.routes.map((r) => r.id)).toEqual(["loop"]);
+    expect(list.routes.map((r) => r.id)).toEqual(["loop", "tour"]);
     const detail = (await backend.handle("/api/routes/loop", "GET", undefined)) as { x: number[]; name: string };
     expect(detail.x).toHaveLength(COUNT);
     expect(detail.name).toBe("Test Loop");

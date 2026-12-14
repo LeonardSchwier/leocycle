@@ -14,6 +14,7 @@ import { readJson, writeJson, type KeyValue } from "./storage";
 import { assumedFtp, flatten, present, WorkoutExecutor, type StoredWorkout } from "./workouts";
 
 const MAX_TICK_SECONDS = 0.5;
+const FINISH_TOLERANCE_M = 0.01;
 const SIM_EMIT_SECONDS = 0.25;
 const MAX_STORED_ACTIVITIES = 25;
 const MAX_STORED_RECORDS = 600;
@@ -72,6 +73,14 @@ class Ride {
 
   get position(): number {
     return this.startM + this.distance;
+  }
+
+  get finished(): boolean {
+    return this.route.oneWay && this.position >= this.route.length - FINISH_TOLERANCE_M;
+  }
+
+  get grade(): number {
+    return this.finished ? 0 : this.route.gradeAt(this.position);
   }
 
   aggregates() {
@@ -474,7 +483,7 @@ export class FakeBackend {
     const route = await this.route(input.route_id);
     if (!this.connected.power_meter) throw new DemoError(409, t.demo.errors.noPowerMeter);
     const workout = typeof input.workout_id === "string" ? await this.findWorkout(input.workout_id) : null;
-    const startM = (((Number(input.start_m ?? 0) % route.length) + route.length) % route.length) || 0;
+    const startM = route.clamp(Number(input.start_m ?? 0)) || 0;
     const name = workout ? workout.name : `Free Ride – ${route.summary.name}`;
     const ftp = profile.ftp_watts;
     const workoutFtp = Number(ftp || assumedFtp(profile.weight_kg));
@@ -635,10 +644,16 @@ export class FakeBackend {
     const readings = this.readings();
     const now = this.options.clock.now();
     Object.values(ride.rolling).forEach((window) => window.add(now, readings.power));
-    const grade = ride.route.gradeAt(ride.position);
     const before = ride.speed;
-    ride.speed = stepSpeed(ride.speed, readings.power ?? 0, grade, ride.params, dt);
-    const travelled = ((before + ride.speed) / 2) * dt;
+    ride.speed = stepSpeed(ride.speed, readings.power ?? 0, ride.grade, ride.params, dt);
+    let travelled = ((before + ride.speed) / 2) * dt;
+    if (ride.route.oneWay) {
+      const remaining = Math.max(ride.route.length - ride.position, 0);
+      if (travelled >= remaining) {
+        travelled = remaining;
+        ride.speed = 0;
+      }
+    }
     ride.distance += travelled;
     ride.elapsed += dt;
     const height = ride.route.elevationAt(ride.position);
@@ -676,7 +691,7 @@ export class FakeBackend {
       this.grade.reset();
       this.controlled = null;
     }
-    const grade = this.grade.update(ride.route.gradeAt(ride.position), now);
+    const grade = this.grade.update(ride.grade, now);
     if (grade !== null) {
       this.rider.grade = grade;
       this.rider.targetPower = null;
@@ -726,9 +741,10 @@ export class FakeBackend {
       speed: ride.speed * 3.6,
       average_speed: ride.elapsed ? (ride.distance / ride.elapsed) * 3.6 : 0,
       distance: ride.distance,
-      position: ride.position % ride.route.length,
+      position: ride.route.clamp(ride.position),
+      finished: ride.finished,
       elapsed_time: ride.elapsed,
-      grade: ride.route.gradeAt(ride.position),
+      grade: ride.grade,
       elevation: ride.height,
       ascent: ride.ascent,
       ftp: ride.workoutFtp,
