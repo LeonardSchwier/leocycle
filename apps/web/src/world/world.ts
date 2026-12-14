@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
 import { seated, settle } from "./posture";
-import { dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
+import { canvasRatio, dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
 import { level, RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
@@ -118,9 +118,8 @@ export class World {
     this.distance = options.position;
     this.path = new RoadPath(route);
     this.lane = route.lane ?? 1.4;
-    this.renderer = new THREE.WebGLRenderer({ antialias: quality !== "low", powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ antialias: quality !== "low", alpha: false, powerPreference: "high-performance" });
     this.ratio = sharpest(this.quality, window.devicePixelRatio, container.clientWidth * container.clientHeight || window.innerWidth * window.innerHeight);
-    this.renderer.setPixelRatio(this.ratio);
     this.renderer.shadowMap.enabled = this.quality.shadow > 0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -128,6 +127,7 @@ export class World {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
     this.finish = new Finish(this.renderer, this.scene, this.camera, { light: this.quality.light, bloom: this.quality.post });
+    this.renderer.setPixelRatio(canvasRatio(this.finish.active, this.ratio, window.devicePixelRatio));
     const canvas = this.renderer.domElement;
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -193,10 +193,8 @@ export class World {
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
     const ceiling = sharpest(this.quality, window.devicePixelRatio, width * height);
-    if (this.ratio > ceiling) {
-      this.ratio = ceiling;
-      this.renderer.setPixelRatio(ceiling);
-    }
+    if (this.ratio > ceiling) this.ratio = ceiling;
+    this.renderer.setPixelRatio(canvasRatio(this.finish.active, this.ratio, window.devicePixelRatio));
     this.renderer.setSize(width, height);
     this.finish.resize(width, height, this.ratio);
     this.camera.aspect = width / height;
@@ -229,6 +227,7 @@ export class World {
     }
     if (dropFinish(fps, this.quality.fps, this.finish.active)) {
       this.finish.stop();
+      this.resize();
       return;
     }
     const ceiling = sharpest(this.quality, window.devicePixelRatio, this.container.clientWidth * this.container.clientHeight);
@@ -236,7 +235,6 @@ export class World {
     if (next.step > this.step) this.simplify(next.step);
     if (next.ratio === this.ratio) return;
     this.ratio = next.ratio;
-    this.renderer.setPixelRatio(next.ratio);
     this.resize();
   }
 

@@ -15,6 +15,10 @@ export function nextDetail(fps: number, target: number, ceiling: number, current
   return current;
 }
 
+export function canvasRatio(post: boolean, ratio: number, device: number): number {
+  return post ? Math.min(ratio, Math.max(device, 1)) : ratio;
+}
+
 export function dropFinish(fps: number, target: number, active: boolean): boolean {
   return active && fps < target - 4;
 }
