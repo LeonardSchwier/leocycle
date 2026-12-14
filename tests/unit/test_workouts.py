@@ -192,3 +192,10 @@ def test_zwo_doctype_is_rejected_in_every_encoding(encoding):
     )
     with pytest.raises(InvalidWorkout, match="DOCTYPE"):
         import_workout(text.encode(encoding), "a.zwo")
+
+
+def test_zwo_attribute_errors_are_english_by_default():
+    data = b'<workout_file><workout><SteadyState Power="0.5"/></workout></workout_file>'
+    with pytest.raises(InvalidWorkout) as caught:
+        import_workout(data, "x.zwo")
+    assert caught.value.message == "<SteadyState> is missing the attribute Duration."

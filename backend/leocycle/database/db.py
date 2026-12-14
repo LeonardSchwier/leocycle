@@ -250,11 +250,16 @@ class Database:
     def sync_entries(self) -> list[dict]:
         return [dict(r) for r in self._all("SELECT * FROM garmin_sync")]
 
-    def queue_sync(self, activity_id: str) -> None:
+    def queue_sync(self, activity_id: str, retry_invalid: bool = False) -> None:
         self._write(
             "INSERT OR IGNORE INTO garmin_sync (activity_id, upload_id, status) VALUES (?, ?, 'pending')",
             activity_id, uuid.uuid4().hex,
         )
+        if retry_invalid:
+            self._write(
+                "UPDATE garmin_sync SET status = 'pending', attempts = 0, last_error = NULL WHERE activity_id = ? AND status = 'invalid'",
+                activity_id,
+            )
 
     def update_sync(self, activity_id: str, **changes: Any) -> None:
         columns = ", ".join(f"{key} = ?" for key in changes)

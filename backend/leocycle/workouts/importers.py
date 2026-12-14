@@ -28,12 +28,12 @@ def _attribute(element: ElementTree.Element, name: str, default: float | None = 
     raw = element.get(name)
     if raw is None:
         if default is None:
-            raise InvalidWorkout(f"<{element.tag}> fehlt das Attribut {name}.")
+            raise InvalidWorkout(tr("<{tag}> is missing the attribute {name}.", tag=element.tag, name=name))
         return default
     try:
         return float(raw)
     except ValueError:
-        raise InvalidWorkout(f"<{element.tag}>: {name}={raw!r} ist keine Zahl.") from None
+        raise InvalidWorkout(tr("<{tag}>: {name}={raw} is not a number.", tag=element.tag, name=name, raw=repr(raw))) from None
 
 
 def _percent(element: ElementTree.Element, name: str) -> float:

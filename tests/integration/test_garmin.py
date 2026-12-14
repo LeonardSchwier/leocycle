@@ -160,3 +160,18 @@ def test_pending_counts_every_ride_that_is_not_on_garmin_yet(setup):
     service.queue(database.activity("a1"))
     asyncio.run(service.sync(force=True))
     assert (service.status()["uploaded"], service.status()["pending"]) == (1, 1)
+
+
+def test_asking_again_retries_an_upload_that_was_marked_invalid(setup, tmp_path):
+    service, database, store, activity = setup
+    connect(service, auto=False)
+    missing = activity["fit_file_path"]
+    database.update_activity("a1", fit_file_path=str(tmp_path / "gone.fit"))
+    service.queue(database.activity("a1"))
+    asyncio.run(service.sync(force=True))
+    assert database.sync_entry("a1")["status"] == "invalid"
+    database.update_activity("a1", fit_file_path=missing)
+    service.queue(database.activity("a1"))
+    asyncio.run(service.sync(force=True))
+    assert database.sync_entry("a1")["status"] == "uploaded"
+    assert FakeGarmin.uploads == [missing]
