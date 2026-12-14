@@ -24,10 +24,10 @@ export interface Motion {
 }
 
 export const QUALITY = {
-  low: { ratio: 0.75, shadow: 0, density: 0.35, ahead: 500, fps: 30, post: false },
-  balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30, post: false },
-  high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50, post: true },
-  auto: { ratio: 1.5, shadow: 2048, density: 0.85, ahead: 900, fps: 30, post: false },
+  low: { ratio: 0.75, shadow: 0, density: 0.35, ahead: 500, fps: 30, post: false, light: false },
+  balanced: { ratio: 1, shadow: 1024, density: 0.7, ahead: 750, fps: 30, post: false, light: false },
+  high: { ratio: 2, shadow: 2048, density: 1.1, ahead: 1250, fps: 50, post: true, light: true },
+  auto: { ratio: 1.5, shadow: 2048, density: 0.85, ahead: 900, fps: 30, post: false, light: true },
 };
 
 const MAX_LOOK_ASIDE = 0.35;
@@ -121,7 +121,7 @@ export class World {
     this.renderer.toneMappingExposure = DAYLIGHT.exposure;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
-    this.finish = new Finish(this.renderer, this.scene, this.camera, this.quality.post);
+    this.finish = new Finish(this.renderer, this.scene, this.camera, { light: this.quality.light, bloom: this.quality.post });
     const canvas = this.renderer.domElement;
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
