@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from collections import deque
 
+KJ_PER_KCAL = 4.184
+GROSS_EFFICIENCY = 0.24
+KCAL_PER_KJ = 1 / (KJ_PER_KCAL * GROSS_EFFICIENCY)
+
 POWER_ZONES = ((55, "Z1"), (75, "Z2"), (90, "Z3"), (105, "Z4"), (120, "Z5"), (150, "Z6"))
 HEART_ZONES = ((60, "HR1"), (70, "HR2"), (80, "HR3"), (90, "HR4"))
 
