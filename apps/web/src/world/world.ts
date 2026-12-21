@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Camera, Profile, RouteDetail, Scenery } from "../api/types";
 import { Cyclist } from "./cyclist";
 import { seated, settle } from "./posture";
-import { canvasRatio, dropFinish, nextDetail, release, rendererName, softwareRenderer } from "./detail";
+import { type HardwareHints, canvasRatio, dropFinish, limitedHardware, nextDetail, release, rendererName, softwareRenderer } from "./detail";
 import { RoadPath } from "./path";
 import { level, RealScenery } from "./real";
 import { loadPictures, wind } from "./materials";
@@ -29,6 +29,11 @@ export const QUALITY = {
   high: { ratio: 1, sample: 2, pixels: 12.5e6, shadow: 4096, density: 1.1, ahead: 1250, fps: 50, post: true, light: true },
   auto: { ratio: 1, sample: 1.5, pixels: 8.3e6, shadow: 4096, density: 0.85, ahead: 900, fps: 30, post: false, light: true },
 };
+
+export function rideQuality(requested: Profile["graphics_quality"], renderer: string, hints?: HardwareHints) {
+  if (softwareRenderer(renderer)) return "low";
+  return requested === "auto" && limitedHardware(renderer, hints) ? "low" : requested;
+}
 
 export function sharpest(quality: { ratio: number; sample: number; pixels: number }, device: number, area: number): number {
   const native = Math.min(device, quality.ratio);
@@ -122,7 +127,7 @@ export class World {
     route: RouteDetail,
     options: { quality: Profile["graphics_quality"]; camera: Camera; position: number; scenery: Scenery | null; onContext: (lost: boolean) => void },
   ) {
-    const quality = this.software ? "low" : options.quality;
+    const quality = rideQuality(options.quality, rendererName());
     this.quality = QUALITY[quality];
     container.dataset.quality = quality;
     this.kit = new SceneryKit(quality !== "low");
@@ -147,7 +152,7 @@ export class World {
     });
     canvas.addEventListener("webglcontextrestored", () => options.onContext(false));
     container.appendChild(canvas);
-    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), quality === "low" ? 4 : 16));
+    this.releasePictures = loadPictures(Math.min(this.renderer.capabilities.getMaxAnisotropy(), quality === "low" ? 4 : 16), quality !== "low");
 
     const sight = options.scenery ? this.quality.ahead * 2.2 : this.quality.ahead;
     breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: sight });

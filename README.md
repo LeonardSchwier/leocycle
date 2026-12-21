@@ -8,7 +8,7 @@ A local, offline-first 3D indoor cycling simulator for Linux: your power meter d
 
 <p align="center"><a href="assets/demo/leocycle-demo.mp4"><img src="assets/demo/leocycle-demo.webp" alt="Demo: rides on Mallorca, in Brandenburg, Berlin and Bavaria, first and third person, a workout in ERG mode, the workout library, a finished activity and the dashboard" width="760"></a><br><sub>One minute with simulated sensors. Click for the <a href="assets/demo/leocycle-demo.mp4">full-size video</a>.</sub></p>
 
-<p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: the rider pedals along a road between leafy trees, with snowy mountains under a photographed sky, above the first-start form" width="760"></p>
+<p align="center"><img src="assets/screenshots/welcome.jpg" alt="Welcome screen: a rider in an orange jersey pedals past an alpine meadow below snowy peaks, above the first-start form" width="760"></p>
 
 <p align="center"><img src="assets/screenshots/ride-third.jpg" alt="Third-person ride from Munich towards Lake Starnberg through mixed forest of spruce, pine and broadleaf trees, with live power, heart rate, speed, cadence, gradient, distance and time" width="760"></p>
 
@@ -73,6 +73,10 @@ npm run desktop                 # or: npm run desktop:build
 ```
 
 `npm run desktop:build` packs the backend into the app, so the installed package (rpm, deb) needs neither uv nor Python. The window starts the backend and stops it again. `npm run desktop` uses the `leocycle` on your PATH; set `LEOCYCLE_BIN` to use another one. Building needs Rust and, on Fedora, `webkit2gtk4.1-devel`. Build the packages for your own use only: they contain Garmin's FIT SDK, whose licence does not allow passing it on.
+
+### Riding on an 8 GB laptop
+
+Leave **Graphics quality** on **Automatic**. On integrated Intel graphics, LeoCycle starts in Low at 75% of the window width and height, with fewer trees, a shorter view distance and no shadow maps or post-processing. The setup scene also reduces detail. If the browser hides hardware information and the ride feels slow, select **Low** in Settings.
 
 ### Measure performance
 

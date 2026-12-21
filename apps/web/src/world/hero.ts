@@ -3,8 +3,9 @@ import { frameLoop } from "../lib/scheduler";
 import { breathe } from "./atmosphere";
 import { mountains } from "./backdrop";
 import { Cyclist } from "./cyclist";
-import { release, rendererName, softwareRenderer } from "./detail";
-import { tree } from "./foliage";
+import { limitedHardware, release, rendererName, softwareRenderer } from "./detail";
+import { leafTint, meadowClump, tree } from "./foliage";
+import { meadowCard } from "./leaves";
 import { loadPictures, surface, swaying, wind } from "./materials";
 import { seeded } from "./path";
 import { DAYLIGHT, photoSky, skyPicture, SUN, SUN_COLOUR, surroundings } from "./sky";
@@ -12,7 +13,8 @@ import { grain } from "./texture";
 
 const SPEED = 9.5;
 const CADENCE = 88;
-const LANE = 1.5;
+// Film from across the centre line so the camera stays inside both verges.
+const LANE = -1.5;
 const BEHIND = 50;
 const AHEAD = 230;
 const SPAN = BEHIND + AHEAD;
@@ -30,14 +32,9 @@ function painted(geometry: THREE.BufferGeometry, hex: number): THREE.BufferGeome
   return geometry;
 }
 
-interface Planted {
-  mesh: THREE.InstancedMesh;
-  spots: { x: number; z: number; scale: number; turn: number }[];
-}
-
 export function startHero(container: HTMLElement, still: boolean): () => void {
   let renderer: THREE.WebGLRenderer;
-  const slow = softwareRenderer(rendererName());
+  const slow = limitedHardware(rendererName());
   try {
     renderer = new THREE.WebGLRenderer({ antialias: !slow, powerPreference: "low-power" });
   } catch {
@@ -50,7 +47,7 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   renderer.shadowMap.enabled = !slow;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
-  const releasePictures = loadPictures(Math.min(renderer.capabilities.getMaxAnisotropy(), 8));
+  const releasePictures = loadPictures(Math.min(renderer.capabilities.getMaxAnisotropy(), slow ? 4 : 8), !slow, ["asphalt", "grass"]);
 
   const scene = new THREE.Scene();
   breathe({ sun: SUN, glow: SUN_COLOUR.clone().multiplyScalar(DAYLIGHT.sky * 0.5), falloff: 0.004, edge: SIGHT });
@@ -64,10 +61,11 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     reflections.dispose();
     reflections = surroundings(renderer, loaded, GROUND);
     scene.environment = reflections.texture;
+    if (still) render(0);
   });
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 3000);
   const backdrop = new THREE.Group();
-  backdrop.add(photoSky(picture), mountains(4, 1900, 330, 0x7d8a96, 0.5, 1), mountains(5, 1500, 140, 0x5d6a58, 0.3));
+  backdrop.add(photoSky(picture), mountains(4, 1900, 440, 0x657589, 0.25, 1), mountains(5, 1500, 185, 0x355453, 0.38));
   scene.add(backdrop);
 
   const sun = new THREE.DirectionalLight(SUN_COLOUR, DAYLIGHT.sun);
@@ -118,39 +116,47 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
 
   const random = seeded(29);
   const foliage = swaying(0.022, 1, true);
-  const kinds: [THREE.BufferGeometry, number][] = [
-    [tree("spruce", true), 70],
-    [tree("oak", true), 34],
-    [tree("bush", true), 50],
+  const grass = swaying(0.25, 0, meadowCard(), 45);
+  const kinds: [THREE.BufferGeometry, number, number, number, THREE.Material][] = [
+    [tree("spruce", !slow), 44, 12, 73, foliage],
+    [tree("pine", !slow), 24, 12, 73, foliage],
+    [tree("bush", !slow), 86, 5, 16, foliage],
+    [meadowClump(), slow ? 350 : 1200, 3.3, 4, grass],
   ];
-  const planted: Planted[] = kinds.map(([geometry, count]) => {
-    const mesh = new THREE.InstancedMesh(geometry, foliage, count);
-    mesh.castShadow = true;
+  const dummy = new THREE.Object3D();
+  const planted = kinds.map(([geometry, count, offset, spread, material]) => {
+    const verge = material === grass;
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    mesh.castShadow = !verge;
     mesh.frustumCulled = false;
-    const spots = Array.from({ length: count }, () => {
+    for (let i = 0; i < count; i++) {
       const side = random() < 0.5 ? -1 : 1;
-      return { x: side * (6.5 + random() ** 1.7 * 70), z: -BEHIND + random() * SPAN, scale: 0.7 + random() * 0.8, turn: random() * Math.PI * 2 };
-    });
-    for (let i = 0; i < count; i++) mesh.setColorAt(i, new THREE.Color().setScalar(0.8 + random() * 0.35));
+      dummy.position.set(side * (offset + random() * spread), 0, -BEHIND + random() * SPAN);
+      dummy.scale.setScalar(0.7 + random() * 0.8);
+      dummy.rotation.set(0, random() * Math.PI * 2, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    const tint = new THREE.Color(verge ? 0x829342 : 0xffffff);
+    for (let i = 0; i < count; i++) mesh.setColorAt(i, leafTint(0.76 + random() * 0.52, random() * 2 - 1).multiply(tint));
     scene.add(mesh);
-    return { mesh, spots };
+    return mesh;
   });
 
   const cyclist = new Cyclist(slow);
   scene.add(cyclist.group);
 
-  const dummy = new THREE.Object3D();
+  // Recycle only plants that pass behind the camera. Matrix element 14 is Z.
   const place = (travelled: number) => {
-    for (const { mesh, spots } of planted) {
-      spots.forEach((spot, i) => {
-        const z = travelled - BEHIND + ((((spot.z + BEHIND - travelled) % SPAN) + SPAN) % SPAN);
-        dummy.position.set(spot.x, 0, z);
-        dummy.rotation.set(0, spot.turn, 0);
-        dummy.scale.setScalar(spot.scale);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of planted) {
+      const matrices = mesh.instanceMatrix;
+      for (let i = 0; i < mesh.count; i++) {
+        const z = i * 16 + 14;
+        if (matrices.array[z] >= travelled - BEHIND) continue;
+        matrices.array[z] += SPAN;
+        matrices.addUpdateRange(z, 1);
+        matrices.needsUpdate = true;
+      }
     }
   };
 
@@ -159,10 +165,15 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     if (!width || !height) return;
     renderer.setSize(width, height);
     camera.aspect = width / height;
-    camera.fov = width / height < 1 ? 50 : 36;
+    camera.fov = width < 900 ? 52 : 34;
+    // Keep the rider clear of the title throughout the tracking shot.
+    camera.setViewOffset(width, height, width >= 900 ? -width * 0.21 : 0, width < 900 ? -height * 0.15 : 0, width, height);
     camera.updateProjectionMatrix();
   };
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => {
+    resize();
+    if (still) render(0);
+  });
   observer.observe(container);
   resize();
 
@@ -180,15 +191,11 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     posts.position.z = Math.floor(travelled / POST) * POST;
     place(travelled);
 
-    const angle = 1.35 + Math.sin(time * 0.11) * 1.05;
-    const reach = 4.1 + Math.sin(time * 0.07) * 0.7;
+    const angle = 0.78 + Math.sin(time * 0.15) * 0.46;
+    const reach = 3.72 + Math.sin(time * 0.12) * 0.24;
     const rider = cyclist.group.position;
-    camera.position.set(rider.x + Math.sin(angle) * reach, 1.15 + Math.sin(time * 0.17) * 0.35, rider.z - Math.cos(angle) * reach);
-    camera.lookAt(rider.x, 0.95, rider.z + 0.5);
-    if (camera.aspect > 1.2) {
-      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
-      camera.lookAt(rider.x - right.x * 1.5, 1.05, rider.z + 0.5 - right.z * 1.5);
-    }
+    camera.position.set(rider.x + Math.sin(angle) * reach, 0.84 + Math.sin(time * 0.17) * 0.16, rider.z - Math.cos(angle) * reach);
+    camera.lookAt(rider.x, 0.87, rider.z + 0.08);
     backdrop.position.copy(camera.position);
     sun.position.copy(rider).addScaledVector(SUN, 70);
     sun.target.position.copy(rider);
@@ -196,12 +203,19 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   };
 
   render(0);
-  const stop = still ? () => undefined : frameLoop((seconds) => render(seconds));
+  let elapsed = 0;
+  const stop = still ? () => undefined : frameLoop((seconds) => {
+    elapsed += seconds;
+    if (slow && elapsed < 1 / 24) return;
+    render(elapsed);
+    elapsed = 0;
+  });
 
   return () => {
     stop();
     stopped = true;
     observer.disconnect();
+    planted.forEach((mesh) => mesh.dispose());
     cyclist.dispose();
     scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
@@ -213,6 +227,6 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     releasePictures();
     picture.dispose();
     reflections.dispose();
-    release(renderer, slow);
+    release(renderer, softwareRenderer(rendererName()));
   };
 }

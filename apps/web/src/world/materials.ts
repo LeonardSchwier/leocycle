@@ -51,14 +51,19 @@ const uniforms = Object.fromEntries(
   }),
 ) as Record<string, { value: THREE.Texture | THREE.Vector3 }>;
 
+const placeholders = Object.fromEntries(Object.entries(uniforms).map(([key, uniform]) => [key, uniform.value]));
 let loaded: THREE.Texture[] = [];
 
-export function loadPictures(anisotropy: number): () => void {
+export function loadPictures(anisotropy: number, fine: boolean, pictures = Object.keys(PICTURES) as Picture[]): () => void {
   if (loaded.length) return () => undefined;
   const loader = new THREE.TextureLoader();
-  for (const name of Object.keys(PICTURES) as Picture[]) {
+  const textures = loaded;
+  for (const name of pictures) {
     for (const part of ["colour", "surface"] as const) {
+      // Low uses the neutral roughness texel and skips seven 1024² surface maps.
+      if (!fine && part === "surface") continue;
       const texture = loader.load(PICTURES[name][part], () => {
+        if (loaded !== textures) return;
         uniforms[`${name}${part === "colour" ? "Colour" : "Surface"}`].value = texture;
       });
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -68,7 +73,9 @@ export function loadPictures(anisotropy: number): () => void {
     }
   }
   return () => {
-    loaded.forEach((texture) => texture.dispose());
+    if (loaded !== textures) return;
+    for (const [key, uniform] of Object.entries(uniforms)) uniform.value = placeholders[key];
+    textures.forEach((texture) => texture.dispose());
     loaded = [];
   };
 }
@@ -110,7 +117,7 @@ float macro = texture2D(detailSmooth, spot / 211.0).r;
 float middle = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * spot / 31.0).r;
 vec3 up = normalize(vWorldNormal);
 float water = 1.0 - vSoil.w;
-float rocky = clamp(vSoil.z + smoothstep(0.84, 0.6, up.y), 0.0, 1.0) * (1.0 - water);
+float rocky = clamp(vSoil.z + 1.0 - smoothstep(0.6, 0.84, up.y), 0.0, 1.0) * (1.0 - water);
 float bare = clamp(vSoil.y, 0.0, 1.0) * (1.0 - rocky);
 float green = max(1.0 - rocky - bare - water, 0.0);
 vec3 weights = pow(abs(up), vec3(4.0));
@@ -155,7 +162,9 @@ vec2 spot = vWorld.xz;
 float patches = texture2D(detailSmooth, spot / 47.0).r;
 float stains = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * spot / 9.0).r;
 float across = abs(vRoad.x);
-float tracks = exp(-pow((across - 0.85) / 0.32, 2.0)) + exp(-pow((across - 2.35) / 0.32, 2.0));
+// Polished wheel paths wander slightly with the coarse asphalt patches.
+vec2 lanes = (across + 0.22 * (patches - 0.5) - vec2(0.85, 2.35)) / 0.31;
+float tracks = dot(exp(-lanes * lanes), vec2(1.0));
 vec3 asphalt = texture2D(asphaltColour, spot / 3.1).rgb;
 #ifdef FINE
 asphalt = mix(asphalt, texture2D(asphaltColour, mat2(0.6, 0.8, -0.8, 0.6) * spot / 7.7).rgb, smoothstep(0.3, 0.7, patches));
@@ -164,9 +173,12 @@ asphalt /= asphaltMean;
 vec3 feel = texture2D(asphaltSurface, spot / 3.1).rgb;
 float paint = smoothstep(0.35, 0.6, dot(diffuseColor.rgb, vec3(0.33)));
 diffuseColor.rgb *= mix(asphalt, mix(vec3(1.0), asphalt, 0.35), paint);
-diffuseColor.rgb *= mix(0.84, 1.1, patches) * (1.0 - tracks * 0.12 * (1.0 - paint));
+diffuseColor.rgb *= mix(0.84, 1.1, patches) * (1.0 - tracks * 0.23 * (1.0 - paint));
 float damp = smoothstep(0.62, 0.8, stains) * smoothstep(0.4, 0.7, patches);
-diffuseColor.rgb *= 1.0 - damp * 0.25;`,
+float grit = smoothstep(2.58, 3.32, across + 0.32 * (stains - 0.5));
+float chip = smoothstep(0.88, 1.7, asphalt.r) * smoothstep(0.4, 0.7, stains);
+diffuseColor.rgb *= 1.0 - damp * 0.25 - paint * chip * 0.48;
+diffuseColor.rgb += vec3(0.065, 0.042, 0.021) * grit * (1.0 - paint) * asphalt;`,
   wall: `
 vec3 facing = normalize(vWorldNormal);
 vec2 level = facing.xz + vec2(0.0001, 0.0);
@@ -263,7 +275,7 @@ const ROUGH = {
 roughnessFactor = clamp(0.25 + (grassFeel.b * green + gravelFeel.b * bare) * 0.9 + rocky * 0.75, 0.3, 1.0);
 roughnessFactor = mix(roughnessFactor, 0.06, water);`,
   road: `
-roughnessFactor = clamp(0.5 + feel.b * 0.5 - tracks * 0.12 * (1.0 - paint), 0.45, 1.0);
+roughnessFactor = clamp(0.5 + feel.b * 0.5 - tracks * 0.23 * (1.0 - paint), 0.45, 1.0);
 roughnessFactor = mix(roughnessFactor, 0.28, damp);
 roughnessFactor = mix(roughnessFactor, 0.55, paint);`,
   wall: `
@@ -309,7 +321,9 @@ float backlit = pow(max(dot(normalize(-vViewPosition), normalize((viewMatrix * v
       "#include <lights_fragment_end>",
       `#include <lights_fragment_end>
 #ifdef USE_MAP
-reflectedLight.indirectDiffuse += diffuseColor.rgb * backlit * 0.6;
+// Transmitted sunlight warms thin leaves while shaded crowns retain sky fill.
+float leaf = smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r);
+reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(0.17, 0.23, 0.29) + backlit * vec3(1.45, 1.05, 0.45) * leaf);
 #endif`,
     );
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float wind;").replace(

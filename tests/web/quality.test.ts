@@ -1,9 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { Texture, TextureLoader } from "three";
+import { loadPictures } from "../../apps/web/src/world/materials";
+import { describe, expect, it, vi } from "vitest";
 import { canvasRatio, dropFinish, nextDetail } from "../../apps/web/src/world/detail";
 import { BLOOM, GRADE, PRESENT, SHADE } from "../../apps/web/src/world/post";
-import { QUALITY, sharpest } from "../../apps/web/src/world/world";
+import { QUALITY, rideQuality, sharpest } from "../../apps/web/src/world/world";
 
 describe("graphics quality", () => {
+  it("loads colour maps alone on Low and releases them before a full-detail ride", () => {
+    const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation(() => new Texture());
+    try {
+      const release = loadPictures(4, false);
+      const urls = load.mock.calls.map(([url]) => url);
+      release();
+      expect(urls).toHaveLength(7);
+      expect(urls.every((url) => url.includes("-colour.webp"))).toBe(true);
+      load.mockClear();
+      const finish = loadPictures(16, true);
+      finish();
+      expect(load).toHaveBeenCalledTimes(14);
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  it("starts integrated laptops on Low before allocating the first frame", () => {
+    const laptop = { deviceMemory: 8, hardwareConcurrency: 12 };
+    const intel = "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-U), OpenGL ES 3.2)";
+    expect(rideQuality("auto", intel, laptop)).toBe("low");
+    expect(rideQuality("auto", intel, { hardwareConcurrency: 16 })).toBe("low");
+    expect(rideQuality("auto", "", laptop)).toBe("low");
+    expect(rideQuality("auto", "", { hardwareConcurrency: 8 })).toBe("low");
+    expect(rideQuality("balanced", intel, laptop)).toBe("balanced");
+    expect(rideQuality("high", "llvmpipe", laptop)).toBe("low");
+    expect(QUALITY.low.shadow).toBe(0);
+    expect(sharpest(QUALITY.low, 2, 1920 * 1200)).toBe(0.75);
+  });
+
+  it("does not mistake the memory reporting cap alone for a small laptop", () => {
+    expect(rideQuality("auto", "NVIDIA GeForce", { deviceMemory: 8, hardwareConcurrency: 8 })).toBe("auto");
+    expect(rideQuality("auto", "Apple M3", { hardwareConcurrency: 8 })).toBe("auto");
+    expect(rideQuality("auto", "", { deviceMemory: 8, hardwareConcurrency: 24 })).toBe("auto");
+    expect(rideQuality("auto", "NVIDIA GeForce", { deviceMemory: 4 })).toBe("low");
+  });
+
   it("offers automatic quality with sharper shadows and more scenery that holds 30 fps", () => {
     expect(QUALITY.auto.post).toBe(false);
     expect(QUALITY.auto.density).toBeGreaterThan(QUALITY.balanced.density);
