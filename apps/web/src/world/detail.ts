@@ -32,8 +32,6 @@ export interface HardwareHints {
   hardwareConcurrency?: number;
 }
 
-// Browser memory hints may be absent or capped at 8 even on a workstation.
-// Identify integrated Intel graphics directly, including Mesa on the Framework.
 export function limitedHardware(name: string, hints: HardwareHints = navigator): boolean {
   const { deviceMemory, hardwareConcurrency } = hints;
   if (softwareRenderer(name) || (deviceMemory !== undefined && deviceMemory < 8)) return true;

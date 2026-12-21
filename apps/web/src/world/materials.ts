@@ -60,7 +60,6 @@ export function loadPictures(anisotropy: number, fine: boolean, pictures = Objec
   const textures = loaded;
   for (const name of pictures) {
     for (const part of ["colour", "surface"] as const) {
-      // Low uses the neutral roughness texel and skips seven 1024² surface maps.
       if (!fine && part === "surface") continue;
       const texture = loader.load(PICTURES[name][part], () => {
         if (loaded !== textures) return;
@@ -162,7 +161,6 @@ vec2 spot = vWorld.xz;
 float patches = texture2D(detailSmooth, spot / 47.0).r;
 float stains = texture2D(detailSmooth, mat2(0.8, -0.6, 0.6, 0.8) * spot / 9.0).r;
 float across = abs(vRoad.x);
-// Polished wheel paths wander slightly with the coarse asphalt patches.
 vec2 lanes = (across + 0.22 * (patches - 0.5) - vec2(0.85, 2.35)) / 0.31;
 float tracks = dot(exp(-lanes * lanes), vec2(1.0));
 vec3 asphalt = texture2D(asphaltColour, spot / 3.1).rgb;
@@ -321,7 +319,6 @@ float backlit = pow(max(dot(normalize(-vViewPosition), normalize((viewMatrix * v
       "#include <lights_fragment_end>",
       `#include <lights_fragment_end>
 #ifdef USE_MAP
-// Transmitted sunlight warms thin leaves while shaded crowns retain sky fill.
 float leaf = smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r);
 reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(0.17, 0.23, 0.29) + backlit * vec3(1.45, 1.05, 0.45) * leaf);
 #endif`,

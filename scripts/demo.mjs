@@ -29,7 +29,6 @@ try {
 
   const context = await browser.newContext({ baseURL: BASE, viewport: SIZE, colorScheme: "light", recordVideo: { dir: raw, size: SIZE } });
   const page = await context.newPage();
-  // Cut out navigation and shader compilation. Each clip starts on a ready page.
   const started = performance.now();
   const elapsed = () => (performance.now() - started) / 1000;
   const clips = [];

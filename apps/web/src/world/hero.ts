@@ -13,7 +13,6 @@ import { grain } from "./texture";
 
 const SPEED = 9.5;
 const CADENCE = 88;
-// Film from across the centre line so the camera stays inside both verges.
 const LANE = -1.5;
 const BEHIND = 50;
 const AHEAD = 230;
@@ -146,7 +145,6 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
   const cyclist = new Cyclist(slow);
   scene.add(cyclist.group);
 
-  // Recycle only plants that pass behind the camera. Matrix element 14 is Z.
   const place = (travelled: number) => {
     for (const mesh of planted) {
       const matrices = mesh.instanceMatrix;
@@ -166,7 +164,6 @@ export function startHero(container: HTMLElement, still: boolean): () => void {
     renderer.setSize(width, height);
     camera.aspect = width / height;
     camera.fov = width < 900 ? 52 : 34;
-    // Keep the rider clear of the title throughout the tracking shot.
     camera.setViewOffset(width, height, width >= 900 ? -width * 0.21 : 0, width < 900 ? -height * 0.15 : 0, width, height);
     camera.updateProjectionMatrix();
   };
