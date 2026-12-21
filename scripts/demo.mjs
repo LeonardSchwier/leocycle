@@ -1,4 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import { performance } from "node:perf_hooks";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,29 +29,36 @@ try {
 
   const context = await browser.newContext({ baseURL: BASE, viewport: SIZE, colorScheme: "light", recordVideo: { dir: raw, size: SIZE } });
   const page = await context.newPage();
+  const started = performance.now();
+  const elapsed = () => (performance.now() - started) / 1000;
+  const clips = [];
+  const keep = (from) => clips.push(`between(t,${from},${elapsed()})`);
   const scene = page.locator(".scene");
-  const time = page.locator(".metric").filter({ has: page.getByText("Time", { exact: true }) }).locator(".metric-value");
   const browse = async () => {
+    const from = elapsed() + 0.2;
     for (const delta of [0, 160, -160, 1]) {
       await page.waitForTimeout(900);
       await page.mouse.wheel(0, delta);
     }
+    keep(from);
   };
-  const until = (second) => expect(time).toHaveText(new RegExp(`00:00:${String(second).padStart(2, "0")}`), { timeout: 60_000 });
   const camera = (preferred_camera) => send("PUT", "/api/profile/camera", { preferred_camera });
 
   const ride = async (body, seconds, during) => {
     await send("POST", "/api/ride/start", body);
     await page.goto("/ride");
     await expect(scene).toHaveAttribute("data-fps", /\d+/, { timeout: 60_000 });
+    const from = elapsed();
     if (during) await during();
-    await until(seconds);
+    await page.waitForTimeout(Math.max(0, seconds - (elapsed() - from)) * 1000);
+    keep(from);
+    console.log(body.route_id, await scene.getAttribute("data-quality"), await scene.getAttribute("data-fps"), "fps at clip end");
     await send("POST", "/api/ride/discard", {});
   };
 
   await camera("third");
   await ride({ route_id: "sa-calobra", start_m: 300 }, 12, async () => {
-    await until(7);
+    await page.waitForTimeout(7000);
     await page.getByRole("button", { name: "First Person" }).click();
   });
   await camera("third");
@@ -76,9 +85,12 @@ try {
   const source = await video.path();
   fs.mkdirSync(OUT, { recursive: true });
   const ffmpeg = (...args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", source, ...args]);
-  ffmpeg("-c:v", "libx264", "-crf", "31", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "leocycle-demo.mp4"));
-  ffmpeg("-vf", "fps=8,scale=760:-1:flags=lanczos", "-c:v", "libwebp_anim", "-q:v", "45", "-compression_level", "6", "-loop", "0", "-an", path.join(OUT, "leocycle-demo.webp"));
+  const cut = `select='${clips.join("+")}',setpts=N/FRAME_RATE/TB`;
+  ffmpeg("-vf", cut, "-c:v", "libx264", "-crf", "25", "-maxrate", "1500k", "-bufsize", "3M", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(OUT, "leocycle-demo.mp4"));
+  ffmpeg("-vf", `${cut},fps=8,scale=760:-1:flags=lanczos`, "-c:v", "libwebp_anim", "-q:v", "45", "-compression_level", "6", "-loop", "0", "-an", path.join(OUT, "leocycle-demo.webp"));
 } finally {
   await browser.close();
-  server.kill();
+  if (server.kill()) await once(server, "exit");
+  fs.rmSync(data, { recursive: true, force: true });
+  fs.rmSync(raw, { recursive: true, force: true });
 }

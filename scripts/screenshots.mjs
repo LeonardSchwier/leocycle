@@ -42,7 +42,7 @@ try {
   await page.goto("/");
   await expect(page.locator(".hero-scene canvas")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(4000);
-  await page.screenshot({ path: path.join(OUT, "welcome.jpg"), quality: 88 });
+  await page.screenshot({ path: path.join(OUT, "welcome.jpg"), quality: 90 });
   await page.unroute("**/api/profile");
   await both("dashboard", "/", () => expect(page.getByText("Recent activities")).toBeVisible());
   await both("workouts", "/workouts", () => expect(page.getByRole("heading", { name: "Sweet Spot 3×12" })).toBeVisible());
@@ -57,7 +57,7 @@ try {
     await expect(page.locator(".scene")).toHaveAttribute("data-fps", /\d+/, { timeout: 60_000 });
     const time = page.locator(".metric").filter({ has: page.getByText("Time", { exact: true }) }).locator(".metric-value");
     await expect(time).toHaveText(/00:00:(2\d|3\d|4\d)/, { timeout: 90_000 });
-    await page.screenshot({ path: path.join(OUT, `${name}.jpg`), quality: 88 });
+    await page.screenshot({ path: path.join(OUT, `${name}.jpg`), quality: 90 });
     await post("/api/ride/discard", {});
   };
   await ride("ride-third", { route_id: "muenchen-starnberg", start_m: 12000 }, "third");

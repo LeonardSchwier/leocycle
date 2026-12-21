@@ -13,7 +13,7 @@ const HIP = new THREE.Vector3(0, 0.985, -0.16);
 const NECK = new THREE.Vector3(0, 1.335, 0.29);
 export const JERSEY_LINES = ["LeoCycle", "TEAM"];
 
-const KIT = 0x232a3b;
+const KIT = 0xff5424;
 const BIB = 0x121317;
 const SKIN = 0xc78a68;
 const WHITE = 0xf7f7f4;
@@ -33,8 +33,16 @@ function painted(width: number, height: number, draw: (context: CanvasRenderingC
 
 const jersey = () =>
   painted(1024, 1024, (context) => {
-    context.fillStyle = hex(KIT);
+    const sunset = context.createLinearGradient(0, 0, 0, 860);
+    sunset.addColorStop(0, "#ff9c31");
+    sunset.addColorStop(0.3, hex(KIT));
+    sunset.addColorStop(1, "#b81f36");
+    context.fillStyle = sunset;
     context.fillRect(0, 0, 1024, 1024);
+    context.fillStyle = "#18253b";
+    context.fillRect(0, 245, 1024, 246);
+    context.fillStyle = "#fff4d5";
+    for (const y of [224, 505, 537]) context.fillRect(0, y, 1024, 12);
     context.fillStyle = hex(BIB);
     context.fillRect(0, 1024 - 150, 1024, 150);
     context.fillRect(0, 0, 1024, 40);
@@ -60,6 +68,8 @@ const shell = () =>
   painted(512, 256, (context) => {
     context.fillStyle = hex(WHITE);
     context.fillRect(0, 0, 512, 256);
+    context.fillStyle = hex(KIT);
+    context.fillRect(0, 186, 512, 18);
     context.strokeStyle = "#22252b";
     context.lineCap = "round";
     for (let i = 0; i < 12; i++) {
@@ -190,7 +200,7 @@ export class Cyclist {
 
   private buildArms() {
     const { kit, skin, bib, limb: coloured } = this.materials;
-    const upperArm = limb([[0.056, 0], [0.053, 0.25], [0.048, 0.52], [0.046, 0.55], [0.043, 0.6], [0.04, 0.85], [0.035, 1]], (share) => (share < 0.52 ? KIT : share < 0.56 ? WHITE : SKIN), 16);
+    const upperArm = limb([[0.056, 0], [0.053, 0.25], [0.048, 0.52], [0.046, 0.55], [0.043, 0.6], [0.04, 0.85], [0.035, 1]], (share) => (share < 0.41 ? KIT : share < 0.52 ? BIB : share < 0.56 ? WHITE : SKIN), 16);
     const forearm = limb([[0.034, 0], [0.039, 0.22], [0.034, 0.55], [0.025, 0.9], [0.023, 1]], () => SKIN, 14);
     const joint = new THREE.SphereGeometry(0.034, 12, 8);
     for (const side of [-1, 1]) {

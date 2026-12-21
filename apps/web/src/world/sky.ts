@@ -3,13 +3,13 @@ import skyUrl from "./assets/sky.webp";
 
 export const HORIZON = 0xd3e4f0;
 export const SUN = new THREE.Vector3(0.5547, 0.7415, 0.3775).normalize();
-export const SUN_COLOUR = new THREE.Color(1, 0.96, 0.88);
+export const SUN_COLOUR = new THREE.Color(1, 0.91, 0.76);
 export const DAYLIGHT = {
   sky: 2.6,
   sun: 6,
-  ambient: 0.6,
-  exposure: 0.72,
-  horizon: new THREE.Color(0.129, 0.138, 0.168).multiplyScalar(2.6 * 1.18),
+  ambient: 0.84,
+  exposure: 0.82,
+  horizon: new THREE.Color(0.17, 0.21, 0.26).multiplyScalar(2.6 * 1.18),
   lowest: THREE.MathUtils.degToRad(-10),
 };
 const RADIUS = 2600;
@@ -72,7 +72,7 @@ void main() {
   float elevation = asin(clamp(direction.y, -1.0, 1.0));
   vec2 uv = vec2(atan(direction.z, direction.x) * 0.15915494 + 0.5, clamp((elevation - lowest) / (1.5707963 - lowest), 0.002, 0.998));
   vec3 colour = texture2D(picture, uv).rgb * intensity;
-  colour = mix(colour, haze, smoothstep(0.05, -0.02, direction.y) * 0.85);
+  colour = mix(colour, haze, (1.0 - smoothstep(-0.02, 0.09, direction.y)) * 0.85);
   float toward = max(dot(direction, sun), 0.0);
   colour += sunColour * (smoothstep(0.99996, 0.99999, toward) * sunDisc + pow(toward, 400.0) * 1.5 + pow(toward, 24.0) * 0.12) * intensity;
   gl_FragColor = vec4(colour, 1.0);

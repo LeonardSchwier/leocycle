@@ -27,6 +27,19 @@ export function softwareRenderer(name: string): boolean {
   return /swiftshader|llvmpipe|softpipe|software/i.test(name);
 }
 
+export interface HardwareHints {
+  deviceMemory?: number;
+  hardwareConcurrency?: number;
+}
+
+export function limitedHardware(name: string, hints: HardwareHints = navigator): boolean {
+  const { deviceMemory, hardwareConcurrency } = hints;
+  if (softwareRenderer(name) || (deviceMemory !== undefined && deviceMemory < 8)) return true;
+  if (/intel/i.test(name) && !/\barc\b|nvidia|radeon/i.test(name)) return true;
+  if (/nvidia|geforce|apple m|\barc\b|radeon rx/i.test(name)) return false;
+  return (deviceMemory ?? 8) <= 8 && (hardwareConcurrency ?? 1) <= 12;
+}
+
 let probed: string | null = null;
 
 export function rendererName(): string {

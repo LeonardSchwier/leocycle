@@ -41,13 +41,16 @@ void main() {
   float rise = clamp(vPlace.y / height, -1.0, 1.0);
   vec2 spot = vec2(around / 70.0, vPlace.y / 45.0);
   float grain = fbm(spot);
-  float gully = fbm(vec2(around / 22.0, vPlace.y / 240.0));
+  float drift = sin(around / 125.0) * vPlace.y * 0.32;
+  float gully = fbm(vec2((around + drift + grain * 46.0) / 40.0, vPlace.y / 65.0));
   float facing = (fbm(spot + vec2(0.35, 0.0)) - fbm(spot - vec2(0.35, 0.0))) * sign(dot(normalize(vec2(vPlace.x, vPlace.z)).yx * vec2(-1.0, 1.0), sun.xz) + 0.001);
   vec3 colour = body * (0.55 + 0.75 * grain) * (0.75 + 0.5 * gully) * (1.0 + facing * 1.6);
   float line = 0.48 + 0.3 * (fbm(vec2(around / 260.0, 7.0)) - 0.5);
-  float cover = snowy * smoothstep(line, line + 0.06, rise + (gully - 0.5) * 0.3);
-  colour = mix(colour, snow * (0.8 + 0.35 * grain) * (1.0 + facing * 0.8), cover);
-  colour = mix(colour, horizon, clamp(haze + (1.0 - haze) * smoothstep(0.45, -0.2, rise) * 0.75, 0.0, 1.0));
+  float ridge = abs(gully - 0.5) + 0.45 * abs(grain - 0.5);
+  float cover = snowy * smoothstep(line, line + 0.17, rise + 0.06 - ridge * 0.82);
+  colour *= mix(vec3(0.48, 0.61, 0.82), vec3(1.32, 1.19, 1.03), smoothstep(-0.2, 0.2, facing));
+  colour = mix(colour, snow * (0.46 + 0.64 * grain) * (1.0 + facing * 1.35), cover);
+  colour = mix(colour, horizon, clamp(haze + (1.0 - haze) * (1.0 - smoothstep(-0.2, 0.45, rise)) * 0.75, 0.0, 1.0));
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -55,15 +58,15 @@ void main() {
 
 export function mountains(seed: number, radius: number, height: number, colour: number, haze: number, snowy = 0, white = 0xeef3f8): THREE.Mesh {
   const random = seeded(seed);
-  const segments = 360;
+  const segments = 1024;
   const geometry = new THREE.CylinderGeometry(radius, radius, 1, segments, 1, true);
   const positions = geometry.getAttribute("position");
   const phases = Array.from({ length: 5 }, () => random() * Math.PI * 2);
   const jitter = Array.from({ length: segments }, () => random());
   const peaks = Array.from({ length: segments }, (_, i) => {
     const angle = (i / segments) * Math.PI * 2;
-    const shape = [1, 2.3, 5.1, 11.7, 23.3].reduce((sum, frequency, k) => sum + Math.abs(Math.sin(angle * frequency * 1.7 + phases[k])) / (k + 1) ** 1.25, 0);
-    return height * Math.max(0.12, 0.2 + 0.42 * shape + 0.06 * jitter[i]);
+    const shape = [1, 2, 5, 12, 23].reduce((sum, frequency, k) => sum + Math.abs(Math.sin(angle * frequency * 2 + phases[k])) / (k + 1) ** 1.25, 0);
+    return height * Math.max(0.12, 0.2 + 0.42 * shape + 0.034 * jitter[i]);
   });
   for (let i = 0; i < positions.count; i++) {
     const column = (i % (segments + 1)) % segments;

@@ -168,7 +168,7 @@ export function patchiness(x: number, z: number): number {
 
 export function leafTint(brightness: number, hue: number): THREE.Color {
   const shift = Math.max(-1, Math.min(1, hue));
-  return new THREE.Color(brightness * (1 + 0.1 * shift), brightness * (1 + 0.02 * shift), brightness * (0.96 - 0.14 * shift));
+  return new THREE.Color(brightness * (1.14 + 0.26 * shift), brightness * (1 + 0.02 * shift), brightness * (1.02 - 0.23 * shift));
 }
 
 export type Foliage = "pine" | "spruce" | "oak" | "olive" | "scots" | "bush" | "cypress";
@@ -222,7 +222,7 @@ export function tree(kind: Foliage, near: boolean, variant = 0): THREE.BufferGeo
     crown([0, 0.5, 0], [0.95, 0.7, 0.85], 0x4f8238, 37);
     if (near) crown([0.65, 0.35, 0.3], [0.6, 0.5, 0.6], 0x5d913f, 41);
   } else {
-    parts.push(wood(0.38, 0.2, [0, 0, 0], [0.1, 3.4, 0.05], 0x5f4632, near ? 0.55 : 0, near));
+    parts.push(wood(0.31, 0.16, [0, 0, 0], [0.1, 3.4, 0.05], 0x5f4632, near ? 0.8 : 0, near));
     crown([0, 5, 0], [2.3, 2, 2.3], 0x4b8636, 43);
     crown([1.4, 4, 0.5], [1.5, 1.3, 1.5], 0x57923c, 47);
     if (near) {
