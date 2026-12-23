@@ -1,10 +1,10 @@
-# Security policy
+# leocycle security policy
 
 ## Reporting a vulnerability
 
 **Keep vulnerability details private.** Please leave them out of public issues, comments and pull requests.
 
-[Request a private reporting channel](https://github.com/LeonardSchwier/leocycle/issues/new?title=Security%20contact%20request&body=Please%20provide%20a%20private%20channel%20for%20a%20security%20report.). The issue is public. Use the title “Security contact request” and include only this message in the body.
+[Request a private reporting channel](https://github.com/LeonardSchwier/leocycle/issues/new?title=Security%20contact%20request&body=Please%20provide%20a%20private%20channel%20for%20a%20security%20report.). This opens a **public issue**. Leave out attachments and logs. Use the title “Security contact request” and include only this message in the body.
 
 > Please provide a private channel for a security report.
 
