@@ -130,6 +130,13 @@ describe("one-way road path", () => {
     expect(path.tangent(0).length()).toBeCloseTo(1, 5);
   });
 
+  it("lets the camera look on along the road past the finish", () => {
+    const [end, ahead] = [path.pose(995, 1.4), path.pose(995 + 7, 1.4)];
+    expect(ahead.distanceTo(end)).toBeCloseTo(7, 3);
+    expect(ahead.clone().sub(end).normalize().dot(path.tangent(995))).toBeCloseTo(1, 5);
+    expect(path.pose(-6, 1.4).distanceTo(path.pose(0, 1.4))).toBeCloseTo(6, 3);
+  });
+
   it("streams scenery chunks without wrapping to the other end", () => {
     const scene = new THREE.Scene();
     const streamer = new ChunkStreamer(scene, path, new SceneryKit(), { ahead: 750, density: 0.3, shadows: false });

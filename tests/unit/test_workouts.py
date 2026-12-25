@@ -102,6 +102,10 @@ def test_fit_workout_import_with_watts_percent_zone_and_repeat():
         (b"[COURSE HEADER]\nMINUTES HEARTRATE\n[END COURSE HEADER]\n", "a.erg", "MINUTES"),
         (ERG.replace(b"5\t200", b"1\t200"), "a.erg", "backwards"),
         (b"x", "a.txt", "Supported formats"),
+        (b'<workout_file><workout><IntervalsT Repeat="inf" OnDuration="60" OffDuration="60" OnPower="1" OffPower="0.5"/></workout></workout_file>', "a.zwo", "not a number"),
+        (b'<workout_file><workout><SteadyState Duration="nan" Power="0.8"/></workout></workout_file>', "a.zwo", "not a number"),
+        (ERG.replace(b"5\t200", b"nan\t200"), "a.erg", "expected two numbers"),
+        (ERG.replace(b"5\t200", b"5\tinf"), "a.erg", "expected two numbers"),
     ],
 )
 def test_invalid_files_are_rejected_with_a_readable_message(data, name, message):

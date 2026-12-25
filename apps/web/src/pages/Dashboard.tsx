@@ -4,7 +4,7 @@ import type { Activity, Dashboard as Data, DeviceKind } from "../api/types";
 import { AchievementsCard, LevelCard } from "../components/Progress";
 import { Dot, Loading, Page, Stat } from "../components/ui";
 import { useLive, useResource } from "../hooks/effects";
-import { clock, date, distance, distanceUnit, number } from "../lib/format";
+import { clock, date, deviceName, distance, distanceUnit, number } from "../lib/format";
 import { router } from "../lib/router";
 import { t } from "../i18n";
 
@@ -61,7 +61,7 @@ export function Dashboard() {
             {devices && Object.entries(devices).map(([kind, status]) => (
               <p key={kind} className="device-line">
                 <Dot state={status.state} /> <strong>{t.devices[kind as DeviceKind]}</strong>
-                <span className="muted">{status.name ?? t.states[status.state]}</span>
+                <span className="muted">{deviceName(status.device_id, status.name) ?? t.states[status.state]}</span>
               </p>
             ))}
             <button onClick={() => router.go("/devices")}>{t.dashboard.manage}</button>

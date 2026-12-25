@@ -46,3 +46,10 @@ export function parseDuration(text: string): number | null {
   if (!match) return null;
   return match[2] === undefined ? Number(match[1]) * 60 : Number(match[1]) * 60 + Number(match[2]);
 }
+
+const SIMULATED = { "sim:trainer": "trainer", "sim:power": "power", "sim:heart": "heart" } as const;
+
+export function deviceName(id: string | null | undefined, name: string | null | undefined): string | null {
+  const simulated = SIMULATED[(id ?? "") as keyof typeof SIMULATED];
+  return simulated ? t.demo.devices[simulated] : (name ?? null);
+}
