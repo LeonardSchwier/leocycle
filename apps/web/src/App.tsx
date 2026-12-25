@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { api } from "./api/client";
 import type { Activity, Camera, DeviceKind, Profile } from "./api/types";
 import { ProfileForm } from "./components/ProfileForm";
@@ -64,7 +64,7 @@ function Notices() {
   );
 }
 
-function Recovery({ state }: { state: string }) {
+function Recovery({ state, onSettled }: { state: string; onSettled?: () => void }) {
   const { data, reload } = useResource(`recovery:${state}`, () => api<{ activities: Activity[] }>("/api/recovery"));
   const activity = data?.activities[0];
   if (!activity) return null;
@@ -77,6 +77,7 @@ function Recovery({ state }: { state: string }) {
       report(error);
     }
     reload();
+    onSettled?.();
   }
   return (
     <div className="overlay">
@@ -98,6 +99,7 @@ export function App() {
   const { telemetry, devices, online } = useLive();
   const profile = useResource("profile", () => api<{ profile: Profile | null; workout_ftp_watts: number | null }>("/api/profile"));
   const [camera, setCamera] = useState<Camera | null>(null);
+  const [settled, setSettled] = useState(0);
 
   if (!profile.data)
     return (
@@ -136,6 +138,7 @@ export function App() {
     return (
       <>
         <Ride profile={current} onCamera={changeCamera} />
+        {telemetry?.state === "idle" && <Recovery state="idle" />}
         <Notices />
       </>
     );
@@ -163,15 +166,17 @@ export function App() {
           {!online && <span className="error-text">{t.nav.offline}</span>}
         </div>
       </nav>
-      {path === "/free-ride" ? <RoutesPage key="free" title={t.nav.freeRide} />
-        : path === "/world" ? <RoutesPage key="world" title={t.routes.world} />
-        : path === "/workouts" ? <Workouts ftp={current.ftp_watts} assumedFtp={profile.data.workout_ftp_watts} />
-        : detail ? <ActivityDetail id={detail[1]} ftp={current.ftp_watts} onProfileChanged={saved} />
-        : path === "/activities" ? <Activities />
-        : path === "/devices" ? <Devices />
-        : path === "/settings" ? <Settings profile={current} onSaved={saved} />
-        : <Dashboard />}
-      <Recovery state={telemetry?.state ?? "idle"} />
+      <Fragment key={settled}>
+        {path === "/free-ride" ? <RoutesPage key="free" title={t.nav.freeRide} />
+          : path === "/world" ? <RoutesPage key="world" title={t.routes.world} />
+          : path === "/workouts" ? <Workouts ftp={current.ftp_watts} assumedFtp={profile.data.workout_ftp_watts} />
+          : detail ? <ActivityDetail id={detail[1]} ftp={current.ftp_watts} onProfileChanged={saved} />
+          : path === "/activities" ? <Activities />
+          : path === "/devices" ? <Devices />
+          : path === "/settings" ? <Settings profile={current} onSaved={saved} />
+          : <Dashboard />}
+      </Fragment>
+      <Recovery state={telemetry?.state ?? "idle"} onSettled={() => setSettled((count) => count + 1)} />
       <Notices />
     </div>
     </>

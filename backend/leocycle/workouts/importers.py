@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import re
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
@@ -31,9 +32,12 @@ def _attribute(element: ElementTree.Element, name: str, default: float | None = 
             raise InvalidWorkout(tr("<{tag}> is missing the attribute {name}.", tag=element.tag, name=name))
         return default
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError:
-        raise InvalidWorkout(tr("<{tag}>: {name}={raw} is not a number.", tag=element.tag, name=name, raw=repr(raw))) from None
+        value = math.nan
+    if not math.isfinite(value):
+        raise InvalidWorkout(tr("<{tag}>: {name}={raw} is not a number.", tag=element.tag, name=name, raw=repr(raw)))
+    return value
 
 
 def _percent(element: ElementTree.Element, name: str) -> float:
@@ -113,6 +117,8 @@ def parse_erg(data: bytes, filename: str) -> ImportedWorkout:
         elif section == "COURSE DATA":
             try:
                 minutes, watts = (float(part) for part in line.split()[:2])
+                if not (math.isfinite(minutes) and math.isfinite(watts)):
+                    raise ValueError(line)
             except ValueError:
                 raise InvalidWorkout(tr("Line {number}: expected two numbers, found {found}.", number=number, found=repr(line))) from None
             if points and minutes < points[-1][0]:

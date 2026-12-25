@@ -121,8 +121,9 @@ export class RoadPath {
       heading.copy(turn.side).multiplyScalar(curve.dx).addScaledVector(turn.forward, curve.dy).normalize();
       return position.set(position.x - heading.z * lateral, position.y, position.z + heading.x * lateral);
     }
-    this.tangent(distance, heading);
-    return this.offset(distance, lateral, position);
+    const beyond = this.oneWay ? distance - this.clamp(distance) : 0;
+    this.tangent(distance - beyond, heading);
+    return this.offset(distance - beyond, lateral, position).addScaledVector(heading, beyond);
   }
 
   clamp(distance: number): number {

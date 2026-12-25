@@ -3,6 +3,7 @@ import { api, session } from "../api/client";
 import type { DeviceKind, DiscoveredDevice, KnownDevice } from "../api/types";
 import { Dot, Page } from "../components/ui";
 import { useLive, useResource } from "../hooks/effects";
+import { deviceName } from "../lib/format";
 import { report } from "../lib/store";
 import { t } from "../i18n";
 
@@ -53,7 +54,7 @@ export function Devices() {
             return (
               <article key={kind} className="card">
                 <h2><Dot state={status.state} /> {t.devices[kind]}</h2>
-                <p>{status.name ?? remembered?.name ?? t.deviceList.none}</p>
+                <p>{deviceName(status.device_id, status.name) ?? deviceName(remembered?.bluetooth_identifier, remembered?.name) ?? t.deviceList.none}</p>
                 <p className="muted">{t.states[status.state]}</p>
                 {status.capabilities && status.state === "connected" && (
                   <p className="muted">
@@ -84,7 +85,7 @@ export function Devices() {
           {!found.length && <p className="muted">{t.deviceList.empty}</p>}
           {found.map((d) => (
             <div key={d.id} className="row found">
-              <strong>{d.name}</strong>
+              <strong>{deviceName(d.id, d.name)}</strong>
               <span className="muted grow">{d.rssi !== null && `${d.rssi} dBm`}</span>
               {d.kinds.map((kind) =>
                 devices?.[kind].state === "connected" && devices[kind].device_id === d.id ? (
