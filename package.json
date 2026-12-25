@@ -35,7 +35,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "agentic-pdlc": "github:LeonardSchwier/agentic-pdlc#v1.3.1",
     "eslint": "^10.17.0",
     "typescript": "~6.0",
