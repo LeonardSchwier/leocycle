@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { seeded } from "./path";
 
-export const ATLAS = { width: 512, height: 256 };
-export const SOLID: [number, number] = [0.006, 0.012];
-export const BROAD: [number, number, number, number] = [0.03, 0.03, 0.47, 0.97];
-export const NEEDLE: [number, number, number, number] = [0.53, 0.03, 0.97, 0.97];
+export const ATLAS = { width: 512, height: 512 };
+export const SOLID: [number, number] = [0.02, 0.02];
+export const BROAD: [number, number, number, number] = [0.06, 0.015, 0.47, 0.485];
+export const NEEDLE: [number, number, number, number] = [0.53, 0.015, 0.97, 0.485];
+export const FROND: [number, number, number, number] = [0.53, 0.515, 0.97, 0.985];
 
-type Paint = (x: number, y: number, shade: number) => void;
+type Paint = (x: number, y: number, shade: number, warm?: number) => void;
 
-function leaf(paint: Paint, cx: number, cy: number, length: number, angle: number, shade: number) {
+function leaf(paint: Paint, cx: number, cy: number, length: number, angle: number, shade: number, warm = 0) {
   const width = length * 0.42;
   const [c, s] = [Math.cos(angle), Math.sin(angle)];
   const reach = Math.ceil(length / 2 + 1);
@@ -20,7 +21,7 @@ function leaf(paint: Paint, cx: number, cy: number, length: number, angle: numbe
       const edge = Math.sin(Math.PI * (u + 0.5)) ** 0.8 * 0.5;
       if (Math.abs(v) > edge) continue;
       const rib = Math.abs(v) < 0.06 ? 0.82 : 1;
-      paint(Math.round(cx + dx), Math.round(cy + dy), shade * rib * (0.88 + 0.12 * (1 - Math.abs(v) / Math.max(edge, 0.01))));
+      paint(Math.round(cx + dx), Math.round(cy + dy), shade * rib * (0.88 + 0.12 * (1 - Math.abs(v) / Math.max(edge, 0.01))), warm);
     }
   }
 }
@@ -44,13 +45,13 @@ export function leafPixels(): Uint8Array {
   const random = seeded(71);
   const box = (area: [number, number, number, number]): Paint => {
     const [x0, y0, x1, y1] = [area[0] * width, area[1] * height, area[2] * width, area[3] * height];
-    return (x, y, shade) => {
+    return (x, y, shade, warm = 0) => {
       if (x < x0 || y < y0 || x >= x1 || y >= y1) return;
       const value = Math.round(Math.min(Math.max(shade, 0), 1) * 255);
-      pixels.set([value, Math.min(value + 6, 255), Math.max(value - 18, 0), 255], (y * width + x) * 4);
+      pixels.set([Math.min(Math.max(value + warm * 16, 0), 255), Math.min(value + 6, 255), Math.max(value - 18 - warm * 12, 0), 255], (y * width + x) * 4);
     };
   };
-  for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) pixels.set([255, 255, 255, 255], (y * width + x) * 4);
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) pixels.set([255, 255, 255, 255], (y * width + x) * 4);
   const broad = box(BROAD);
   const [bx, by] = [((BROAD[0] + BROAD[2]) / 2) * width, ((BROAD[1] + BROAD[3]) / 2) * height];
   const radius = ((BROAD[2] - BROAD[0]) / 2) * width;
@@ -58,7 +59,7 @@ export function leafPixels(): Uint8Array {
     const away = Math.sqrt(random()) * radius * 0.9;
     const turn = random() * Math.PI * 2;
     const out = away / radius;
-    leaf(broad, bx + Math.cos(turn) * away, by + Math.sin(turn) * away, 16 + random() * 12, turn + (random() - 0.5) * 1.6, (0.5 + 0.5 * out) * (0.72 + 0.28 * random()));
+    leaf(broad, bx + Math.cos(turn) * away, by + Math.sin(turn) * away, 16 + random() * 12, turn + (random() - 0.5) * 1.6, (0.56 + 0.44 * out) * (0.78 + 0.22 * random()), random() * 2 - 1);
   }
   const sprig = box(NEEDLE);
   const [nx, ny] = [((NEEDLE[0] + NEEDLE[2]) / 2) * width, ((NEEDLE[1] + NEEDLE[3]) / 2) * height];
@@ -76,6 +77,29 @@ export function leafPixels(): Uint8Array {
         const angle = turn + side * (0.75 + random() * 0.3);
         const size = 9 + random() * 4;
         needle(sprig, px, py, px + Math.cos(angle) * size, py + Math.sin(angle) * size, 0.95, shade);
+      }
+    }
+  }
+  const frond = box(FROND);
+  const half = ((FROND[2] - FROND[0]) / 2) * width;
+  const [fx, fy0, fy1] = [((FROND[0] + FROND[2]) / 2) * width, FROND[1] * height + 3, FROND[3] * height - 4];
+  needle(frond, fx, fy0, fx, fy1, 2.2, 0.3);
+  for (let t = 0.02; t < 0.97; t += 0.07) {
+    const y = fy0 + (fy1 - fy0) * t;
+    const span = half * 1.12 * Math.min(t / 0.16 + 0.42, 1) * (1 - t) ** 0.75 + 7;
+    for (const side of [-1, 1]) {
+      const lean = 0.8 + 0.2 * t + (random() - 0.5) * 0.2;
+      const long = span * (0.82 + 0.3 * random());
+      const [tx, ty] = [fx + side * Math.sin(lean) * long, Math.min(y + Math.cos(lean) * long, fy1)];
+      needle(frond, fx, y, tx, ty, 1.5, 0.34);
+      for (let along = 0.06; along < 1; along += 4 / Math.max(long, 4)) {
+        const [px, py] = [fx + (tx - fx) * along, y + (ty - y) * along];
+        const shade = (0.5 + 0.45 * along) * (0.84 + 0.16 * random());
+        for (const turn of [-1, 1]) {
+          const angle = Math.atan2(ty - y, tx - fx) + turn * (0.85 + random() * 0.3);
+          const size = 7 + random() * 4;
+          needle(frond, px, py, px + Math.cos(angle) * size, py + Math.sin(angle) * size, 1.15, shade);
+        }
       }
     }
   }
@@ -117,7 +141,7 @@ export function meadowPixels(): Uint8Array {
       const t = k / steps;
       const [x, y] = [base + lean * t * t, tall * t];
       const r = thick * (1 - t * 0.85);
-      const value = Math.round(255 * Math.min((0.4 + 0.6 * t) * tint, 1));
+      const value = Math.round(255 * Math.min((0.55 + 0.45 * t) * tint, 1));
       for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
         const px = Math.round(x + dx);
         const py = Math.round(y);

@@ -4,7 +4,7 @@ import { RoadPath, SEA_DEPTH, seeded } from "./path";
 import { leafTint, meadowClump, patchiness, tree, tuft } from "./foliage";
 import { meadowCard } from "./leaves";
 import { surface, swaying } from "./materials";
-import { grain } from "./texture";
+import { blot, grain } from "./texture";
 
 export const CHUNK_METRES = 250;
 export const MEADOW_METRES = 60;
@@ -35,6 +35,9 @@ export class SceneryKit {
   readonly grass = grain(5, 176, 0.6);
   readonly asphalt = grain(9, 172, 0.15);
   readonly smooth = grain(13, 0, 1);
+  readonly blot = blot();
+  readonly shade = new THREE.MeshBasicMaterial({ color: 0x0a1207, map: this.blot, transparent: true, opacity: 0.5, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  readonly patch = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   readonly solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   readonly foliage = swaying(0.018, 1, true);
   readonly blades = swaying(0.22, 0.04);
@@ -67,7 +70,7 @@ export class SceneryKit {
   readonly bushFar = tree("bush", false);
   readonly tuft = tuft(false);
   readonly flower = tuft(true);
-  readonly meadow = meadowClump();
+  readonly meadow: THREE.BufferGeometry;
   readonly rock = painted([[new THREE.DodecahedronGeometry(1.1, 0).scale(1.4, 0.8, 1.1).translate(0, 0.5, 0), 0x8d8f8c]]);
   readonly bale = painted([[new THREE.CylinderGeometry(0.75, 0.75, 1.2, 12).rotateZ(Math.PI / 2).translate(0, 0.75, 0), 0xd9b45a]]);
   readonly house = painted([
@@ -94,6 +97,7 @@ export class SceneryKit {
   ]);
 
   constructor(readonly fine = true) {
+    this.meadow = meadowClump(fine ? 0.78 : 1);
     for (const part of Object.values(this)) if (part instanceof THREE.Material && part.alphaToCoverage) part.transparent = !fine;
     this.ground = surface("ground", this.smooth, this.grass, { side: THREE.DoubleSide }, fine);
     this.road = surface("road", this.smooth, this.asphalt, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 }, fine);

@@ -121,6 +121,7 @@ export class World {
   private settled = false;
   private software = softwareRenderer(rendererName());
   private cyclist = new Cyclist(this.software);
+  private shade: THREE.Mesh;
 
   constructor(
     private container: HTMLElement,
@@ -181,11 +182,14 @@ export class World {
     if (!options.scenery) this.backdrop.add(mountains(route.seed + 1, 1900, 330, 0x7d8a96, 0.5, 1), mountains(route.seed + 2, 1500, 140, 0x5d6a58, 0.3));
     else {
       const { peaks, treeline } = themeFor(options.scenery.theme);
-      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.rock, 0.45, 1, peaks.snow), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock, 0.3, 0.4));
+      if (peaks) this.backdrop.add(mountains(route.seed + 1, 1900, 260 * peaks.height, peaks.rock, 0.34, 1, peaks.snow), mountains(route.seed + 2, 1750, 150 * peaks.height, peaks.rock, 0.24, 0.4));
       if (treeline !== null) this.backdrop.add(mountains(route.seed + 3, 1500, 24, treeline, 0.45));
     }
     this.floor = new THREE.Mesh(new THREE.CircleGeometry(1400, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5f8a42, roughness: 1 }));
-    this.scene.add(this.backdrop, startArch(this.path), this.cyclist.group);
+    this.shade = new THREE.Mesh(this.kit.patch, this.kit.shade);
+    this.shade.scale.set(0.42, 1, 1.1);
+    this.shade.renderOrder = 1;
+    this.scene.add(this.backdrop, startArch(this.path), this.cyclist.group, this.shade);
     const detail = { ahead: this.quality.ahead, density: this.quality.density, shadows: this.quality.shadow > 0 };
     if (options.scenery) {
       this.real = new RealScenery(this.scene, { ...options.scenery, road: level(options.scenery.road, route) }, this.kit, detail);
@@ -280,6 +284,9 @@ export class World {
     this.cyclist.group.position.y += this.real ? 0.05 : 0.02;
     this.cyclist.group.lookAt(here.clone().add(ahead));
     this.cyclist.group.rotateZ(-this.lean);
+    this.shade.visible = !this.sun.castShadow;
+    this.shade.position.copy(here).addScaledVector(SUN, -0.32).setY(here.y + (this.real ? 0.11 : 0.07));
+    this.shade.lookAt(this.shade.position.clone().add(ahead));
     this.posture = settle(this.posture, { speed, grade: motion.grade ?? 0, power: motion.moving ? (motion.power ?? 0) : 0 }, seconds);
     this.cyclist.animate(seconds, speed, motion.moving ? motion.cadence : 0, this.posture.now);
     this.cyclist.group.updateMatrixWorld(true);

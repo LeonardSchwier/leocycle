@@ -41,7 +41,7 @@ Documentation: [specification](docs/SPEC.md) · [progress against the specificat
 
 - Free ride on real roads built from map and elevation data: **Sa Calobra**, **Esporles** and **Génova** on Mallorca, **Berlin** around the Brandenburg Gate, a **middle distance** course at Erkner, a **long distance** lap around Roth and Hilpoltstein, the **Hamburg City Classic** from the city centre into the countryside, **Munich to Lake Starnberg** and the **Kesselberg** loop from Kochel over the Walchensee and the Jachenau, and the four one-way stages of the **Transalp** from Munich over the Achenpass and the Brenner to Riva del Garda, each with the look of its region
 - Five invented routes and reproducible random loops; first and third person, automatic steering, smooth U-turns at the ends of out-and-back routes
-- A photographed sky that also lights the scene, textured asphalt, grass, gravel and rock, varied trees with an understory, weathered houses with sills, gutters and downpipes in regional styles (Alpine chalets, Franconian half-timbering), a dense grass verge, guard rails, delineator posts and street lamps along the road, soft contact shading, crisp shadows and a supersampled, sharpened picture, and haze in the distance; a rider whose position follows speed and gradient, from upright on climbs to a tuck when fast and out of the saddle on steep ramps; all bundled for offline use; graphics quality Automatic (default), Low, Balanced or High
+- A photographed sky that also lights the scene, textured asphalt, grass, gravel and rock, varied trees with an understory, spruces with drooping branches, weathered houses with sills, gutters and downpipes in regional styles (Alpine chalets, Franconian half-timbering), a dense grass verge, guard rails, delineator posts and street lamps along the road, soft contact shading, crisp shadows and a supersampled, sharpened picture, and haze in the distance; a rider whose position follows speed and gradient, from upright on climbs to a tuck when fast and out of the saddle on steep ramps; all bundled for offline use; graphics quality Automatic (default), Low, Balanced or High
 - Physics from power, weight, gradient, rolling and air resistance; smoothed, rate-limited gradient commands to the trainer
 - Workouts: editor, ZWO, ERG/MRC and FIT workout import, eighteen built in, ERG mode regulated by the external power meter
 - Recording once per second to SQLite, recovery after a crash, FIT activity export checked with the Garmin FIT SDK, never any GPS data
@@ -76,7 +76,7 @@ npm run desktop                 # or: npm run desktop:build
 
 ### Riding on an 8 GB laptop
 
-Leave **Graphics quality** on **Automatic**. On integrated Intel graphics, LeoCycle starts in Low at 75% of the window width and height, with fewer trees, a shorter view distance and no shadow maps or post-processing. The setup scene also reduces detail. If the browser hides hardware information and the ride feels slow, select **Low** in Settings.
+Leave **Graphics quality** on **Automatic**. On integrated Intel graphics, LeoCycle starts in Low at 75% of the window width and height, with fewer trees, a shorter view distance and no shadow maps or post-processing; soft blots of shade under the rider and the trees stand in for the shadows. The setup scene also reduces detail. If the browser hides hardware information and the ride feels slow, select **Low** in Settings.
 
 ### Measure performance
 

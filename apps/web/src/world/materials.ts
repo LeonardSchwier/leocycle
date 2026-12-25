@@ -150,11 +150,12 @@ vec3 tone = grassTone * green + gravelTone * bare + rockTone * rocky + vec3(1.0)
 float bright = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
 vec3 natural = grassTone * grassMean * bright / dot(grassMean, vec3(0.2126, 0.7152, 0.0722));
 diffuseColor.rgb *= mix(vec3(1.0), tone, 0.9);
-diffuseColor.rgb = mix(diffuseColor.rgb, natural * 0.9, green * 0.45);
-diffuseColor.rgb *= mix(0.72, 1.16, macro) * mix(0.86, 1.1, middle);
+diffuseColor.rgb = mix(diffuseColor.rgb, natural * 0.9, green * 0.2);
+float clumps = texture2D(detailSmooth, mat2(0.6, 0.8, -0.8, 0.6) * spot / 3.3).r;
+diffuseColor.rgb *= mix(0.72, 1.16, macro) * mix(0.86, 1.1, middle) * mix(1.0, mix(0.74, 1.14, clumps), green);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.04, 0.74), smoothstep(0.55, 0.85, middle) * 0.6 * green);
 float grey = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-diffuseColor.rgb = mix(vec3(grey), diffuseColor.rgb, 0.82);
+diffuseColor.rgb = mix(vec3(grey), diffuseColor.rgb, 0.92);
 diffuseColor.rgb *= 1.0 - water * 0.55;`,
   road: `
 vec2 spot = vWorld.xz;
@@ -301,7 +302,7 @@ export function surface(kind: keyof typeof COLOUR, smooth: THREE.Texture, grain:
 
 export function swaying(reach: number, start: number, leafy: boolean | THREE.Texture = false, fade = 0): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
-  if (leafy) Object.assign(material, { map: leafy === true ? leafAtlas() : leafy, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
+  if (leafy) Object.assign(material, { map: leafy === true ? leafAtlas() : leafy, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true });
   if (fade) material.defines = { FADE: fade.toFixed(1) };
   material.customProgramCacheKey = () => `sway:${reach}:${start}:${leafy === true || !leafy ? leafy : leafy.uuid}:${fade}`;
   material.onBeforeCompile = (shader) => {
@@ -318,9 +319,11 @@ float backlit = pow(max(dot(normalize(-vViewPosition), normalize((viewMatrix * v
     ).replace(
       "#include <lights_fragment_end>",
       `#include <lights_fragment_end>
+reflectedLight.directSpecular *= 0.3;
+reflectedLight.indirectSpecular *= 0.2;
 #ifdef USE_MAP
 float leaf = smoothstep(0.0, 0.04, diffuseColor.g - diffuseColor.r);
-reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(0.17, 0.23, 0.29) + backlit * vec3(1.45, 1.05, 0.45) * leaf);
+reflectedLight.indirectDiffuse += diffuseColor.rgb * (vec3(0.13, 0.18, 0.22) + backlit * vec3(1.0, 0.75, 0.32) * leaf);
 #endif`,
     );
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float wind;").replace(
