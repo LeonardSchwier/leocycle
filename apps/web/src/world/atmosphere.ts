@@ -46,7 +46,7 @@ float fogThin = exp(-clamp(vFogRay.y * 0.5 * ${air.falloff.toFixed(5)}, -1.5, 6.
 float fogFactor = 1.0 - exp(-fogDensity * fogDistance * fogThin);
 fogFactor = max(fogFactor, smoothstep(${(air.edge * 0.82).toFixed(1)}, ${air.edge.toFixed(1)}, fogDistance));
 float fogToward = max(dot(fogDirection, ${vec(air.sun)}), 0.0);
-vec3 fogHaze = fogColor + ${vec(air.glow)} * (pow(fogToward, 8.0) * 0.6 + pow(fogToward, 40.0) * 0.5);
+vec3 fogHaze = fogColor * mix(vec3(1.0), vec3(0.45, 0.53, 0.62), smoothstep(0.01, 0.14, fogDirection.y)) + ${vec(air.glow)} * (pow(fogToward, 8.0) * 0.6 + pow(fogToward, 40.0) * 0.5);
 gl_FragColor.rgb = mix(gl_FragColor.rgb, fogHaze, fogFactor);
 #else
 float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);

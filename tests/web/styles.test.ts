@@ -43,3 +43,22 @@ describe("regional house styles", () => {
     expect(berlin.getAttribute("position").count).toBeGreaterThan(hamburg.getAttribute("position").count);
   });
 });
+
+describe("houses on a slope", () => {
+  it("carry their walls down to the lowest ground under them, so no corner hangs in the air", () => {
+    const h = Array.from({ length: 33 * 33 }, (_, i) => -(i % 33) * 10 * 0.3 * 10);
+    const data = {
+      theme: "mallorca", sea: false, road: [], buildings: [{ p: [40, 40, 52, 40, 52, 48, 40, 48], h: 7, y: -12 }], walls: [], trees: [], roads: [], landmarks: [],
+      terrain: { tiles: [{ x: 0, z: 0, step: 10, n: 32, h, k: Array<number>(33 * 33).fill(0) }] },
+    };
+    const scene = new THREE.Scene();
+    const streamed = new RealScenery(scene, data, new SceneryKit(true), { ahead: 500, density: 1, shadows: false });
+    streamed.update(new THREE.Vector3(46, 0, 44), 10);
+    const mesh = scene.children[0].children.find((child) => ((child as THREE.Mesh).material as THREE.Material).customProgramCacheKey().startsWith("wall:")) as THREE.Mesh;
+    mesh.geometry.computeBoundingBox();
+    const lowest = mesh.geometry.boundingBox!.min.y;
+    streamed.dispose();
+    expect(lowest).toBeLessThan(-15.6);
+    expect(lowest).toBeGreaterThan(-17.5);
+  });
+});

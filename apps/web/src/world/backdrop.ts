@@ -45,12 +45,14 @@ void main() {
   float gully = fbm(vec2((around + drift + grain * 46.0) / 40.0, vPlace.y / 65.0));
   float facing = (fbm(spot + vec2(0.35, 0.0)) - fbm(spot - vec2(0.35, 0.0))) * sign(dot(normalize(vec2(vPlace.x, vPlace.z)).yx * vec2(-1.0, 1.0), sun.xz) + 0.001);
   vec3 colour = body * (0.55 + 0.75 * grain) * (0.75 + 0.5 * gully) * (1.0 + facing * 1.6);
-  float line = 0.48 + 0.3 * (fbm(vec2(around / 260.0, 7.0)) - 0.5);
+  float line = 0.6 + 0.3 * (fbm(vec2(around / 260.0, 7.0)) - 0.5);
   float ridge = abs(gully - 0.5) + 0.45 * abs(grain - 0.5);
   float cover = snowy * smoothstep(line, line + 0.17, rise + 0.06 - ridge * 0.82);
   colour *= mix(vec3(0.48, 0.61, 0.82), vec3(1.32, 1.19, 1.03), smoothstep(-0.2, 0.2, facing));
+  float wooded = step(0.01, snowy) * (1.0 - smoothstep(0.2, 0.5, rise + (grain - 0.5) * 0.35));
+  colour = mix(colour, colour * vec3(0.42, 0.6, 0.5), wooded * 0.75);
   colour = mix(colour, snow * (0.46 + 0.64 * grain) * (1.0 + facing * 1.35), cover);
-  colour = mix(colour, horizon, clamp(haze + (1.0 - haze) * (1.0 - smoothstep(-0.2, 0.45, rise)) * 0.75, 0.0, 1.0));
+  colour = mix(colour, horizon, clamp(haze + (1.0 - haze) * (1.0 - smoothstep(-0.2, 0.45, rise)) * 0.5, 0.0, 1.0));
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -76,7 +78,7 @@ export function mountains(seed: number, radius: number, height: number, colour: 
     vertexShader: vertex,
     fragmentShader: fragment,
     uniforms: {
-      body: { value: new THREE.Color(colour).multiplyScalar(DAYLIGHT.sky * 0.42) },
+      body: { value: new THREE.Color(colour).multiplyScalar(DAYLIGHT.sky * 0.34) },
       snow: { value: new THREE.Color(white).multiplyScalar(DAYLIGHT.sky * 0.62) },
       horizon: { value: DAYLIGHT.horizon },
       haze: { value: haze },

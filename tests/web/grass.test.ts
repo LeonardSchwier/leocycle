@@ -35,6 +35,11 @@ describe("roadside grass", () => {
     expect(fine / (280 * 2 * 10)).toBeGreaterThan(2);
   });
 
+  it("keeps a continuous band of grass beside the road on Low, without the separate blade tufts", () => {
+    expect(meadow(false, 16) / 280).toBeGreaterThan(20);
+    expect(meadow(false, 40)).toBe(meadow(false, 18));
+  });
+
   it("leaves the wider meadow as it was", () => {
     expect(meadow(true, 40) - meadow(true, 18)).toBeGreaterThan(0);
   });

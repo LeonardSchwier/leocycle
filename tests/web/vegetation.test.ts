@@ -52,6 +52,56 @@ function forest(fine: boolean): number {
   return count;
 }
 
+function shaded(shadows: boolean, slope = 0) {
+  const trees = Array.from({ length: 12 }, (_, i) => [40 + i * 14, 60, 0, 0]);
+  const h = Array.from({ length: 33 * 33 }, (_, i) => (i % 33) * 10 * slope * 10);
+  const data = {
+    theme: "bavaria", sea: false, road: [], buildings: [], walls: [], trees, roads: [], landmarks: [],
+    terrain: { tiles: [{ x: 0, z: 0, step: 10, n: 32, h, k: Array<number>(33 * 33).fill(0) }] },
+  };
+  const kit = new SceneryKit(false);
+  const scene = new THREE.Scene();
+  const streamed = new RealScenery(scene, data as never, kit, { ahead: 500, density: 1, shadows });
+  streamed.update(new THREE.Vector3(100, 0, 60), 10);
+  const found: { at: THREE.Vector3; up: THREE.Vector3 }[] = [];
+  const where = new THREE.Matrix4();
+  scene.traverse((object) => {
+    if (!(object instanceof THREE.InstancedMesh) || object.material !== kit.shade) return;
+    for (let i = 0; i < object.count; i++) {
+      object.getMatrixAt(i, where);
+      found.push({ at: new THREE.Vector3().setFromMatrixPosition(where), up: new THREE.Vector3().setFromMatrixColumn(where, 1).normalize() });
+    }
+  });
+  streamed.dispose();
+  return found;
+}
+
+describe("shade without shadow maps", () => {
+  it("lays one soft blot under each tree, just above the ground and away from the sun", () => {
+    const blots = shaded(false);
+    expect(blots.length).toBe(12);
+    for (const { at, up } of blots) {
+      expect(at.y).toBeGreaterThan(0);
+      expect(at.y).toBeLessThan(0.3);
+      expect(up.y).toBeCloseTo(1, 5);
+    }
+    expect(blots.every(({ at }) => at.z < 60)).toBe(true);
+  });
+
+  it("tilts the blot with the slope it lies on", () => {
+    const blots = shaded(false, 0.2);
+    expect(blots.length).toBe(12);
+    for (const { up } of blots) {
+      expect(up.x).toBeLessThan(-0.15);
+      expect(up.y).toBeLessThan(0.99);
+    }
+  });
+
+  it("leaves the blots out where real shadows are drawn", () => {
+    expect(shaded(true).length).toBe(0);
+  });
+});
+
 describe("tree variety", () => {
   it("adds bushes and young trees under the forest, except on Low", () => {
     expect(forest(true)).toBeGreaterThan(forest(false) * 1.3);
