@@ -82,6 +82,8 @@ GERMAN: dict[str, str] = {
     'A rolling forest loop with short, sharp ramps.': 'Wellige Waldrunde mit kurzen, knackigen Rampen.',
     'Activity not found.': 'Aktivität nicht gefunden.',
     'Activity saved, but the FIT file could not be generated. Try exporting again later.': 'Aktivität gespeichert, aber die FIT-Datei konnte nicht erzeugt werden. Export später erneut versuchen.',
+    'No Bluetooth adapter found. Connect or enable an adapter and try again.': 'Kein Bluetooth-Adapter gefunden. Schließe einen Adapter an oder aktiviere ihn und versuche es erneut.',
+    'Bluetooth is switched off. Turn it on and try again.': 'Bluetooth ist ausgeschaltet. Schalte es ein und versuche es erneut.',
     'Bluetooth scan failed. Is Bluetooth switched on and its service running? ({kind}: {error})': 'Bluetooth-Suche fehlgeschlagen. Ist Bluetooth eingeschaltet und der Dienst aktiv? ({kind}: {error})',
     'Connect to Garmin Connect first.': 'Zuerst mit Garmin Connect verbinden.',
     'Connecting to {device} failed: {error}': 'Verbindung zu {device} fehlgeschlagen: {error}',

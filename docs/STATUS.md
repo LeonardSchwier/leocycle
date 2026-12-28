@@ -4,6 +4,8 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-25.
 
 **Done** = implemented and shown by an automated test with simulated sensors or by a hardware record. **Unverified** = implemented, but the thing the criterion is about (real device, real account, target machine) has not been tried. **Open** = missing. **Dropped** = taken out of scope by the owner.
 
+Device scans distinguish missing adapters from powered-off radios (`tests/integration/test_bluetooth_errors.py`). Ride FPS uses full frame intervals even when animation steps are capped at 250 ms (`tests/web/scheduler.test.ts`).
+
 ## MVP acceptance criteria (spec 22)
 
 | ID | Criterion | State | Evidence or what is missing |

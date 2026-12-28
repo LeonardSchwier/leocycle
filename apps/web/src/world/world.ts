@@ -265,7 +265,7 @@ export class World {
     else (this.real ?? this.chunks)?.reduce();
   }
 
-  frame(seconds: number, motion: Motion) {
+  frame(seconds: number, elapsed: number, motion: Motion) {
     const speed = motion.moving ? motion.speed : 0;
     wind.value += seconds;
     const target = motion.position + speed * Math.min(motion.age, 0.6);
@@ -317,7 +317,7 @@ export class World {
     if (this.software && !this.scene.environment) return;
     this.renderer.info.reset();
     this.finish.render(seconds);
-    this.adapt(seconds);
+    this.adapt(elapsed);
   }
 
   dispose() {
