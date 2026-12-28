@@ -63,6 +63,8 @@ uv run leocycle probe           # scan, list Bluetooth services, show live value
 uv run leocycle probe --control # also send 0/3/6 % gradient to the trainer
 ```
 
+Choose **Full screen** during setup or in the navigation. During a ride, press **F** or use the full screen button beside the camera control. Press **Esc** to return to the window.
+
 Data lives in `~/.local/share/leocycle`. After `npm ci` and `uv sync` nothing needs the internet except Garmin, if you enable it.
 
 ### Desktop window (Tauri)

@@ -28,6 +28,16 @@ test("first start asks for the rider values and then shows the dashboard", async
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
 
+test("full screen follows browser exits and survives navigation", async () => {
+  await nav("Full screen").click();
+  await expect(nav("Exit full screen")).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
+  await nav("Devices").click();
+  await expect(nav("Exit full screen")).toBeVisible();
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(nav("Full screen")).toBeVisible();
+});
+
 test("all three sensors connect", async () => {
   await nav("Devices").click();
   await page.getByRole("button", { name: "Connect all simulated" }).click();
@@ -44,6 +54,10 @@ test("a free ride shows live values, switches camera, pauses and ends as a FIT f
   await expect(metric("Power")).toHaveText(/^\d+$/);
   await expect(metric("Heart rate")).toHaveText(/^\d+$/);
   await expect(metric("Distance")).not.toHaveText("0.00");
+
+  await page.keyboard.press("f");
+  await page.getByRole("button", { name: "Exit full screen" }).press("Space");
+  await expect(page.getByRole("button", { name: "Full screen", exact: true })).toBeVisible();
 
   const powerBox = page.locator(".metric.power");
   await page.getByRole("slider").fill("90");
@@ -177,6 +191,7 @@ test("the language can be switched to German and back, and is remembered", async
   await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
   await page.reload();
   await nav("Welt").click();
+  await expect(nav("Vollbild")).toBeVisible();
   await expect(page.getByRole("button", { name: "Free Ride starten" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Talrunde" })).toBeVisible();
   await nav("Einstellungen").click();

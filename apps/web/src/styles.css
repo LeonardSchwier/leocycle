@@ -43,6 +43,7 @@ button, .button, input, select {
   padding: 0.45rem 0.8rem;
 }
 button, .button { cursor: pointer; }
+button.fullscreen { display: inline-flex; align-items: center; gap: 0.5rem; }
 button:hover, .button:hover { border-color: var(--accent); }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }

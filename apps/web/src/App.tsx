@@ -1,3 +1,4 @@
+import { FullscreenButton } from "./components/FullscreenButton";
 import { Fragment, useState } from "react";
 import { api } from "./api/client";
 import type { Activity, Camera, DeviceKind, Profile } from "./api/types";
@@ -116,7 +117,7 @@ export function App() {
         <DemoBanner />
         <Hero />
         <div className="setup-body">
-          <LanguagePicker />
+          <div className="row"><LanguagePicker /><FullscreenButton /></div>
           <ProfileForm profile={null} onSaved={profile.reload} />
         </div>
         <Notices />
@@ -159,6 +160,7 @@ export function App() {
           </button>
         ))}
         {riding && <button className="primary" onClick={() => router.go("/ride")}>{t.nav.toRide}</button>}
+        <FullscreenButton />
         <div className="nav-status">
           {devices && Object.entries(devices).map(([kind, s]) => (
             <span key={kind}><Dot state={s.state} /> {t.devices[kind as DeviceKind]}</span>
