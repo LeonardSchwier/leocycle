@@ -1,3 +1,4 @@
+import { FullscreenButton } from "../components/FullscreenButton";
 import { useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Activity, Camera, Profile, RouteDetail, Telemetry } from "../api/types";
@@ -190,7 +191,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
 
   useKeys((event) => {
     if (event.repeat || event.target instanceof HTMLInputElement) return;
-    if (event.code === "Space") {
+    if (event.code === "Space" && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
       void togglePause();
     }
@@ -248,6 +249,7 @@ export function Ride({ profile, onCamera }: { profile: Profile; onCamera: (camer
           <DemoBanner compact />
         </div>
         {ride.simulated && <SimControl />}
+        <FullscreenButton riding />
         <button onClick={toggleCamera} title={t.ride.cameraKey}>{camera === "first" ? t.camera.third : t.camera.first}</button>
         <button className="primary" onClick={togglePause} title={t.ride.pauseKey}>{ride.state === "running" ? t.pause : t.resume}</button>
         <button onClick={() => setEnding(true)}>{t.ride.finish}</button>

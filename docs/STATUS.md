@@ -6,6 +6,8 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-25.
 
 On Debian 12 with BlueZ running and no adapter detected (2026-12-28), device discovery reported the missing adapter in English and German. The powered-off case is covered by `tests/integration/test_bluetooth_errors.py`. Physical sensor connections remain unverified on this machine.
 
+On browsers with the Fullscreen API, the setup page, navigation and ride controls can toggle full screen. During a ride, press **F** to toggle it. Browser exits update the control automatically (`e2e/journey.spec.ts`).
+
 Ride FPS uses full frame intervals while the tab is visible and excludes time spent in the background. Animation steps remain capped at 250 ms (`tests/web/scheduler.test.ts`).
 
 ## MVP acceptance criteria (spec 22)

@@ -1,6 +1,7 @@
 export const en = {
   locale: "en-GB",
   language: "Language",
+  fullscreen: { enter: "Full screen", exit: "Exit full screen", failed: "Could not switch full screen mode. Check your browser settings." },
   loading: "Loading …",
   retry: "Try again",
   save: "Save",

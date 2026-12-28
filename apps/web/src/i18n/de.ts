@@ -3,6 +3,7 @@ import type { Strings } from "./en";
 export const de: Strings = {
   locale: "de-DE",
   language: "Sprache",
+  fullscreen: { enter: "Vollbild", exit: "Vollbild beenden", failed: "Vollbildmodus konnte nicht gewechselt werden. Prüfe deine Browsereinstellungen." },
   loading: "Lädt …",
   retry: "Erneut versuchen",
   save: "Speichern",
