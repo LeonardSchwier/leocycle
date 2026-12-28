@@ -42,9 +42,9 @@ function Scene({ route, scenery, profile, camera }: { route: RouteDetail; scener
           failed(error);
           return;
         }
-        const loop = frameLoop((seconds, now) => {
+        const loop = frameLoop((seconds, now, elapsed) => {
           const { telemetry, receivedAt } = live.get();
-          world.current?.frame(seconds, {
+          world.current?.frame(seconds, elapsed, {
             position: telemetry?.position ?? 0,
             speed: (telemetry?.speed ?? 0) / 3.6,
             cadence: telemetry?.cadence ?? 0,

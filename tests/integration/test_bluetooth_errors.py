@@ -1,6 +1,7 @@
 import asyncio
 
 import pytest
+from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason
 from leocycle.database.db import Database
 from leocycle.devices import ble
 from leocycle.devices.manager import DeviceManager
@@ -29,3 +30,22 @@ def test_a_failed_connection_leaves_the_device_disconnected(monkeypatch):
         asyncio.run(manager.connect("aa", DeviceKind.POWER_METER))
     assert manager.status()["power_meter"]["state"] == "disconnected"
     assert manager.database.devices() == []
+
+
+@pytest.mark.parametrize(
+    ("reason", "expected"),
+    [
+        (BleakBluetoothNotAvailableReason.NO_BLUETOOTH, "No Bluetooth adapter"),
+        (BleakBluetoothNotAvailableReason.POWERED_OFF, "Bluetooth is switched off"),
+    ],
+)
+def test_scan_explains_adapter_state(monkeypatch, reason, expected):
+    error = BleakBluetoothNotAvailableError("unavailable", reason)
+
+    async def discover(**kwargs):
+        raise error
+
+    monkeypatch.setattr(ble.BleakScanner, "discover", discover)
+    with pytest.raises(DeviceError, match=expected) as caught:
+        asyncio.run(ble.scan(1))
+    assert caught.value.__cause__ is error

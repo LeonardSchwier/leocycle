@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from bleak import BleakClient, BleakScanner
-from bleak.exc import BleakError
+from bleak.exc import BleakBluetoothNotAvailableError, BleakBluetoothNotAvailableReason, BleakError
 
 from ..i18n import tr
 from ..models import (
@@ -37,6 +37,11 @@ async def scan(seconds: float = 6.0) -> list[DiscoveredDevice]:
     try:
         found = await BleakScanner.discover(timeout=seconds, return_adv=True)
     except Exception as exc:
+        if isinstance(exc, BleakBluetoothNotAvailableError):
+            if exc.reason == BleakBluetoothNotAvailableReason.NO_BLUETOOTH:
+                raise DeviceError(tr("No Bluetooth adapter found. Connect or enable an adapter and try again.")) from exc
+            if exc.reason == BleakBluetoothNotAvailableReason.POWERED_OFF:
+                raise DeviceError(tr("Bluetooth is switched off. Turn it on and try again.")) from exc
         raise DeviceError(
             tr("Bluetooth scan failed. Is Bluetooth switched on and its service running? ({kind}: {error})", kind=type(exc).__name__, error=exc)
         ) from exc

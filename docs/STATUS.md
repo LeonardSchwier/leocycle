@@ -4,6 +4,10 @@ Measured against [SPEC.md](SPEC.md). Date: 2026-12-25.
 
 **Done** = implemented and shown by an automated test with simulated sensors or by a hardware record. **Unverified** = implemented, but the thing the criterion is about (real device, real account, target machine) has not been tried. **Open** = missing. **Dropped** = taken out of scope by the owner.
 
+On Debian 12 with BlueZ running and no adapter detected (2026-12-28), device discovery reported the missing adapter in English and German. The powered-off case is covered by `tests/integration/test_bluetooth_errors.py`. Physical sensor connections remain unverified on this machine.
+
+Ride FPS uses full frame intervals while the tab is visible and excludes time spent in the background. Animation steps remain capped at 250 ms (`tests/web/scheduler.test.ts`).
+
 ## MVP acceptance criteria (spec 22)
 
 | ID | Criterion | State | Evidence or what is missing |

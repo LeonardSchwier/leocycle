@@ -8,13 +8,21 @@ export function every(milliseconds: number, run: () => void): () => void {
   return () => window.clearInterval(handle);
 }
 
-export function frameLoop(step: (seconds: number, now: number) => void): () => void {
+export function frameLoop(step: (seconds: number, now: number, elapsed: number) => void): () => void {
   let previous = performance.now();
+  const reset = () => {
+    previous = performance.now();
+  };
+  document.addEventListener("visibilitychange", reset);
   let handle = window.requestAnimationFrame(function frame(now) {
     handle = window.requestAnimationFrame(frame);
-    const seconds = Math.min((now - previous) / 1000, 0.25);
+    if (document.hidden) return;
+    const elapsed = Math.max((now - previous) / 1000, 0);
     previous = now;
-    step(Math.max(seconds, 0), now);
+    step(Math.min(elapsed, 0.25), now, elapsed);
   });
-  return () => window.cancelAnimationFrame(handle);
+  return () => {
+    document.removeEventListener("visibilitychange", reset);
+    window.cancelAnimationFrame(handle);
+  };
 }
