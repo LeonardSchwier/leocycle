@@ -55,12 +55,29 @@ describe("trees", () => {
     expect(Array.from({ length: uv.count }, (_, i) => i).some((i) => uv.getX(i) > NEEDLE[0] - 1e-6 && uv.getY(i) < NEEDLE[3] + 1e-6 && uv.getY(i) > NEEDLE[1] - 1e-6)).toBe(true);
   });
 
+  it("maps the broad end of each drooping spruce frond to the trunk", () => {
+    expect(swaying(0.02, 1, true).map?.flipY).toBe(false);
+    for (const near of [true, false]) {
+      const geometry = tree("spruce", near);
+      const uv = geometry.getAttribute("uv");
+      const position = geometry.getAttribute("position");
+      let branches = 0;
+      for (let i = 0; i < uv.count; i += 3) {
+        if (uv.getY(i) < FROND[1] - 1e-6) continue;
+        const vertices = [i, i + 1, i + 2].sort((a, b) => position.getY(b) - position.getY(a));
+        expect(uv.getY(vertices[0])).toBeLessThan(uv.getY(vertices[2]));
+        branches++;
+      }
+      expect(branches).toBeGreaterThan(0);
+    }
+  });
+
   it("builds spruces from tiers of drooping branches that narrow towards the top", () => {
     const [near, far] = [tree("spruce", true), tree("spruce", false)];
     const tips = (geometry: typeof near) => {
       const [uv, position] = [geometry.getAttribute("uv"), geometry.getAttribute("position")];
       return Array.from({ length: uv.count }, (_, i) => i)
-        .filter((i) => uv.getX(i) > FROND[0] - 1e-6 && uv.getY(i) > FROND[1] - 1e-6 && uv.getY(i) < FROND[1] + 0.06)
+        .filter((i) => uv.getX(i) > FROND[0] - 1e-6 && uv.getY(i) > FROND[3] - 0.06 && uv.getY(i) < FROND[3] + 1e-6)
         .map((i) => ({ y: position.getY(i), reach: Math.hypot(position.getX(i), position.getZ(i)) }));
     };
     const ends = tips(near);
