@@ -192,7 +192,7 @@ function fronds(height: number, tiers: number, near: boolean, hex: number, seed:
         positions.push(point.x, point.y, point.z);
         normals.push(normal.x, normal.y, normal.z);
         colours.push(base.r * shade, base.g * shade, base.b * shade);
-        uvs.push(side < 0 ? u0 : u1, v1 - (v1 - v0) * t * 0.9);
+        uvs.push(side < 0 ? u0 : u1, v0 + (v1 - v0) * t * 0.9);
       }
     }
   }
